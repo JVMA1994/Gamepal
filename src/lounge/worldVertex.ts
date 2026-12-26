@@ -9,6 +9,10 @@ uniform vec3 camera, origin;
 uniform float reach;
 varying float luminous;
 #endif
+#ifdef SOLTINI
+uniform float surface,showTime;
+varying float verticalFace;
+#endif
 #ifdef FARM
 uniform float breeze, shadowPlane, tending, emerging;
 #endif
@@ -25,6 +29,20 @@ varying float distanceFog;
 mat2 rotate(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
 void main(){
  vec3 p=pos,n=normal;
+#ifdef SOLTINI
+ verticalFace=1.-abs(n.y);
+ if(surface< -3.5 && surface> -4.5 && max(max(pigment.r,pigment.g),pigment.b)>.48){
+   p.z+=.082*sin(2.4*showTime+p.x*3.2+p.y*4.);
+ }
+ // Perched macaques turn their heads and flex the tip of the curled tail.
+ if(surface< -5.5){
+   float phase=showTime+origin.z;
+   float nod=smoothstep(.48,.625,p.y)*(.14*sin(phase*2.)+.09*sin(phase*3.6));
+   p.yz=vec2(.53,.11)+rotate(nod)*(p.yz-vec2(.53,.11));
+   p.y+=smoothstep(.29,.64,p.x)*.11*sin(phase*2.3);
+ }
+ if(surface>3.5)p.y=.23+(p.y-.23)*(.69+.2*sin(showTime*1.9+p.x*.76)+.11*cos(showTime*3.+p.z*.7));
+#endif
  if(joint>=24.){
    float swing=stride*(joint==24.?1.:-1.);
    p.yz=rotate(swing)*(p.yz-vec2(.94,sign(p.z)*.48))+vec2(.94,sign(p.z)*.48);

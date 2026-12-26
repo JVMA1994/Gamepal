@@ -83,6 +83,26 @@ Game-rule claims need a link in `docs/GAME_RULES.md`. Prefer established rules a
 
 ## Handoff log
 
+### 2026-12-26T13:22:59-05:00 — Codex
+
+- Swayambhu’s Full court walk links the left courtyard, rear shrine garden, market and stair landing. Added the gold shrines, eight covered galleries with 96 spinning wheels, saffron dome markings, gilded spire, round vajra pedestal and pilgrims. View → Stupa view orbits the landmark. Layout and proportions follow the supplied screenshots by eye.
+- Typecheck, 772 tests and web export passed. Checked the court route, clockwise lap, orbit and 740 × 360 controls in desktop Chrome. Next, playtest frame rate and camera clearance on physical phones.
+
+### 2026-12-26T12:39:50-05:00 — Codex
+
+- Expanded Swayambhu’s left courtyard with 18 shrine groups, a two-tier pagoda, fluted towers, lattice halls, 34 spinning pavilion wheels, flags, bells, benches and shop displays. The Left courtyard walk uses the footprints in src/kathmandu/summit.ts. Placement follows the screenshots by eye. The main stupa model is unchanged.
+- Typecheck, 764 tests and web export passed. Checked the landing, shops, bell alley, clockwise circuit and return to the stairs in desktop Chrome. Next, check camera clearance and performance on phones. The owner will supply the main stupa references separately.
+
+### 2026-12-26T12:06:47-05:00 — Codex
+
+- Rebuilt Swayambhu’s east stairs as 33 flights with 365 steps, two lanes around the shrine, a wooded hillside, paired guardians, prayer flags and macaques. src/kathmandu/ascent.ts supplies the layout for rendering, movement, guided walks and the map. Dimensions follow the owner's screenshots by eye.
+- Typecheck, 761 tests and web export passed. Checked the climb and descent in desktop Chrome, including a manual walk and resuming the guide near the shrine. Next, check frame pacing and camera clearance on phones.
+
+### 2026-12-26T09:21:54-05:00 — Codex
+
+- Kathmandu adds a searchable Places map (M on web), the Bishnumati crossing and a connected Basantapur square. src/kathmandu/oldTown.ts defines the compressed layout. The shrine models are interpretations based on public references including the [Nepal Tourism Board](https://ntb.gov.np/kathmandu-durbar-square). Soltini adds an illuminated hotel and water show, crystal chandelier, patterned floor and a guarded display car. No prize is awarded.
+- Typecheck, 760 tests and web export passed. Checked the map, Nepali search, walk from the bus to Basantapur, return climb, aerial view, hotel at night and casino displays in Chrome. Next, compare temple details against measured references and test frame rates and map taps on physical phones.
+
 ### 2026-12-26T01:03:40-05:00 — Codex
 
 - Soltini uses a nested stack in app/casino for full-screen games and a per-visit practice balance. Five slot themes have illustrated reels, a draggable lever, Spin, payouts and winning-line highlights. Tables use full-screen felt, chips and game-specific controls. The walkable floor adds a fountain, glass flowers, arched galleries, curved slot banks, side salons and a floor plan on larger screens.
@@ -157,23 +177,3 @@ Game-rule claims need a link in `docs/GAME_RULES.md`. Prefer established rules a
 
 - Expanded Chautari to five times its previous bounding area with two farm bridges, nine Highland stops, working fields, herds, a temple, a sandstone pass and a lake picnic. Free riding and the two-opponent sprint start at Horse race. See src/lounge/highlands.ts, gallop.ts and docs/GAME_RULES.md.
 - Typecheck, 718 tests and web export passed. Checked the stops, picnic, riding, race results, replay and exit in landscape Chrome. The picnic basket lasts one visit. Race bests are device-local. Next, test frame pacing and hurdle timing on physical phones.
-
-### 2026-12-25T12:25:09-05:00 — Codex
-
-- Replaced the roadside shelter with a covered cycle rental stand. One six-hour rental per wallet, three bicycles and two motorbikes. The cycle shortcut mounts or dismounts and riding is excluded from walking totals. See src/lounge/rentals.ts and cycles.ts.
-- Typecheck, 714 tests and web export passed. Tried Royal Enfield and mountain bike rentals, movement, dismount and reload in landscape Chrome. Next, check thumb steering and wheel clearance on phones. Racing is deferred.
-
-### 2026-12-25T12:07:13-05:00 — Codex
-
-- Added pier zebra stripes and independent bus timing. The driver brakes for walkers, waits with periodic horn cues and resumes when clear. Fishing SVGs now use standard scale transforms on web and native.
-- Typecheck, 711 tests and web export passed. Verified the stop, visible horn cue, departure and rod SVG attributes in a Chrome fixture. Next, listen to horn volume and check braking on phones.
-
-### 2026-12-25T11:57:42-05:00 — Codex
-
-- Added a 16-variety rod and spear collection, featured catch, full-body profile, ranked game categories, weighted XP, start tracking, walking distance and local simulated friends. Real friend requests remain in the account pilot. The bus crosses a walkable road bridge to a hillside tunnel. Lanterns cast warm pools of light at night.
-- Typecheck, 709 tests and web export passed. Inspected profiles, filters, adding a villager and the bridge in Chrome, including a fixed-night preview. Older saves lack exact start dates and finished fishing history. Next, check profile layout and lamp performance on phones.
-
-### 2026-12-25T11:37:52-05:00 — Codex
-
-- Rod fishing v2 charges five play coins for five minutes. Flick up at bubbles, then down on a bite. Silver and gold pay 5 and 25. Wallet saves the session, five-second cooldown and winnings. See docs/GAME_RULES.md.
-- Typecheck, 706 tests and web export passed. Checked casting and reeling for a five-coin payout in landscape Chrome. Next, tune flick distance and rare fish timing on physical phones.

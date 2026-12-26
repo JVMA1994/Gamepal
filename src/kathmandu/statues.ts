@@ -1,4 +1,5 @@
-import { villageMesh, type V, type VillageMesh } from '../lounge/mesh';
+import { villageMesh, type V } from '../lounge/mesh';
+import { lathe, polar } from './temple';
 import { tau } from './hill';
 
 const gold = '#ffbd38',
@@ -47,7 +48,13 @@ export function buddha() {
   for (let i = 0; i < 3; i++)
     for (let j = 0; j < 11; j++) {
       const a = (j - 5) * 0.28;
-      m.crown((0.486 - 0.03 * i) * Math.sin(a), 3.14 + 0.11 * i, (0.44 - 0.026 * i) * Math.cos(a), 0.084, hair);
+      m.crown(
+        (0.486 - 0.03 * i) * Math.sin(a),
+        3.14 + 0.11 * i,
+        (0.44 - 0.026 * i) * Math.cos(a),
+        0.084,
+        hair,
+      );
     }
   for (const s of [-1, 1]) {
     oval(0.513 * s, 2.65, -0.02, 0.09, 0.301, 0.101, gold);
@@ -66,24 +73,73 @@ export function buddha() {
   return m.vertices();
 }
 
-export function vajra(m: VillageMesh, z: number) {
-  m.box(0, 0, z, 5.1, 0.41, 1.79, '#766155', '#b9a182');
-  m.box(0, 0.41, z, 4.8, 0.16, 1.55, '#a33b23', '#f3b44c');
-  for (const s of [-1, 1]) {
-    m.branch([0, 1.16, z], [s * 2.46, 1.16, z], 0.21, 0.054, gold);
-    for (let i = 0; i < 6; i++) {
-      const a = (i * tau) / 6;
-      const point = (f: number): V => [
-        s * (0.68 + f * 1.71),
-        1.16 + 0.538 * Math.sin(f * Math.PI) * Math.sin(a),
-        z + 0.538 * Math.sin(f * Math.PI) * Math.cos(a),
-      ];
-      for (let j = 0; j < 8; j++) m.branch(point(j / 8), point((j + 1) / 8), 0.076, 0.072, gold);
-    }
-    for (const x of [0.39, 0.58, 0.78])
-      m.branch([x * s, 1.16, z], [(x + 0.105) * s, 1.16, z], 0.369, 0.34, x === 0.58 ? ochre : gold);
+export function vajra() {
+  const m = villageMesh(true);
+  lathe(m, 0, 1.33, [
+    [0.08, 1.33, '#7f776a'],
+    [0.12, 1.193, '#b4a793'],
+    [0.185, 1.21, '#385d53'],
+    [0.645, 1.21, '#1d5054'],
+    [0.68, 1.245, '#69a184'],
+    [0.71, 1.24, '#592c24'],
+    [0.854, 1.382, '#b6482b'],
+    [0.94, 1.365, '#843423'],
+    [0.998, 1.272, '#ba8056'],
+    [1.044, 1.162, '#8c4c29'],
+    [1.105, 1.155, ochre],
+    [1.172, 1.064, gold],
+    [1.172, 0, '#ffdb62'],
+  ]);
+  for (let j = 0; j < 72; j++) {
+    const a = (j * tau) / 72;
+    m.quad(
+      polar(a, 0.72, 1.262),
+      polar(a + 0.062, 0.72, 1.262),
+      polar(a + 0.074, 0.858, 1.392),
+      polar(a + 0.04, 0.914, 1.388),
+      '#dc6540',
+    );
+    m.quad(
+      polar(a, 1.052, 1.169),
+      polar(a + 0.043, 1.052, 1.169),
+      polar(a + 0.041, 1.17, 1.076),
+      polar(a, 1.17, 1.076),
+      '#ffd963',
+    );
+    if (j % 4) continue;
+    const tint = j % 8 ? '#deb470' : '#7ab894';
+    const pt = (u: number, y: number) => polar(a + u, y, 1.212);
+    m.branch(pt(-0.095, 0.382), pt(0.048, 0.382), 0.064, 0.073, tint);
+    m.branch(pt(0.045, 0.385), pt(0.087, 0.491), 0.054, 0.043, tint);
+    m.crown(...pt(0.109, 0.49), 0.064, tint);
+    for (const x of [-0.079, 0.047]) m.branch(pt(x, 0.365), pt(x - 0.013, 0.229), 0.029, 0.018, tint);
+    m.branch(pt(-0.082, 0.375), pt(-0.143, 0.466), 0.024, 0.011, tint);
   }
-  m.crown(0, 1.16, z, 0.441, gold);
+  for (const s of [-1, 1]) {
+    const at = (x: number): V => [s * x, 1.722, 0];
+    m.branch(at(0), at(0.657), 0.129, 0.163, ochre);
+    m.branch(at(0.61), at(1.864), 0.199, 0.012, gold);
+    for (let j = 0; j < 6; j++) {
+      const a = ((j + 0.5) * tau) / 6;
+      const tip = (v: number): V => {
+        const r = 0.565 * Math.sin(Math.PI * v) ** 0.72;
+        return [s * (0.466 + 1.365 * v), 1.722 + r * Math.sin(a), r * Math.cos(a)];
+      };
+      for (let i = 0; i < 10; i++)
+        m.branch(
+          tip(i / 10),
+          tip((i + 1) / 10),
+          0.082 - i * 0.0054,
+          0.081 - i * 0.0054,
+          j % 2 ? gold : '#ffd34c',
+        );
+      m.crown(...tip(0.3), 0.094, gold);
+    }
+    for (const x of [0.194, 0.299, 0.428, 0.508])
+      m.branch(at(x), at(x + 0.089), x * 0.521, 0.09 + x * 0.444, x === 0.428 ? ochre : gold);
+  }
+  m.crown(0, 1.722, 0, 0.241, '#ffdc62');
+  return m.vertices();
 }
 
 export function macaque() {

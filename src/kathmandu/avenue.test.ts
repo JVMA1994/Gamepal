@@ -1,3 +1,4 @@
+import { heritageStops, maru, monuments } from './oldTown';
 import { describe, it, expect } from 'vitest';
 import {
   atSoltini,
@@ -113,5 +114,24 @@ describe('Durbar Marg', () => {
     for (const z of lamps) expect(canWalk(0, z)).toBe(false);
     for (const b of beds) expect(canWalk(b.x, b.z)).toBe(false);
     for (const x of fountains) expect(canWalk(x, fountainZ)).toBe(false);
+  });
+});
+
+describe('Basantapur', () => {
+  it('links both entries and all landmark approaches back to Swayambhu', () => {
+    for (const p of heritageStops) {
+      checkRoute(destinations[0], p);
+      checkRoute(p, destinations[0]);
+    }
+    checkRoute({ x: 17, z: 90 }, maru);
+    checkRoute({ x: 17, z: 170 }, maru);
+    expect(canWalk(45, 118)).toBe(true);
+    expect(canWalk(51, 118)).toBe(false);
+  });
+  it('keeps the sacred cores clear and matches the climb to the upper step', () => {
+    for (const [x, z] of monuments) expect(canWalk(x, z)).toBe(false);
+    expect(canWalk(74, 163.5)).toBe(true);
+    expect(ground(163.5, 74)).toBeCloseTo(0.075 + 9 * 0.58);
+    expect(canWalk(92, 160)).toBe(true);
   });
 });

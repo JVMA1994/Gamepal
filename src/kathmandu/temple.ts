@@ -1,5 +1,6 @@
 import { villageMesh, type V, type VillageMesh } from '../lounge/mesh';
-import { tau, wheels, wheelRadius } from './hill';
+import { relief } from './chaityas';
+import { tau } from './hill';
 
 const gold = '#efab32',
   shine = '#ffdb72',
@@ -10,7 +11,13 @@ const ink = '#282035',
 export const polar = (a: number, y: number, r: number): V => [Math.sin(a) * r, y, Math.cos(a) * r];
 
 // A profile revolved around the vertical axis. Each course carries its own finish.
-function lathe(m: VillageMesh, y: number, radius: number, rings: [number, number, string][], sides = 48) {
+export function lathe(
+  m: VillageMesh,
+  y: number,
+  radius: number,
+  rings: [number, number, string][],
+  sides = 48,
+) {
   for (const [height, r, color] of rings) {
     for (let i = 0; i < sides; i++) {
       const a = (i * tau) / sides,
@@ -74,9 +81,26 @@ function face(m: VillageMesh, angle: number) {
     m.branch(point(2.28 * side, 13.62, 0.08), point(0, 15.66, 0.08), 0.09, 0.065, shine);
     for (let i = 1; i <= 6; i++) disk(side * i * 0.273, 13.89, 0.084, brass, 0.055);
   }
-  disk(0, 12.84, 0.16, red, 0.05);
-  disk(0, 14.47, 0.39, brass, 0.06);
-  disk(0, 14.47, 0.285, shine, 0.075);
+  disk(0, 12.58, 0.145, brass, 0.05);
+  disk(0, 12.58, 0.096, red, 0.068);
+  for (const x of [-0.94, 0, 0.94])
+    relief(m, (u, y, d) => point(x + u, y, d), 13.716, 0.081, 0.844, brass, shine);
+  relief(m, point, 14.545, 0.081, 0.816, brass, shine);
+  // Pleated emerald valance below the two cornices.
+  const hem = (j: number, head: boolean) =>
+    point(
+      (j / 64 - 0.5) * 5.47,
+      head ? 13.171 : 12.88 + 0.05 * Math.cos((j * Math.PI) / 4),
+      0.206 + 0.027 * (j % 2),
+    );
+  for (let i = 0; i < 64; i++) {
+    m.quad(hem(i, false), hem(i + 1, false), hem(i + 1, true), hem(i, true), i % 2 ? '#148153' : '#1b994e');
+    if (i % 2) disk((i / 64 - 0.5) * 5.344, 13.39, 0.058, shine, 0.253);
+  }
+  const spike = (y: number) => point(2.46, y, -0.06);
+  m.branch(spike(13.68), spike(14.01), 0.153, 0.107, brass);
+  m.crown(...spike(14.025), 0.172, shine);
+  m.branch(spike(14.1), spike(14.571), 0.108, 0.003, gold);
   const curl: V[] = [];
   for (let i = 0; i <= 34; i++) {
     const a = i * 0.21,
@@ -89,9 +113,13 @@ function face(m: VillageMesh, angle: number) {
 
 export function stupa() {
   const m = villageMesh(true);
-  lathe(m, 0, 10.36, [
-    [0.32, 10.36, '#665754'],
-    [0.44, 10.1, white],
+  lathe(m, 0, 10.92, [
+    [0.12, 10.92, '#585353'],
+    [0.155, 10.82, '#aaa296'],
+    [0.34, 10.77, '#514c48'],
+    [0.388, 10.875, '#766f65'],
+    [0.45, 10.875, '#887e71'],
+    [0.45, 10.1, '#b2a99a'],
     [1.7, 10.1, '#e5ddd1'],
     [1.83, 9.96, white],
   ]);
@@ -107,26 +135,31 @@ export function stupa() {
     );
   }
   m.box(0, 9.12, 0, 5, 4.5, 5, gold);
-  for (const y of [9.32, 9.64, 13.14, 13.46]) {
+  for (const y of [9.32, 9.64, 13.18, 13.46]) {
     m.box(0, y, 0, 5.3, 0.12, 5.3, brass);
     m.box(0, y + 0.12, 0, 5.5, 0.11, 5.5, shine);
   }
-  m.box(0, 13.03, 0, 5.06, 0.18, 5.06, red);
+  m.box(0, 13.098, 0, 5.51, 0.082, 5.51, red);
   for (let i = 0; i < 4; i++) face(m, (i * Math.PI) / 2);
   for (let i = 0; i < 13; i++) {
     const y = 13.6 + i * 0.61,
       r = 2.6 - i * 0.16;
     lathe(m, y, r, [
-      [y + 0.14, r + 0.095, shine],
-      [y + 0.21, r, gold],
-      [y + 0.59, r - 0.18, '#633822'],
+      [y + 0.09, r + 0.052, brass],
+      [y + 0.249, r + 0.078, gold],
+      [y + 0.34, r + 0.026, shine],
+      [y + 0.49, r - 0.111, gold],
+      [y + 0.56, r - 0.18, brass],
       [y + 0.61, r - 0.16, brass],
     ]);
   }
   lathe(m, 21.53, 0.68, [
-    [21.9, 0.79, gold],
-    [22.04, 1.23, shine],
-    [22.27, 1.24, brass],
+    [21.72, 0.79, brass],
+    [21.91, 1.28, '#4e3323'],
+    [22.15, 1.34, gold],
+    [22.24, 1.43, shine],
+    [22.52, 1.38, brass],
+    [22.61, 1.406, shine],
     [22.84, 0.36, gold],
     [23, 0.3, shine],
     [23.6, 0.05, gold],
@@ -134,24 +167,14 @@ export function stupa() {
   ]);
   for (let i = 0; i < 16; i++) {
     const a = (i * tau) / 16;
-    m.branch(polar(a, 22, 1.15), polar(a, 21.55, 1.15), 0.018, 0.018, gold);
-    m.crown(...polar(a, 21.52, 1.15), 0.068, shine);
-    if (i % 2 === 0) m.branch(polar(a, 13.74, 2.72), polar(a, 21.6, 0.77), 0.04, 0.025, gold);
-  }
-  for (const w of wheels) {
-    const a = w.angle,
-      b = a + tau / wheels.length;
-    for (const [y, h, color] of [
-      [0.04, 0.34, '#594844'],
-      [0.38, 0.055, shine],
-      [1.48, 0.12, '#663622'],
-      [1.6, 0.065, gold],
-    ] as const) {
-      const r = wheelRadius + 0.29;
-      m.quad(polar(a, y, r), polar(b, y, r), polar(b, y + h, r), polar(a, y + h, r), color);
-      m.quad(polar(a, y + h, r), polar(b, y + h, r), polar(b, y + h, 10), polar(a, y + h, 10), color);
+    m.branch(polar(a, 22.63, 1.22), polar(a, 23.53, 0.12), 0.037, 0.018, shine);
+    m.branch(polar(a, 22.58, 1.325), polar(a, 22.847, 1.325), 0.061, 0.004, gold);
+    m.crown(...polar(a, 22.383, 1.37), 0.132, shine);
+    for (let j = 0; j < 4; j++) {
+      const b = a + (j * tau) / 64;
+      m.branch(polar(b, 21.952, 1.297), polar(b, 22.16, 1.346), 0.025, 0.027, shine);
     }
-    m.box(...polar((a + b) / 2, 0.38, wheelRadius), 0.069, 1.19, 0.069, '#59372e');
+    if (i % 2 === 0) m.branch(polar(a, 13.74, 2.72), polar(a, 21.6, 0.77), 0.04, 0.025, gold);
   }
   return m.vertices();
 }

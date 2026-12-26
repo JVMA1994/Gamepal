@@ -1,62 +1,86 @@
+import { aisleRoute } from '../nepville/plot';
+import { leftRim, rightRim, rearRim, precinctBlocked, wheelBanks } from './summit';
+import { oldTownGround } from './oldTown';
 import { gateZ, onAvenue, palaceHeight } from './avenue';
-// Local +Z points east, back down the stairway to the bus.
-export const steps = 365;
-export const rise = 0.165;
-export const tread = 0.36;
-export const run = steps * tread;
-export const top = steps * rise;
-export const center = -run - 27;
+import { center, rise, run, stairAt, stepAt, top } from './ascent';
+export { center, rise, run, stepAt, steps, top } from './ascent';
 export const wheelRadius = 10.6;
 export const tau = Math.PI * 2;
-export const wheels = Array.from({ length: 96 }, (_, i) => {
-  const angle = (i * tau) / 96;
-  return { x: wheelRadius * Math.sin(angle), z: center + wheelRadius * Math.cos(angle), angle };
+// The paired eastern doors use a wider opening than the seven single niches.
+// Wheel hit points, canopy edges and railings share the same angular spans.
+const octant = tau / 8;
+export const sanctuaries = [
+  ...[-1, 1].map((s) => ({ x: s * 1.15, z: 9.56, angle: 0 })),
+  ...Array.from({ length: 7 }, (_, i) => {
+    const angle = (i + 1) * octant;
+    return { x: 9.68 * Math.sin(angle), z: 9.68 * Math.cos(angle), angle };
+  }),
+];
+export const galleries = Array.from({ length: 8 }, (_, i) => {
+  const start = i * octant + (i === 0 ? 0.218 : 0.11);
+  const end = (i + 1) * octant - (i === 7 ? 0.218 : 0.11);
+  return { start, end, angle: (start + end) / 2, short: i === 0 || i === 7 };
 });
+export const wheelsPerGallery = 12;
+export const wheels = galleries.flatMap(({ start, end }) =>
+  Array.from({ length: wheelsPerGallery }, (_, i) => {
+    const angle = start + ((end - start) * (i + 0.5)) / wheelsPerGallery;
+    return { x: wheelRadius * Math.sin(angle), z: center + wheelRadius * Math.cos(angle), angle };
+  }),
+);
+
+export const pavilionWheels = wheelBanks.map((w) => ({ ...w, z: center + w.z }));
+export const allWheels = [...wheels, ...pavilionWheels];
 
 export type Point = { x: number; z: number };
 export const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
-export const stepAt = (z: number) => clamp(Math.ceil(-z / tread), 0, steps);
 export const ground = (z: number, x = 0) => {
   if (z <= 0) return stepAt(z) * rise;
+  if (x > 13.35 && z >= 14 && z < 225) return oldTownGround(x, z);
   if (z >= gateZ) return palaceHeight(x, z);
   if (x < -18.8 && x > -29.2 && z >= 300.27 && z <= 303.09) return 0.35;
   return z >= 14 && Math.abs(x) > 9 ? 0.075 : 0;
 };
-export const towers = [-10, 10];
-export const shrines = [-1, 1].flatMap((side) =>
-  [0, 1, 2, 3].map((i) => ({
-    x: side * (i < 2 ? 17 : 8),
-    z: center + [6, -7, -17, 16][i],
-  })),
-);
-export const buildings = [
-  { x: -21, z: center - 17, width: 9, depth: 9 },
-  { x: 19, z: center - 18, width: 11, depth: 8 },
-  { x: 0, z: center - 22, width: 8, depth: 6 },
-  { x: -21, z: center + 15, width: 8, depth: 7 },
-  { x: 21, z: center + 15, width: 8, depth: 7 },
-];
-
 export function canWalk(x: number, z: number) {
   if (z >= 14) return onAvenue(x, z);
   if (z >= 0) {
     if (Math.abs(x) > 13 || (z > 8.4 && z < 12.5 && x < -2 && x > -10)) return false;
-    return !(Math.abs(Math.abs(x) - 5.6) < 1.95 && z < 3.4);
+    return !(Math.abs(x) > 7.8 && z > 1 && z < 3);
   }
-  if (z > -run) return Math.abs(x) < 3.64 && Math.abs(x) > 0.26;
+  if (z > -run) {
+    const stair = stairAt(-z);
+    const offset = Math.abs(x - stair.x);
+    return offset <= stair.width - 0.33 && offset >= stair.divider;
+  }
+  return summitClear(x, z);
+}
+
+export function summitClear(x: number, z: number, camera = false) {
   const dz = z - center;
-  if (Math.abs(x) > 25.5 || dz < -25.5 || Math.hypot(x, dz) < wheelRadius + 0.54) return false;
-  if (Math.abs(x) < 2.85 && Math.abs(dz - 20) < 1.18) return false;
-  if (towers.some((tx) => Math.abs(x - tx) < 2.65 && Math.abs(dz - 20) < 2.65)) return false;
-  if (shrines.some((p) => Math.hypot(x - p.x, z - p.z) < 1.25)) return false;
-  return !buildings.some((b) => Math.abs(x - b.x) < b.width / 2 + 0.35 && Math.abs(z - b.z) < b.depth / 2 + 0.35);
+  if (
+    !camera &&
+    (x < leftRim + 0.78 || x > rightRim - 0.78 || dz < rearRim + 0.78 || (dz > 26.1 && Math.abs(x) >= 3.62))
+  )
+    return false;
+  return Math.hypot(x, dz) >= wheelRadius + 0.54 && !precinctBlocked(x, dz, camera);
+}
+
+export const leftCourt = { x: -26.5, z: center + 17.25 };
+export function summitPath(p: Point, target: Point) {
+  const samples = aisleRoute(p, target, (x, z) => z <= -run && canWalk(x, z));
+  // Keep turns, skipping intermediate samples on straight sections.
+  return samples.filter((q, i) => {
+    const a = samples[i - 1],
+      b = samples[i + 1];
+    return !a || !b || (a.x !== b.x && a.z !== b.z);
+  });
 }
 
 // Retrigger only after leaving a wheel. A stationary visitor can't keep it spinning.
 export function spinNearby(p: Point, speeds: number[], touching: boolean[]) {
   let count = 0;
-  wheels.forEach((w, i) => {
-    const near = Math.hypot(p.x - w.x, p.z - w.z) <= 1.45;
+  allWheels.forEach((w, i) => {
+    const near = Math.hypot(p.x - w.x, p.z - w.z) <= (i < wheels.length ? 1.45 : 1.13);
     if (near && !touching[i]) {
       speeds[i] = 11;
       count++;
@@ -64,4 +88,20 @@ export function spinNearby(p: Point, speeds: number[], touching: boolean[]) {
     touching[i] = near;
   });
   return count;
+}
+
+// Drag vertically to look down onto the wheel galleries from above the roofs.
+export function stupaCamera(angle: number, elevation: number) {
+  const radius = 28 - 8 * elevation,
+    height = 13 + 20 * elevation;
+  const lower = Math.atan2(height, radius - 11),
+    upper = Math.atan2(height - 23.7, radius);
+  return {
+    x: radius * Math.sin(angle),
+    z: center + radius * Math.cos(angle),
+    y: top + height,
+    angle,
+    tilt: (lower + upper) / 2,
+    orbitStupa: true,
+  };
 }

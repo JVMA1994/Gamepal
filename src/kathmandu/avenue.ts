@@ -1,3 +1,4 @@
+import { heritageStops, oldTownWalk, oldTownLabel } from './oldTown';
 import type { Point } from './hill';
 
 // Looking towards increasing Z, the right pavement is on negative X.
@@ -6,7 +7,7 @@ export const circleZ = 250;
 export const gateZ = circleZ + 160;
 export const palaceZ = gateZ + 52;
 export const fountainZ = gateZ + 22.5;
-export const crossings = [17, 96, 176, 238, 262, 280, 300, 320, 340, 360, 380, gateZ - 6];
+export const crossings = [17, 90, 170, 238, 262, 280, 300, 320, 340, 360, 380, gateZ - 6];
 // One rounded span per metre, with the same openings for the mesh and walking.
 export const fenceSpans = Array.from({ length: gateZ - 5 - 262 }, (_, i) => 262 + i).filter((z) =>
   crossings.every((c) => Math.abs(z - c) >= 2),
@@ -35,6 +36,7 @@ export const shops = [
 export const destinations = [
   { name: 'Swayambhu bus stop', x: 1.48, z: 7.6 },
   { name: 'King Mahendra', x: 2, z: 241.6 },
+  ...heritageStops,
   ...shops.map((shop) => ({ name: shop.name, x: shop.side * 11.55, z: shop.z })),
   { name: 'Soltini pool', x: -24, z: 291 },
   { name: 'Palace garden', x: 0, z: gateZ + 8 },
@@ -52,7 +54,7 @@ export const lamps = [
   ...Array.from({ length: 7 }, (_, i) => 270 + 20 * i),
 ];
 export const trees = [
-  ...Array.from({ length: 22 }, (_, i) => 20 + i * 10),
+  ...Array.from({ length: 22 }, (_, i) => 20 + i * 10).filter((z) => z !== 90 && z !== 170),
   257,
   284,
   304,
@@ -96,6 +98,7 @@ export function hotelWalk(x: number, z: number, camera = false) {
   return true;
 }
 export function avenueLocation({ x, z }: Point) {
+  if (x > 13.35 && z < 225) return oldTownLabel({ x, z });
   if (x < -8 && Math.abs(z - casinoDoor.z) <= 6) return casinoDoor.name;
   if (x < -13.35 && z > 280 && z < 320) return 'Soltini courtyard';
   const shop = shops.find((q) => x * q.side > 8 && Math.abs(q.z - z) < 9);
@@ -109,6 +112,7 @@ export function avenueLocation({ x, z }: Point) {
 
 export function cameraBlocked(x: number, z: number) {
   if (Math.abs(z - circleZ) < 4) return Math.hypot(x, z - circleZ) < 3.28;
+  if (x > 13.35 && z < 225) return !oldTownWalk(x, z);
   if (x < -13.35 && z < gateZ) return !hotelWalk(x, z, true);
   return (z < gateZ && Math.abs(x) > 13.45) || Math.hypot(x, z - circleZ) < 3.28 || z > palaceZ - 0.1;
 }
@@ -122,6 +126,7 @@ export function onAvenue(x: number, z: number) {
     )
       return false;
     if (Math.abs(z - circleZ) < 3.75 && width >= 13.35) return width < 32;
+    if (x > 13.35 && z < 225) return oldTownWalk(x, z);
     if (x < -13.35) return hotelWalk(x, z);
     if (width > 13.35 || Math.hypot(x, z - circleZ) < 5.94) return false;
     if (width < 0.56 && z >= 262 && medianBlocked(z)) return false;
@@ -159,7 +164,7 @@ export function streetRoute(from: Point, to: Point, clear: (x: number, z: number
     }
   }
   queue.sort((a, b) => Math.hypot(a.x - from.x, a.z - from.z) - Math.hypot(b.x - from.x, b.z - from.z));
-  const key = (x: number, z: number) => z * 100 + x;
+  const key = (x: number, z: number) => z * 256 + x;
   const seen = new Set(queue.map((p) => key(p.x, p.z)));
   const forward = to.z > from.z ? 1 : -1;
   const directions = [

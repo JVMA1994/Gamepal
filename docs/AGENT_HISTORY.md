@@ -2,6 +2,26 @@
 
 Older entries retained verbatim; current status is in `AGENTS.md`.
 
+### 2026-12-25T12:25:09-05:00 — Codex
+
+- Replaced the roadside shelter with a covered cycle rental stand. One six-hour rental per wallet, three bicycles and two motorbikes. The cycle shortcut mounts or dismounts and riding is excluded from walking totals. See src/lounge/rentals.ts and cycles.ts.
+- Typecheck, 714 tests and web export passed. Tried Royal Enfield and mountain bike rentals, movement, dismount and reload in landscape Chrome. Next, check thumb steering and wheel clearance on phones. Racing is deferred.
+
+### 2026-12-25T12:07:13-05:00 — Codex
+
+- Added pier zebra stripes and independent bus timing. The driver brakes for walkers, waits with periodic horn cues and resumes when clear. Fishing SVGs now use standard scale transforms on web and native.
+- Typecheck, 711 tests and web export passed. Verified the stop, visible horn cue, departure and rod SVG attributes in a Chrome fixture. Next, listen to horn volume and check braking on phones.
+
+### 2026-12-25T11:57:42-05:00 — Codex
+
+- Added a 16-variety rod and spear collection, featured catch, full-body profile, ranked game categories, weighted XP, start tracking, walking distance and local simulated friends. Real friend requests remain in the account pilot. The bus crosses a walkable road bridge to a hillside tunnel. Lanterns cast warm pools of light at night.
+- Typecheck, 709 tests and web export passed. Inspected profiles, filters, adding a villager and the bridge in Chrome, including a fixed-night preview. Older saves lack exact start dates and finished fishing history. Next, check profile layout and lamp performance on phones.
+
+### 2026-12-25T11:37:52-05:00 — Codex
+
+- Rod fishing v2 charges five play coins for five minutes. Flick up at bubbles, then down on a bite. Silver and gold pay 5 and 25. Wallet saves the session, five-second cooldown and winnings. See docs/GAME_RULES.md.
+- Typecheck, 706 tests and web export passed. Checked casting and reeling for a five-coin payout in landscape Chrome. Next, tune flick distance and rare fish timing on physical phones.
+
 ### 2026-12-25T11:28:53-05:00 — Codex
 
 - Added the walkable Fishing pier opposite Volleyball, rod and basket fishers, paid 10-second rod casts and free 60-second spear rounds. See src/lounge/fishing.ts and docs/GAME_RULES.md for local odds and scoring. Pending casts persist in the play wallet.
