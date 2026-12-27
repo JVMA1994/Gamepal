@@ -1,9 +1,22 @@
+import { wallBlocks, terrace } from './gangaPath';
 import { stairAt, stairPath } from './ascent';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, G, Path, Rect, Text as Label } from 'react-native-svg';
 import { destinations, streetRoute, gateZ, palaceZ, circleZ } from './avenue';
-import { heritageStops, maru, alleys, plaza, buildings, monuments, stalls } from './oldTown';
+import { course, streetStops } from './dallu';
+import {
+  inSquare,
+  squareX,
+  squareZ,
+  heritageStops,
+  maru,
+  streetBlocks,
+  buildings,
+  palaceWings,
+  monuments,
+  stalls,
+} from './oldTown';
 import { canWalk, center, type Point } from './hill';
 import { dusk } from '../lounge/Dusk';
 
@@ -25,6 +38,8 @@ const cityPins = [
   destinations[1],
   destinations.find((d) => d.name === 'Soltini Casino')!,
   destinations.at(-1)!,
+  streetStops[1],
+  streetStops[6],
 ];
 const ink = '#10182a',
   paper = '#fff3d6',
@@ -38,17 +53,31 @@ const marks = [
   'King Mahendra',
   'Soltini',
   'Narayanhiti',
+  'Dallu',
+  'Damai Tol',
 ];
-const detail = [
-  'Durbar Square',
-  'Bridge',
-  'Maju Dega',
-  'Kasthamandap',
-  'Kumari Ghar',
-  'Jagannath',
-  'Hanuman Dhoka',
-  'Taleju',
-  'Tower',
+// Local plan labels sit clear of the next marker even on the crowded market edge.
+const detail: [string, number, number][] = [
+  ['Durbar Square', 37, -13],
+  ['Bridge', 0, 0],
+  ['Maju Dega', 48, -5],
+  ['Kasthamandap', -3, 38],
+  ['Kumari Ghar', 12, 21],
+  ['Jagannath', -55, 0],
+  ['Hanuman Dhoka', -64, 9],
+  ['Taleju', 44, -12],
+  ['Tower', -40, -8],
+  ['Pagoda', 44, 6],
+  ['Shiva Parvati', 3, -15],
+  ['Shikhara', -4, 33],
+  ['Ganesh', 40, 4],
+  ['Kal Bhairav', -55, -3],
+  ['Great Bell', 55, 0],
+  ['Octagonal', 51, -2],
+  ['Garuda', -38, 5],
+  ['Binayak', 8, 14],
+  ['White Durbar', -58, 4],
+  ['Market', -35, 15],
 ];
 
 export function CityMap({
@@ -66,10 +95,8 @@ export function CityMap({
     narrow = width < 590;
   const [size, measure] = useState({ width: 0, height: 0 });
   const [query, setQuery] = useState('');
-  const [selected, choose] = useState<Place>(
-    player.x > 32 && player.z > 145 && player.z < 221 ? hillStop : maru,
-  );
-  const [local, zoom] = useState(player.x > 32 && player.z > 145 && player.z < 221);
+  const [selected, choose] = useState<Place>(inSquare(player) ? hillStop : maru);
+  const [local, zoom] = useState(inSquare(player));
   const results = places.filter((d) =>
     (d.name + ' ' + (d.local ?? '')).toLowerCase().includes(query.trim().toLowerCase()),
   );
@@ -82,10 +109,10 @@ export function CityMap({
     if (selected === hillStop) points.push(...stairPath(0, 1, true), hillStop);
     return points;
   }, [player, selected]);
-  const px = (z: number) => (local ? 44 + (z - 146) * 5.3 : 37 + (z - center) * 0.69);
-  const py = (x: number) => (local ? 21 + (x - 33) * 3.39 : 92 + x * 1.16);
+  const px = (z: number) => (local ? 25 + (z - squareZ - 38) * 2.95 : 37 + (z - center) * 0.69);
+  const py = (x: number) => (local ? 18 + (x - squareX + 36) * 1.49 : 92 + x * 0.42);
   const w = local ? 506 : 550,
-    h = local ? 312 : 260;
+    h = local ? 312 : 270;
   const scale = Math.min(size.width / w, size.height / h);
   const pins = local ? heritageStops : cityPins;
   const go = (d: Place) => visit(d);
@@ -118,7 +145,7 @@ export function CityMap({
             );
             if (first && s.trim()) {
               choose(first);
-              zoom(first.x > 32 && first.z >= 146);
+              zoom(inSquare(first));
             }
           }}
         />
@@ -173,7 +200,7 @@ export function CityMap({
                 {Array.from({ length: 23 }, (_, i) =>
                   [-1, 1].map((s) => {
                     const z = 20 + 10 * i;
-                    return s === 1 && (z === 90 || z === 170) ? null : (
+                    return s === 1 && (z === 30 || z === 90 || z === 170) ? null : (
                       <Rect
                         key={i + ',' + s}
                         x={px(z) - 3}
@@ -186,12 +213,12 @@ export function CityMap({
                   }),
                 )}
                 <Path
-                  d={'M' + px(90) + ' 92V' + py(45) + 'H' + px(136) + 'V' + py(65) + 'H' + px(146)}
+                  d={'M' + px(90) + ' 92V' + py(45) + 'H' + px(170)}
                   stroke="#807065"
                   fill="none"
                   strokeWidth={7}
                 />
-                <Path d={'M' + px(170) + ' 92V' + py(34)} stroke="#807065" strokeWidth={7} />
+                <Path d={'M' + px(170) + ' 92V' + py(158)} stroke="#807065" strokeWidth={7} />
 
                 {[48, 60, 72, 84].map((r) => (
                   <Circle
@@ -204,9 +231,9 @@ export function CityMap({
                     opacity={0.6}
                   />
                 ))}
-                <Rect x={px(110)} y={py(18)} width={12} height={148} fill={water} />
-                <Rect x={px(gateZ)} y={py(-36)} width={43} height={83} fill="#234538" />
-                <Rect x={px(palaceZ) - 11} y={py(-20)} width={18} height={46} fill="#aa7156" />
+                <Rect x={px(110)} y={py(18)} width={12} height={108} fill={water} />
+                <Rect x={px(gateZ)} y={py(-36)} width={43} height={42} fill="#234538" />
+                <Rect x={px(palaceZ) - 11} y={py(-20)} width={18} height={23} fill="#aa7156" />
                 <Path
                   d={
                     'M' +
@@ -229,16 +256,23 @@ export function CityMap({
                 />
                 <Circle cx={px(circleZ)} cy={92} r={9} fill="#213942" stroke="#978873" strokeWidth={4} />
                 {destinations
-                  .filter((d) => d.z > 250 && d.z < 410)
+                  .filter((d) => Math.abs(d.x) < 40 && d.z > 250 && d.z < 410)
                   .map((d) => (
                     <Rect key={d.name} x={px(d.z) - 6} y={py(d.x) - 5} width={12} height={9} fill="#975b4d" />
                   ))}
-                <Label x={px(309)} y={155} fill={paper} fontSize={13} textAnchor="middle">
+                <Label x={px(309)} y={136} fill={paper} fontSize={13} textAnchor="middle">
                   DURBAR MARG
                 </Label>
               </>
             )}
-            {[...alleys, plaza].map(([x, z, u, v], i) => (
+            <Path
+              d={course.map((q, i) => (i ? 'L' : 'M') + px(q.z) + ' ' + py(q.x)).join(' ')}
+              stroke="#a88564"
+              strokeWidth={local ? 22 : 5}
+              fill="none"
+              strokeLinejoin="round"
+            />
+            {streetBlocks.map(([x, z, u, v], i) => (
               <Rect
                 key={i}
                 x={px(z)}
@@ -250,28 +284,35 @@ export function CityMap({
                 strokeWidth={0.65}
               />
             ))}
-            {[...buildings, ...monuments].map(([x, z, a, b], i) => (
+            <Rect
+              x={px(squareZ + terrace.start)}
+              y={py(squareX + terrace.left)}
+              width={px(terrace.end) - px(terrace.start)}
+              height={py(terrace.right) - py(terrace.left)}
+              fill="#a3503b"
+            />
+            {[...buildings, ...palaceWings, ...wallBlocks, ...monuments].map(([x, z, a, b], i) => (
               <Rect
                 key={i}
-                x={px(z - b / 2)}
-                y={py(x - a / 2)}
+                x={px(squareZ + z - b / 2)}
+                y={py(squareX + x - a / 2)}
                 width={px(b) - px(0)}
                 height={py(a) - py(0)}
-                fill={i < buildings.length ? '#3b2d34' : '#994a36'}
+                fill={i < buildings.length + palaceWings.length + wallBlocks.length ? '#3b2d34' : '#994a36'}
                 stroke="#c98957"
                 strokeWidth={1.1}
               />
             ))}
             {local &&
               monuments.map(([x, z, a, b, n]) => (
-                <G key={x} transform={'translate(' + px(z) + ' ' + py(x) + ')'}>
+                <G key={x + ',' + z} transform={'translate(' + px(z + squareZ) + ' ' + py(x + squareX) + ')'}>
                   {Array.from({ length: n }, (_, i) => (
                     <Rect
                       key={i}
-                      x={-a * (2.17 - 0.52 * i)}
-                      y={-b * (1.37 - 0.33 * i)}
-                      width={a * (4.34 - 1.04 * i)}
-                      height={b * (2.74 - 0.66 * i)}
+                      x={-b * (2.17 - 0.52 * i)}
+                      y={-a * (0.87 - 0.21 * i)}
+                      width={b * (4.34 - 1.04 * i)}
+                      height={a * (1.74 - 0.42 * i)}
                       fill="#663532"
                       stroke={gold}
                       strokeWidth={0.9}
@@ -281,7 +322,9 @@ export function CityMap({
                 </G>
               ))}
             {local &&
-              stalls.map(([x, z]) => <Circle key={x + ',' + z} cx={px(z)} cy={py(x)} r={4} fill="#f89b52" />)}
+              stalls.map(([x, z]) => (
+                <Circle key={x + ',' + z} cx={px(z + squareZ)} cy={py(x + squareX)} r={4} fill="#f89b52" />
+              ))}
             <G transform={'translate(' + (w - 26) + ' 27)'}>
               <Path d="M0 -11 L6 7 L0 4 L-6 7 Z" fill={gold} />
               <Label y={20} textAnchor="middle" fontSize={12} fill={paper}>
@@ -295,11 +338,9 @@ export function CityMap({
               if (local && i === 1) return null;
               const x = px(d.z),
                 y = py(d.x),
-                label = local ? detail[i] : marks[i];
-              const offset = (local ? [0, 0, 0, 3, 0, 0, 4, 6, 16] : [0, -2, -52, 0, -2, -8, 0])[i];
-              const dy = (local ? [-16, 0, 21, 23, -17, -16, 21, -17, 19] : [-18, -18, 6, 24, 33, -22, -17])[
-                i
-              ];
+                label = local ? detail[i][0] : marks[i];
+              const offset = local ? detail[i][1] : [0, -2, -52, 0, -2, -8, 0, -29, -14][i];
+              const dy = local ? detail[i][2] : [-18, -18, 6, 39, 28, -22, -17, 7, 20][i];
               const tx = Math.max(label.length * 3.7, Math.min(w - label.length * 3.7, x + offset));
               return (
                 <G key={d.name}>

@@ -1,3 +1,24 @@
+import { palaceSide, kumariGhar, schoolRow } from './gangaBuildings';
+import { marketBase, canopy, craftDisplay } from './craftMarket';
+import { pathShops, wares as crafts, displays as booths, carriageRow, kumari, terrace } from './gangaPath';
+import { timberHall, ashoka, southMarket } from './maruSouth';
+import { greatBell, octagonalTemple, royalCourt } from './northTemples';
+import { durbarFront, pennants } from './durbarFront';
+import { bhairavMesh, offeringsMesh } from './bhairav';
+import {
+  bhairav,
+  kastha,
+  binayak,
+  bell,
+  octagon,
+  northBounds,
+  bikes as parkedBikes,
+  garuda,
+  shrineFootprints,
+} from './northCourt';
+import { maruMarket, toyBunch, rickshaw } from './maruMarket';
+import { temples, shades, cabs, balloons, awning, templeFootprints, bull } from './maruCourt';
+import { templeMesh, guardianSeat } from './temples';
 import {
   altar,
   altarTop,
@@ -12,6 +33,10 @@ import {
 } from './stairway';
 import { broadleaf, grove, hillside, valleyRoofs } from './grove';
 import { guardian } from './guardians';
+import { sleepingDog, microbus, facade, fronts, streetscape } from './streetscape';
+import { pasal } from './pasal';
+import { trafficEnd, yatkhaTree, yatkhaDog, along, roadPose, roadLength } from './dallu';
+import { squareX, squareZ, inSquare, plaza } from './oldTown';
 import { houses as newarRow, laneMesh, squareMesh, newarHouse } from './basantapur';
 import { cycleMesh } from '../lounge/cycles';
 import { vehicles, type Vehicle } from '../lounge/rentals';
@@ -225,14 +250,104 @@ void main(){
       c*=mix(vec3(1.),vec3(1.,.675,.139),min(1.,ochre));
     }
   }
-  if(world.x>13.35&&world.z>80.&&world.z<230.&&surface>1.5){
+  if(surface>2.39 && surface<2.5){
+    vec2 uv=world.xz;
+    float wear=mottling(uv*.81)+.53*mottling(uv*5.);
+    if(surface>2.45){
+      vec2 joint=uv*vec2(1.69,2.74)+.039*mottling(uv*9.);
+      joint.x+=.5*mod(floor(joint.y),2.);
+      vec2 lip=abs(fract(joint)-.5);
+      float edge=max(lip.x,lip.y);
+      c*=.66+.22*noise(floor(joint))+.28*wear;
+      c*=1.+(.16*smoothstep(.41,.48,edge)-.54*smoothstep(.47,.496,edge))*(1.-smoothstep(10.,31.,dist));
+    }else{
+      c*=.83+.187*wear+.115*noise(floor(uv*112.));
+      c*=.83+.17*smoothstep(.32,.36,mottling(uv*.36));
+    }
+    float shade=mottling(uv*.14)+.014*wear;
+    c*=mix(vec3(.74,.77,.85),vec3(1.23,1.16,1.04),smoothstep(.447,.476,shade));
+    vec2 foot=world.xz-walker.xz;
+    vec2 ray=vec2(.78,-.59);
+    c*=1.-.42*(1.-smoothstep(.126,.29,length(foot-ray*clamp(dot(foot,ray),0.,1.))))*(1.-night);
+    c*=.62+.38*smoothstep(.08,.55,length(foot));
+  }
+  // In the deep overhang the white plaster and terracotta paving
+  // are shaded, except for a strip of sunlight at the gallery edge.
+  if(surface>1.5 && surface<2.1 && world.y>5.28 && world.y<8.52 && origin.x==${(squareX + 74).toFixed(1)} && origin.z==${(squareZ + 168).toFixed(1)}){
+    vec2 local=world.xz-origin.xz;
+    float radius=max(abs(local.x),abs(local.y));
+    c*=.76+.24*smoothstep(3.,4.5,radius);
+    if(world.y<5.31){
+      vec2 joint=world.xz*vec2(3.25,5.9);
+      joint.x+=.5*mod(floor(joint.y),2.);
+      c*=.85+.24*noise(floor(joint));
+      if(fract(joint.x)<.037||fract(joint.y)<.055)c*=.76;
+      vec2 shadow=local-vec2(.7,-.48);
+      if(abs(shadow.y+3.92)<.32&&abs(mod(shadow.x,1.568)-.784)<.174)c*=.65;
+    }
+  }
+  if(world.x>13.35&&world.z>14.&&world.z<320.&&surface>1.5&&surface<2.1){
+    vec2 wall=vec2(world.x+world.z,world.y);
+    if(dist<45.&&world.y>.1)c*=.83+.17*mottling(wall*2.4)+.098*noise(floor(wall*95.));
+
     if(abs(world.y-.075)<.001){
-      vec2 t=world.xz*vec2(2.,3.65);
+      bool ganga=world.x>=${(squareX + 104).toFixed(1)} && world.z>=${(squareZ + 38).toFixed(1)} && world.z<=${(squareZ + 154).toFixed(1)};
+      bool square=ganga||(world.x>=${(squareX + plaza[0]).toFixed(1)}&&world.z>=${(squareZ + plaza[1]).toFixed(1)})||
+        (world.x>=${(squareX + northBounds[0]).toFixed(1)}&&world.x<=${(squareX + northBounds[2]).toFixed(1)}&&world.z>=${(squareZ + northBounds[1]).toFixed(1)}&&world.z<=${(squareZ + northBounds[3]).toFixed(1)});
+      vec2 t=world.xz*(square?vec2(1.23,1.91):vec2(2.,3.65));
+      if(square){
+        c=vec3(.71,.67,.61)*(.84+.17*mottling(world.xz*1.4)+.09*noise(floor(world.xz*64.)));
+        vec2 p=world.xz-vec2(${squareX.toFixed(1)},${squareZ.toFixed(1)});
+        if(ganga){
+          c*=vec3(1.17,1.19,1.2);
+          c*=.75+.25*smoothstep(104.,107.,p.x);
+          c*=.8+.2*smoothstep(0.,2.5,114.-p.x+max(0.,116.-p.y));
+        }
+        float shade=1.;
+        ${[...templeFootprints, ...shrineFootprints].map(([x, z, w, d]) => `shade=min(shade,smoothstep(-.3,1.0,max(abs(p.x- ${(x + 1.5).toFixed(2)})-${(w * 0.55).toFixed(2)},abs(p.y-${(z - 1.2).toFixed(2)})-${(d * 0.55).toFixed(2)})));`).join('\n')}
+        c*=.65+.35*shade;
+        if(dist<40.){
+          float contact=1.;
+          ${[...cabs.map(([x, z]) => [x + 0.42, z - 0.64, 1.08, 1.45]), ...shades.map(([x, z]) => [x + 0.62, z - 0.68, 1.58, 1.49]), [bull[0] + 0.42, bull[1] - 0.33, 1.15, 1.4], [53.35, 135.4, 1.33, 2.04], [57.45, 145.2, 0.59, 0.36], [63.85, 156.6, 2.61, 2.96]].map(([x, z, w, d]) => `contact=min(contact,length((p-vec2(${x.toFixed(2)},${z.toFixed(2)}))/vec2(${w.toFixed(2)},${d.toFixed(2)})));`).join('\n')}
+          c*=.66+.34*smoothstep(.57,1.,contact);
+        }
+        vec2 foot=world.xz-walker.xz;
+        vec2 ray=vec2(.96,-.64);
+        float line=clamp(dot(foot,ray)/dot(ray,ray),0.,1.);
+        c*=1.-.38*(1.-smoothstep(.13,.25,length(foot-line*ray)))*(1.-night)*(1.-step(.28,walker.y));
+
+      }
       t.x+=.5*mod(floor(t.y),2.);
       c*=.85+.17*noise(floor(t));
-      if(fract(t.y)<.067||fract(t.x)<.05)c*=.72;
+      if(fract(t.y)<(square?.041:.067)||fract(t.x)<(square?.026:.05))c*=.72;
       if(dist<25.)c+=.05*noise(floor(world.xz*62.));
       c*=.59+.41*smoothstep(.13,.53,distance(world.xz,walker.xz));
+    }else if(abs(world.y-${(0.075 + terrace.height).toFixed(3)})<.001 && world.x>=${(squareX + terrace.left).toFixed(1)} && world.z<=${(squareZ + terrace.end).toFixed(1)}){
+      // One 2:1 herringbone pair per four cells on the diagonal.
+      vec2 p=world.xz-vec2(${squareX.toFixed(1)},${squareZ.toFixed(1)});
+      vec2 grid=p*5.;
+      vec2 cell=floor(grid);
+      float t=mod(cell.x-cell.y,4.);
+      vec2 id=cell-(t==1.?vec2(1.,0.):t==2.?vec2(0.,1.):vec2(0.));
+      vec2 size=t<2.?vec2(2.,1.):vec2(1.,2.);
+      vec2 seam=min(grid-id,size-grid+id);
+      c=vec3(.74,.355,.225)*(.75+.29*noise(id)+.12*mottling(p*3.)+.09*noise(floor(p*68.)));
+      if(min(seam.x,seam.y)<.035)c*=.68;
+      float row=clamp(floor((p.x-122.)/7.+.5),0.,2.);
+      vec2 aisle=vec2(p.x-122.-7.*row,p.y-94.+(row==1.?1.3:0.));
+      aisle.y+=6.*clamp(floor(-aisle.y/6.+.5),0.,7.);
+      c*=.62+.38*smoothstep(.0,.65,length(max(abs(aisle-vec2(.22,-.18))-vec2(.65,1.65),vec2(0.))));
+      c*=.59+.41*smoothstep(.13,.53,distance(world.xz,walker.xz));
+    }else if(world.x>${(squareX + northBounds[0]).toFixed(1)} && world.z>${(squareZ + northBounds[1]).toFixed(1)} && col.r<.52 && col.g<.32 && col.r>1.5*col.g){
+      float grain=mottling(wall*vec2(42.,2.7));
+      c*=.82+.32*grain;
+      if(world.y>5.24&&world.y<8.36&&abs(world.x-${(squareX + 74).toFixed(1)})<4.5&&abs(world.z-${(squareZ + 168).toFixed(1)})<4.5){
+        float v=world.y-5.295;
+        if(v<.39 || v>2.31 || abs(v-1.43)<.095){
+          vec2 petal=fract(wall*vec2(14.,8.))-.5;
+          c*=.76+.38*smoothstep(.05,.13,abs(length(petal)-.28));
+        }
+      }
     }else if(col.r>col.g*1.78&&col.g>col.b*1.22){
       vec2 t=vec2((world.z+world.x)*3.4,world.y*7.3);
       t.x+=.5*mod(floor(t.y),2.);
@@ -240,12 +355,24 @@ void main(){
       if(fract(t.y)<.072||fract(t.x)<.04)c*=.8;
     }
   }
+  if(surface>2.08 && surface<2.12){
+    vec2 grain=vec2(world.z+world.x*.67,world.y);
+    if(world.x>=origin.x-.78&&abs(world.z-origin.z)<3.17&&world.y<5.99){
+      vec2 joints=vec2((world.z+world.x)*2.26,world.y*4.43);
+      joints.x+=.5*mod(floor(joints.y),2.);
+      c*=.93+.16*noise(floor(joints));
+      if(fract(joints.x)<.026||fract(joints.y)<.052)c*=.58;
+    }
+    c*=.93+.14*mottling(grain*13.)+.09*noise(floor(grain*97.));
+    if(col.r>col.g*1.21 && col.g>col.b*1.9)c+=vec3(.21,.16,.07)*pow(abs(sin(world.y*6.+eye.x*3.+world.z*1.2)),9.);
+    if(luminous>.5)c=vec3(1.,.81,.31)*(.94+.22*sin(9.*showTime+world.z*27.+world.y*5.));
+  }
   float fog=min(.93,distanceFog*.59+.24*smoothstep(100.,260.,dist));
   if(world.z>14.) {
     fog*=.65;
     if(world.y<.09 && world.z<gate){
       float edge=abs(world.x);
-      if(edge>9.&&world.z<246.){
+      if(edge>9.&&edge<14.&&world.z<246.){
         vec2 joint=abs(fract(world.xz*vec2(1.,1.4))-.5);
         c*=1.-.13*step(.478,max(joint.x,joint.y));
         c*=.67+.33*smoothstep(1.,4.,length(vec2(edge-9.4,mod(world.z+5.,10.)-5.)));
@@ -276,11 +403,11 @@ void main(){
       if(abs(world.z-248.)>8.)light+=vec3(.72,.67,.53)*(1.-smoothstep(0.,6.8,lamp));
       float island=length(world.xz-vec2(0.,250.));
       light+=vec3(1.13,.83,.47)*(1.-smoothstep(3.,9.,island));
-      if(world.z>260.)light+=vec3(.76,.57,.42)*smoothstep(8.,14.,abs(world.x))*(1.-smoothstep(3.,9.,world.y));
+      if(world.z>260.&&world.x<50.)light+=vec3(.76,.57,.42)*smoothstep(8.,14.,abs(world.x))*(1.-smoothstep(3.,9.,world.y));
     }
-    if(world.x>14.&&world.z>80.&&world.z<230.)light+=vec3(.63,.48,.32);
+    if(world.x>14.&&world.z>14.&&world.z<320.)light+=vec3(.63,.48,.32);
     if(world.z>=gate)light+=vec3(.71,.48,.26)*smoothstep(gate+31.,gate+52.,world.z);
-    if(world.z>239.&&world.z<gate&&abs(world.x)>13.){
+    if(world.z>239.&&world.z<gate&&abs(world.x)>13.&&world.x<50.){
       if(world.x< -14.&&world.z>280.&&world.z<320.)light+=vec3(.44,.36,.26);
       else if(world.y<3.58)light+=vec3(.42,.39,.32);
     }
@@ -294,6 +421,11 @@ void main(){
       c=mix(c,vec3(1.,.74,.39),night*window*.92);
     }
     c=mix(c,col*1.48,night*luminous);
+    if(surface>2.08&&surface<2.12){
+      float wick=.83+.17*sin(showTime*9.+world.z*29.+world.y*7.);
+      c+=night*vec3(.23,.119,.042)*col*(1.-smoothstep(.4,5.,world.y));
+      c+=night*luminous*vec3(.7,.33,.11)*wick;
+    }
   }
   gl_FragColor=vec4(mix(c,mix(vec3(.79,.88,.96),vec3(.052,.079,.165),night),fog),1.);
 }`;
@@ -325,9 +457,12 @@ export function cityRenderer(gl: GL, look: Look) {
       'camera',
       'aspect',
       'surface',
+      'frontage',
       'walker',
       'reach',
       'riding',
+      'tablePose',
+      'motion',
       'night',
       'showTime',
     ].map((k) => [k, shader.loc(k)]),
@@ -341,8 +476,46 @@ export function cityRenderer(gl: GL, look: Look) {
     parts.push(part);
     return part;
   }
+  const paving = streetscape();
+  const dog = upload(sleepingDog()),
+    bloom = upload(broadleaf(4, false)),
+    minivan = upload(microbus()),
+    taxi = upload(saloon('#fbf6e4', true));
+  const stone = upload(paving.stone),
+    asphalt = upload(paving.asphalt),
+    fixtures = upload(paving.fixtures);
+  const facades = Array.from({ length: 12 }, (_, i) => upload(facade(i)));
+  const pasals = new Map(
+    [...new Set([...fronts.map((f) => f.kind), ...pathShops])].map((k) => [k, upload(pasal(k))]),
+  );
   const maru = upload(laneMesh()),
     durbar = upload(squareMesh());
+  const hall = upload(timberHall()),
+    brassShrine = upload(ashoka()),
+    south = upload(southMarket());
+  const galleryWing = upload(palaceSide()),
+    kumariHouse = upload(kumariGhar()),
+    school = upload(schoolRow()),
+    platform = upload(marketBase());
+  const canopies = [upload(canopy(false)), upload(canopy(true))];
+  const craftTables = new Map(crafts.map((k) => [k, upload(craftDisplay(k))]));
+  const portico = upload(durbarFront()),
+    buntingLine = upload(pennants()),
+    bellTower = upload(greatBell()),
+    octagonal = upload(octagonalTemple()),
+    royal = upload(royalCourt());
+  const idol = upload(bhairavMesh()),
+    lamps = upload(offeringsMesh());
+  const traders = upload(maruMarket()),
+    toys = upload(toyBunch()),
+    cab = upload(rickshaw());
+  const templeParts = new Map<string, Part>();
+  const mandirs = temples.map((t) => {
+    const key = [t.kind, t.w, t.d, t.levels, t.roofs, t.stair, t.rise, t.run].join('/');
+    if (!templeParts.has(key)) templeParts.set(key, upload(templeMesh(t)));
+    return { t, mesh: templeParts.get(key)! };
+  });
+  const stoneLion = upload(guardian('stone'));
   const townhouses = Array.from({ length: 6 }, (_, i) => upload(newarHouse(i)));
   const city = upload(landscape()),
     plaza = upload(approach()),
@@ -362,6 +535,7 @@ export function cityRenderer(gl: GL, look: Look) {
     standards = upload(banners()),
     streamers = upload(prayerCloth()),
     jacaranda = upload(broadleaf(3, false));
+  const flying = Array.from({ length: 7 }, (_, i) => upload(pigeon(false, false, -1.12 + i * 0.37)));
   const pigeons = [false, true].map((white) => [upload(pigeon(white, false)), upload(pigeon(white, true))]);
   const stepped = upload(steppedTemple()),
     umbrella = upload(parasol());
@@ -418,6 +592,11 @@ export function cityRenderer(gl: GL, look: Look) {
     arcades = ['DURBAR MARG', 'KINGS WAY'].map((name) => upload(arcade(name))),
     glass = upload(glazing());
   const bikes = new Map<Vehicle, Part>();
+  const bikeMesh = (kind: Vehicle) => {
+    if (!bikes.has(kind)) bikes.set(kind, upload(cycleMesh(kind)));
+    return bikes.get(kind)!;
+  };
+  const locals = tableCast.slice(4, 7).map((q) => athlete(gl, q.look, true));
   const player = athlete(gl, look, true);
   const people = tableCast.slice(0, 4).map((p) => athlete(gl, p.look, true));
   const pilgrims = ['#932039', '#c64620'].map((fabric, i) => {
@@ -432,7 +611,8 @@ export function cityRenderer(gl: GL, look: Look) {
     };
     return athlete(gl, look, true);
   });
-  parts.push(player, ...people, ...pilgrims);
+  parts.push(player, ...people, ...pilgrims, ...locals);
+  const residents = [...people, ...locals];
   function draw(part: Part, x: number, y: number, z: number, size = 1, yaw = 0, stride = 0) {
     gl.bindBuffer(gl.ARRAY_BUFFER, part.buffer);
     for (const bind of attrs) bind();
@@ -464,8 +644,8 @@ export function cityRenderer(gl: GL, look: Look) {
       gl.uniform1f(u.reach, 0);
       gl.uniform1f(u.surface, 1);
       gl.uniform1f(u.showTime, time);
-      if (p.z > -run - 62) draw(road, 0, 0, 0);
-      if (p.z < 160) {
+      if (p.z > -run - 62 && cam.x < 116) draw(road, 0, 0, 0);
+      if (p.z < 160 && cam.x < 96) {
         draw(plaza, 0, 0, 0);
         draw(square, 0, top, center);
         gl.uniform1f(u.surface, -1);
@@ -505,7 +685,7 @@ export function cityRenderer(gl: GL, look: Look) {
       if (p.z > 0) draw(king, 0, 0, circleZ);
       const facing = (x: number, z: number, pad: number) =>
         (cam.x - x) * Math.sin(cam.angle) + (cam.z - z) * Math.cos(cam.angle) > -pad || cam.y > 10;
-      if (p.z > 55) {
+      if (p.z > 55 && cam.x < 112) {
         draw(palaceMesh, 0, 0, 0);
         for (const shop of boutiques)
           if (Math.abs(cam.z - shop.z) < 150 && facing(20 * shop.side, shop.z, 16))
@@ -524,7 +704,7 @@ export function cityRenderer(gl: GL, look: Look) {
           }
         }
       }
-      if (p.z > 185 && facing(0, gateZ + 31, 55)) {
+      if (cam.x < 112 && p.z > 185 && facing(0, gateZ + 31, 55)) {
         gl.uniform1f(u.surface, 1);
         draw(park, 0, 0, 0);
         gl.uniform1f(u.surface, 2);
@@ -535,10 +715,166 @@ export function cityRenderer(gl: GL, look: Look) {
           for (let i = 4; i < 7; i++) draw(pine, s * (7 + i * 5.3), 0, palaceZ - 5, 1 + (i % 3) * 0.21, i);
         }
       }
-      if (p.z > -60 && p.z < 345) {
-        if (facing(59, 151, 103)) {
-          draw(maru, 0, 0, 0);
-          if (facing(70, 183, 56)) draw(durbar, 0, 0, 0);
+      if (p.z > -60 && p.z < 345 && cam.x > -90) {
+        draw(maru, 0, 0, 0);
+        if (facing(squareX + 56, squareZ + 115, 124)) {
+          if (
+            facing(squareX + 114, squareZ + 92, 67) &&
+            Math.hypot(cam.x - squareX - 114, cam.z - squareZ - 92) < 150
+          ) {
+            if (facing(squareX + 99, squareZ + 77, 43)) draw(galleryWing, squareX, 0.075, squareZ);
+            if (facing(squareX + kumari.lookX, squareZ + kumari.lookZ, 19))
+              draw(kumariHouse, squareX + kumari.lookX, 0.075, squareZ + kumari.lookZ);
+            draw(school, squareX, 0.075, squareZ);
+            draw(platform, squareX, 0.075, squareZ);
+            pathShops.forEach((kind, i) => {
+              const x = squareX + 144.6,
+                z = squareZ + 42 + i * 6;
+              if (facing(x, z, 6) && Math.hypot(cam.x - x, cam.z - z) < 58)
+                draw(pasals.get(kind)!, x, 0.075, z, 1, -Math.PI / 2);
+            });
+            for (const q of booths) {
+              const x = squareX + q.x,
+                z = squareZ + q.z,
+                y = 0.075 + terrace.height;
+              if (!facing(x, z, 4) || Math.hypot(cam.x - x, cam.z - z) > 73) continue;
+              draw(craftTables.get(q.kind)!, x, y, z, 1, q.yaw);
+              if (q.shade) draw(canopies[q.shade - 1], x, y, z, 1, q.yaw);
+            }
+            for (const [x, z] of carriageRow) draw(cab, squareX + x, 0.075, squareZ + z, 1, -Math.PI / 2);
+            draw(toys, squareX + 118.8, 0.16, squareZ + 99, 1, 0.25 * Math.sin(time));
+          }
+          if (facing(squareX + 62, squareZ + 132, 53)) {
+            draw(portico, squareX, 0.075, squareZ);
+            gl.uniform1f(u.surface, -4);
+            draw(buntingLine, squareX, 0.075, squareZ);
+            gl.uniform1f(u.surface, 2);
+          }
+          if (facing(squareX + 16, squareZ + 122, 30)) {
+            draw(pasals.get('clay')!, squareX + 35, 0.075, squareZ + 129.36, 0.94, Math.PI);
+            draw(bellTower, squareX + bell.lookX, 0.075, squareZ + bell.lookZ);
+            draw(octagonal, squareX + octagon.lookX, 0.075, squareZ + octagon.lookZ, 1, Math.PI);
+            draw(royal, squareX, 0.075, squareZ);
+          }
+          const bx = squareX + bhairav.lookX,
+            bz = squareZ + bhairav.lookZ;
+          if (facing(bx, bz, 10) && Math.hypot(cam.x - bx, cam.z - bz) < 105) {
+            gl.uniform1f(u.surface, 2.1);
+            draw(idol, bx, 0.075, bz, 1, -Math.PI / 2);
+            draw(lamps, bx, 0.075, bz, 1, -Math.PI / 2);
+            gl.uniform1f(u.surface, 2);
+            for (const s of [-1, 1])
+              draw(guardians.lion, bx - 2.31, 0.075, bz + s * 3.22, 0.86, -Math.PI / 2 + s * 0.14);
+          }
+          if (
+            facing(squareX + 99, squareZ + 154, 43) &&
+            Math.hypot(cam.x - squareX - 92, cam.z - squareZ - 154) < 126
+          ) {
+            draw(hall, squareX + kastha.lookX, 0.075, squareZ + kastha.lookZ);
+            draw(south, squareX, 0.075, squareZ);
+            draw(brassShrine, squareX + binayak.lookX, 0.075, squareZ + binayak.lookZ);
+            draw(taxi, squareX + 101, 0.075, squareZ + 157, 1, -0.12);
+            for (const s of [-1, 1])
+              draw(stoneLion, squareX + 113.25, 0.625, squareZ + 129 + s * 2.4, 0.74, -Math.PI / 2);
+
+            draw(guardians.garuda, squareX + garuda.lookX, 1.51, squareZ + garuda.lookZ, 1);
+            parkedBikes.forEach(([x, z], i) =>
+              draw(
+                bikeMesh(i % 2 ? 'street' : 'city'),
+                squareX + x,
+                0.075,
+                squareZ + z,
+                1,
+                -1.21 + 0.12 * Math.sin(41 * i),
+              ),
+            );
+          }
+          draw(durbar, squareX, 0, squareZ);
+          if (cam.x > squareX - 28 && cam.z > squareZ + 70 && facing(squareX + 70, squareZ + 145, 37)) {
+            draw(traders, squareX, 0.075, squareZ);
+            draw(toys, squareX + balloons[0], 0.16, squareZ + balloons[1], 1, 0.35 * Math.sin(time * 0.78));
+            for (const [x, z, angle] of cabs) draw(cab, squareX + x, 0.075, squareZ + z, 1, Math.PI + angle);
+            draw(dog, squareX + 57.45, 0.08, squareZ + 145.2, 1.13, 1.18);
+            gl.uniform1f(u.surface, -5);
+            draw(jacaranda, squareX + 63.4, 0.075, squareZ + 157.4, 0.741);
+            draw(jacaranda, squareX + 102, 0.075, squareZ + 151, 0.84);
+            gl.uniform1f(u.surface, 2);
+          }
+          for (const { t, mesh } of mandirs) {
+            const x = squareX + t.x,
+              z = squareZ + t.z,
+              angle = (t.face * Math.PI) / 2;
+            if (!facing(x, z, 14) || Math.hypot(cam.x - x, cam.z - z) > 127) continue;
+            draw(mesh, x, 0.075, z, 1, angle);
+            if (t.kind === 'maju' || t.kind === 'ganesh' || t.kind === 'pavilion') continue;
+            const seat = guardianSeat(t);
+            for (const s of [-1, 1])
+              draw(
+                stoneLion,
+                x + seat.z * Math.sin(angle) + s * seat.x * Math.cos(angle),
+                0.075 + seat.y,
+                z + seat.z * Math.cos(angle) - s * seat.x * Math.sin(angle),
+                seat.scale,
+                angle + s * 0.12,
+              );
+          }
+        }
+        gl.uniform1f(u.surface, 2.41);
+        draw(asphalt, 0, 0, 0);
+        gl.uniform1f(u.surface, 2.48);
+        draw(stone, 0, 0, 0);
+        gl.uniform1f(u.surface, 2);
+        draw(fixtures, 0, 0, 0);
+        if (cam.z < 48) {
+          draw(shrine, -6.31, 0, 2.05, 1.04, 0);
+          gl.uniform1f(u.surface, -5);
+          draw(bloom, 8.32, 0.05, 1.47, 0.86);
+          draw(bloom, 12.27, 0.05, 4.21, 1.13);
+          gl.uniform1f(u.surface, 2);
+        }
+        if (Math.abs(cam.z - 118) < 49) {
+          gl.uniform1f(u.surface, -5);
+          for (const s of [-1, 1]) {
+            for (let i = 0; i < 21; i++) {
+              const x = 63 + i * 7.31,
+                z = 118 + s * 10.5;
+              if (Math.abs(x - 151) < 9 || !facing(x, z, 5) || Math.abs(cam.x - x) > 52) continue;
+              draw(i % 5 === 1 ? jacaranda : woodland[i % 3].far, x, 0, z, 0.65 + (i % 4) * 0.07, i);
+            }
+          }
+          gl.uniform1f(u.surface, 2);
+        }
+        if (cam.x > 112 && cam.z > 205) {
+          draw(dog, yatkhaDog.x, 0.081, yatkhaDog.z, 1.34, -1.24);
+          gl.uniform1f(u.surface, -5);
+          draw(bloom, yatkhaTree.x, 0.073, yatkhaTree.z, 0.703);
+          gl.uniform1f(u.surface, 2);
+        }
+        for (const f of fronts) {
+          const d = Math.hypot(f.x - cam.x, f.z - cam.z);
+          if (!facing(f.x, f.z, 7) || d > 83) continue;
+          if (f.yard) {
+            gl.uniform1f(u.surface, -5);
+            draw(f.style % 2 ? jacaranda : woodland[1].near, f.x, 0, f.z, 0.9, f.angle);
+            gl.uniform1f(u.surface, 2);
+            continue;
+          }
+          gl.uniform1f(u.frontage, f.size);
+          const floor = Math.abs(f.x) > 14 && f.z < 106 ? 0.17 : 0.077;
+          draw(facades[f.style], f.x, floor, f.z, 1, f.angle);
+          if (d < 41) draw(pasals.get(f.kind)!, f.x, floor, f.z, 1, f.angle);
+          gl.uniform1f(u.frontage, 0);
+          if (d > 41) continue;
+          if (f.kind === 'cycle' || f.kind === 'barber' || f.kind === 'lodge') {
+            draw(
+              bikeMesh(f.kind === 'cycle' ? 'city' : 'street'),
+              f.x + 0.72 * Math.sin(f.angle),
+              floor,
+              f.z + 0.72 * Math.cos(f.angle),
+              1,
+              f.angle + 1.28,
+            );
+          }
         }
         for (const { x, z, angle, style } of newarRow)
           if (
@@ -555,9 +891,9 @@ export function cityRenderer(gl: GL, look: Look) {
       for (const s of [-1, 1]) {
         for (let i = 0; i < 23; i++) {
           const z = 20 + i * 10;
-          if (s > 0 && (z === 90 || z === 170)) continue;
+          if (z <= 40 || (s > 0 && (z === 90 || z === 170))) continue;
           if (cam.y < 9 && s * cam.x > 13.22 && s * cam.x < 22.56 && Math.abs(cam.z - z) < 5.4) continue;
-          if (cam.z >= -112 && Math.abs(cam.z - z) < 205 && facing(18 * s, z, 10))
+          if (cam.x < 115 && cam.z >= -112 && Math.abs(cam.z - z) < 205 && facing(18 * s, z, 10))
             draw(houses[(i * 5 + 3 + s * 2) % 6], 14 * s, 0, z, 1, (-s * Math.PI) / 2);
         }
         for (const z of trees)
@@ -757,23 +1093,209 @@ export function cityRenderer(gl: GL, look: Look) {
           if (Math.hypot(p.x - x, p.z - z) > 0.65)
             draw(part, x, top, z, 0.334 - i * 0.014, a - Math.PI / 2, Math.sin(time * 7 + i) * 0.47);
         });
-      people.forEach((part, i) => {
-        if (p.x > 24 && p.z > 115 && p.z < 225) {
-          const a = time * 0.214 + i * 1.62,
-            z = 175 + 20 * Math.sin(a);
-          draw(part, 57 + i * 0.85, 0.075, z, 0.36, Math.cos(a) > 0 ? 0 : Math.PI, Math.sin(z * 3) * 0.72);
-          draw(part, 46 + i * 3, 0.075, 152.4, 0.36, Math.PI + 0.37 * Math.sin(a));
+      if (p.z > -16 && p.z < 313) {
+        // Walkers use the same curve as the kerbs. Keep a passing lane clear
+        // in each galli and turn back before the dwellings at either end.
+        for (let i = 0; i < 34; i++) {
+          const dist = 6 + (i * (roadLength - 12)) / 34 + 4 * Math.sin(time * 0.27 + i * 37);
+          const q = roadPose(dist, (i % 2 ? 1 : -1) * (along(dist).width - 1.66));
+          if (
+            !facing(q.x, q.z, 2) ||
+            Math.hypot(q.x - cam.x, q.z - cam.z) > 31 ||
+            Math.hypot(q.x - p.x, q.z - p.z) < 0.77
+          )
+            continue;
+          draw(
+            residents[i % residents.length],
+            q.x,
+            ground(q.z, q.x),
+            q.z,
+            0.32 + (i % 3) * 0.017,
+            q.yaw + (Math.cos(time * 0.27 + i * 37) > 0 ? 0 : Math.PI),
+            0.64 * Math.sin(dist * 5.2),
+          );
+        }
+        const end = trafficEnd;
+        for (let i = 0; i < 6; i++) {
+          const dir = i % 2 ? 1 : -1,
+            t = (time * (i < 2 ? 4.3 : 6.4) + i * 34) % end;
+          const q = roadPose(dir > 0 ? t : end - t, 1.49 * dir);
+          const angle = q.yaw + (dir < 0 ? Math.PI : 0);
+          if (
+            !facing(q.x, q.z, 3) ||
+            Math.hypot(q.x - cam.x, q.z - cam.z) > 48 ||
+            Math.hypot(q.x - p.x, q.z - p.z) < (i < 2 ? 2.2 : 1.1)
+          )
+            continue;
+          if (i < 2) draw(i === 1 ? minivan : taxi, q.x, 0.08, q.z, 0.89, angle);
+          else {
+            gl.uniform3f(u.riding, 0, time * 18, time * 6);
+            draw(bikeMesh('street'), q.x, 0.08, q.z, 1, angle);
+            gl.uniform3f(u.riding, 2, 0, time * 6);
+            draw(people[i % 4], q.x, 0.326, q.z, 0.36, angle);
+            gl.uniform3f(u.riding, 0, 0, 0);
+          }
+        }
+      }
+      if (inSquare(p) && p.x > squareX + 76) {
+        for (const [i, q] of booths.entries()) {
+          if (i % 3 !== 0) continue;
+          const x = squareX + q.x - Math.sin(q.yaw) * 1.12,
+            z = squareZ + q.z + 0.88;
+          if (facing(x, z, 2) && Math.hypot(x - cam.x, z - cam.z) < 44 && Math.hypot(x - p.x, z - p.z) > 1)
+            draw(locals[(i / 3) % locals.length], x, 0.075 + terrace.height, z, 0.34, q.yaw);
+        }
+        people.forEach((person, i) => {
+          const a = time * 0.083 + i * 3.44,
+            x = squareX + (i % 2 ? 132 : 125.8),
+            z = squareZ + 72 + 20 * Math.sin(a);
+          if (facing(x, z, 2) && Math.hypot(x - p.x, z - p.z) > 1)
+            draw(
+              person,
+              x,
+              0.075 + terrace.height,
+              z,
+              0.33,
+              Math.cos(a) > 0 ? 0 : Math.PI,
+              Math.sin(time * 7 + i) * 0.71,
+            );
+        });
+      }
+      if (inSquare(p) && p.x < squareX + 58) {
+        const x = squareX + bhairav.lookX,
+          z = squareZ + bhairav.lookZ;
+        gl.uniform4f(u.motion, 1, 0, 0, 0);
+        draw(pilgrims[0], x - 3.33, 0.075, z - 1.53, 0.356, 1.32);
+        draw(locals[2], x - 3.1, 0.075, z + 2.14, 0.34, 1.93);
+        gl.uniform4f(u.motion, 0, 0, 0, 0);
+        draw(people[2], x - 0.8, 0.075, z + 6.61, 0.35, -1.57);
+        for (let i = 0; i < 12; i++) {
+          const a = i * 7.97 + time * 0.74;
+          const px = x - 10 + 1.8 * Math.cos(i * 7.67) + 0.39 * Math.cos(a),
+            pz = z - 1 + 3.89 * Math.sin(i * 8.45) + 0.3 * Math.sin(a);
+          if (Math.hypot(p.x - px, p.z - pz) > 0.41)
+            draw(pigeons[0][Math.sin(4 * a) > 0.46 ? 1 : 0], px, 0.075, pz, 0.92, i + a * 0.27);
+        }
+        people.forEach((part, i) => {
+          const a = time * 0.206 + i * 0.096;
+          const px = squareX + 36 + 9 * Math.sin(a),
+            pz = squareZ + 127.11 + 0.53 * (i % 2);
           draw(
             part,
-            83.99 + i * 0.57,
+            px,
             0.075,
-            178 + 10 * Math.sin(-a),
+            pz,
+            0.294 + i * 0.01,
+            Math.cos(a) > 0 ? 1.57 : -1.57,
+            Math.sin(time * 7 + i) * 0.77,
+          );
+        });
+      }
+      if (p.x > squareX && p.z > squareZ + 115 && p.z < squareZ + 225) {
+        // A small flock circles above the open market, banking away from the stairs.
+        for (let i = 0; i < 5; i++) {
+          const a = time * 0.48 + i * 0.18,
+            x = 65 + (8 + i * 0.32) * Math.sin(a),
+            z = 144 + 6 * Math.cos(a) + i * 0.5;
+          const flap = Math.round(3 + 3 * Math.sin(time * 18 + i * 1.32));
+          draw(
+            flying[flap],
+            squareX + x,
+            5.64 + 1.1 * Math.sin(a * 2) + i * 0.21,
+            squareZ + z,
+            1,
+            Math.atan2((8 + i * 0.32) * Math.cos(a), -6 * Math.sin(a)),
+          );
+        }
+        for (let i = 0; i < 19; i++) {
+          const phase = time * 1.84 + i * 4.35;
+          const x = squareX + (i < 10 ? 62 : 48) + 2.32 * Math.sin(i * 7.23) + 0.31 * Math.cos(phase);
+          const z = squareZ + (i < 10 ? 144 : 169.32) + 1.53 * Math.cos(i * 3.74) + 0.21 * Math.sin(phase);
+          if (Math.hypot(x - p.x, z - p.z) > 0.39)
+            draw(
+              pigeons[i % 5 === 0 ? 1 : 0][Math.sin(phase * 2) > 0.33 ? 1 : 0],
+              x,
+              0.075,
+              z,
+              0.87,
+              i + 0.59 * Math.sin(phase),
+            );
+        }
+        for (const [x, y, z] of [
+          [52, 8.21, 166.21],
+          [51, 8.21, 166.21],
+          [74, 10.09, 161.01],
+          [72, 10.09, 161.01],
+          [50.73, 9.05, 141],
+          [50.73, 9.05, 142.31],
+        ])
+          draw(pigeons[0][0], squareX + x, y, squareZ + z, 1, x + 0.7 * Math.sin(time + y + x));
+        pilgrims.forEach((part, i) => {
+          const a = time * 0.227 + i * 0.14,
+            x = 66.6 + 8.53 * Math.sin(a);
+          draw(
+            part,
+            squareX + x,
+            0.075,
+            squareZ + 153.18 + i * 0.73,
+            0.34,
+            Math.cos(a) > 0 ? 1.57 : -1.57,
+            Math.sin(time * 6.1 + i) * 0.58,
+          );
+        });
+        gl.uniform4f(u.tablePose, 1, 1, 0.13 + 0.13 * Math.sin(time * 2), 0);
+        shades.forEach(([x, z], i) =>
+          draw(locals[i], squareX + x + 0.4, 0.024, squareZ + z + 0.28, 0.334, Math.PI),
+        );
+        draw(locals[1], squareX + 88.63, 0.04, squareZ + 172.51, 0.351, 0);
+        draw(locals[0], squareX + 96.91, 0.04, squareZ + 172.51, 0.336, 0);
+        draw(people[3], squareX + 88.6, 0.65, squareZ + 148.45, 0.342, 0);
+        draw(locals[2], squareX + 50.09, 1.189, squareZ + 146, 0.34, 1.57);
+        draw(people[2], squareX + 80, 0.132, squareZ + 159.26, 0.34, Math.PI);
+        gl.uniform4f(u.tablePose, 0, 0, 0, 0);
+        draw(people[3], squareX + awning[0] - 0.41, 0.075, squareZ + awning[1], 0.344, 1.57);
+        draw(
+          people[1],
+          squareX + balloons[0] + 0.51,
+          0.075,
+          squareZ + balloons[1],
+          0.337,
+          0.2 * Math.sin(time),
+        );
+      }
+      people.forEach((part, i) => {
+        if (p.x > squareX && p.z > squareZ + 115 && p.z < squareZ + 225) {
+          const a = time * 0.214 + i * 1.62,
+            z = squareZ + 171 + 16 * Math.sin(a);
+          draw(
+            part,
+            squareX + 58.4 + i * 0.85,
+            0.075,
+            z,
+            0.36,
+            Math.cos(a) > 0 ? 0 : Math.PI,
+            Math.sin(z * 3) * 0.72,
+          );
+          draw(
+            part,
+            squareX + 48 + 6 * Math.sin(a),
+            0.075,
+            squareZ + 150.65 + i * 0.98,
+            0.346,
+            Math.cos(a) > 0 ? 1.57 : -1.57,
+            Math.sin(time * 5 + i) * 0.47,
+          );
+          draw(
+            part,
+            squareX + 85.98 + i * 0.29,
+            0.075,
+            squareZ + 185 + 3 * Math.sin(-a),
             0.34,
             Math.cos(a) < 0 ? 0 : Math.PI,
             Math.sin(time * 6) * 0.59,
           );
         }
-        if (p.z > 175) {
+        if (p.z > 175 && p.x < 91) {
           const phase = time * 0.083 + i * 2.1;
           for (const [mid, radius, angle] of [
             [289, 29, phase],
@@ -808,19 +1330,15 @@ export function cityRenderer(gl: GL, look: Look) {
       if (Math.hypot(p.x, p.z - center) < 12 && Math.abs(arm) > 6) gl.uniform1f(u.reach, -Math.sign(arm));
       const y = ground(p.z, p.x);
       if (p.bike) {
-        let model = bikes.get(p.bike);
-        if (!model) {
-          model = upload(cycleMesh(p.bike));
-          bikes.set(p.bike, model);
-        }
+        const model = bikeMesh(p.bike);
         gl.uniform3f(u.riding, 0, p.travel / 0.32, p.travel / 0.89);
         draw(model, p.x, y, p.z, 1, p.yaw);
         gl.uniform3f(u.riding, vehicles[p.bike].motor ? 2 : 1, 0, p.travel / 0.89);
         draw(player, p.x, y + 0.246, p.z, 0.36, p.yaw);
         gl.uniform3f(u.riding, 0, 0, 0);
-      } else if (p.z > -run || Math.hypot(cam.x - p.x, cam.z - p.z) > 1.05)
+      } else if ((p.z > -run && p.x < squareX && !inSquare(p)) || Math.hypot(cam.x - p.x, cam.z - p.z) > 1.05)
         draw(player, p.x, y, p.z, 0.36, p.yaw, p.stride);
-      if (p.z > 180) {
+      if (p.z > 180 && cam.x < 110) {
         gl.uniform1f(u.surface, 3);
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);

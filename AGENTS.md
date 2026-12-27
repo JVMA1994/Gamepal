@@ -49,6 +49,8 @@ Game-rule claims need a link in `docs/GAME_RULES.md`. Prefer established rules a
 
 ## Continuing from another Codex/Claude account
 
+- The [README](README.md#play-in-a-local-browser) documents local setup and play. Run `npm run web -- --localhost --port 8104` for the browser walkthroughs. The White Durbar entry opens Market walk and the Basantapur entry opens Temple walk and Bhairav walk.
+- Read the [Kathmandu handoff](docs/KATHMANDU_HANDOFF.md) for the Kal Bhairav and Market walks, local coordinates, working copy recovery and Durbar Square sightlines.
 - Chautari is the opening screen. Game list opens the stadium catalog at /catalog with a menu for each of the seventeen games with Play, Shop, Stats and How to play. Home and game menus share `src/arcade/ShopModal.tsx`. The Games tab and each game menu open `GameShop.tsx`. Volleyball powers in `src/games/volleyball/spikes.ts` are all unlocked. Card game settings also offer the free table picker. `WalletProvider.tsx` saves play balances, inventory and active skins together under `gamepal.wallet.v1`. Prices are in `src/arcade/shop.ts`. Keep this wallet independent of match ledgers and real money. The device stores completed results through `src/arcade/ProgressProvider.tsx`. Local games count as plays. Wins and play-money totals are solo only. Daily quests reset at local midnight and weekly quests on Mondays. Progress stores cumulative quest cash. The wallet applies new earnings since the last purchase via withRewards. The mode parameter initializes Solo or Local through `src/hooks/useInitialSolo.ts`. `src/components/GamePanels.tsx` provides shared turn and results UI. See `docs/VISUAL_ASSETS.md` for asset locations and generation prompts.
 - `src/components/TableResult.tsx` overlays results on the live table or board in all fourteen games. It plays a one-time star burst after settlement and honors Reduce Motion. View table or View board dismisses the overlay until Show results. `TableShowdown` keeps card reveals and chip transfers over the same table before settlement. The overlay uses existing seat icons and preserves game-specific scores and replay controls.
 - `TableSeatAvatar.tsx` uses the saved studio character for the profile seat (0). `AvatarProfile.tsx` supplies studio presets for other players. Map selectable sides to the profile seat in turn and result panels.
@@ -82,6 +84,31 @@ Game-rule claims need a link in `docs/GAME_RULES.md`. Prefer established rules a
 - Older handoff entries are in `docs/AGENT_HISTORY.md`. Preserve the owner’s Git identity above and inspect diffs before committing.
 
 ## Handoff log
+
+### 2026-12-26T20:56:48-05:00 — Codex
+
+- Aligned Garuda, the stepped temple and Kasthamandap opposite White Durbar. Market walk turns left beside Kumari Ghar along the palace colonnade to the raised red stone handicraft market. See docs/KATHMANDU_HANDOFF.md for the stops and layout.
+- Typecheck, 788 tests and web export passed. Checked the walk, railings, market arrival and map in the in-app browser. Dimensions are estimated from the supplied views. Stalls are decorative. Next, check mobile frame rate and camera clearance in the aisles.
+
+### 2026-12-26T20:16:44-05:00 — Codex
+
+- Moved the white Durbar past Shiva Parvati and opened the lane to the bell and the back of Kal Bhairav. Updated the white bell platform, map, collisions and guided walk. Extended Yatkha by 90 m to clear Pyaphal.
+- Typecheck, 784 tests and web export passed. Checked the approach, shrine and maps in Chrome. Spacing is estimated from the supplied views. Next, test the ride and camera turns on a phone.
+
+### 2026-12-26T19:43:06-05:00 — Codex
+
+- Extended Basantapur to Kal Bhairav with a sculpted relief, lamps, guardians, Great Bell, royal pillar, climbable octagonal temple, Kasthamandap, shrines, market and white palace frontage. Bhairav walk and the bilingual map connect the courts.
+- Typecheck, 783 tests and web export passed. Checked the walk, day and night views, Places and 740 × 360 controls in Chrome. Next, align the main Durbar Square using the owner’s next references. Spacing and some names remain provisional. Phone performance still needs playtesting.
+
+### 2026-12-26T18:59:25-05:00 — Codex
+
+- Basantapur’s Yatkha entrance now has five modeled temples and shrines, market stalls, rickshaws, pilgrims and pigeons. Temple walk climbs Maju Dega to the eye-level gallery. The map, steps and route share src/kathmandu/maruCourt.ts. Layout and descriptive labels follow the supplied views by eye. The white Durbar and further temple groups are deferred.
+- Typecheck, 778 tests and web export passed. Checked the guided walk, return via Places, gallery sightlines and 740 × 360 controls in Chrome. Next, playtest frame pacing and camera transitions on physical phones.
+
+### 2026-12-26T18:21:52-05:00 — Codex
+
+- The Basantapur guide from Swayambhu follows Dallu, Bishnumati, Tengal, Damai Tol and Pyaphal to Yatkha Road. Walking, riding, the map and street labels share src/kathmandu/dallu.ts. Added bilingual pasals, overhead wiring, traffic and pedestrians. The route is compressed by eye with an inferred river crossing. The existing square moved as a unit to fit the approach. Durbar Marg stays in place.
+- Typecheck, 775 tests and web export passed. Walked to Basantapur, rode to Hanuman Dhoka and checked the return to the bus at 740 × 360 in Chrome. Next, detail Basantapur from the owner's references and check frame rate and camera clearance on phones.
 
 ### 2026-12-26T13:22:59-05:00 — Codex
 
@@ -154,26 +181,3 @@ Game-rule claims need a link in `docs/GAME_RULES.md`. Prefer established rules a
 ### 2026-12-25T17:33:58-05:00 — Codex
 
 - Nepville soil patches join at the edges. Tapping soil opens planting. The farm has selectable fences, three processors, four storage house tiers and a bus stop. Profiles open farms and the local account pilot supports read-only visits between accepted friends. Checked planting, fences, mills, upgrading and the bus return in Chrome. Typecheck, 731 tests and web export passed. Next, exercise friend visits with two emulator accounts and playtest on phones.
-
-### 2026-12-25T16:46:18-05:00 — Codex
-
-- Nepville stores individual bed sites, routes farmers through aisles, and opens more land at levels 5, 15 and 30. Level 10 opens the fishing bank. Existing saves retain their bed order. Typecheck, 731 tests and web export passed. Verified boarding and individual placement in Chrome. Next, playtest dragging on a phone.
-
-### 2026-12-25T16:21:59-05:00 — Codex
-
-- Nepville travel now uses the Chautari bus stop. The bus waits during boarding and destination selection. The village lighting cycle has ten daylight minutes and two nighttime minutes. The station sign reads Police. Typecheck, 730 tests and web export passed. Next, playtest boarding on a phone.
-
-### 2026-12-25T16:01:53-05:00 — Codex
-
-- Replaced Nepville’s painted field with a walkable Expo GL farm. Chautari and Nepville share worldVertex.ts, the character rig and livestock models. All 25 crops grow in the soil through four stages derived from existing harvest deadlines. See src/nepville/plot.ts for bed positions, camera and picking.
-- Typecheck, 730 tests and web export passed. Verified planting, all four stages, harvest, sale, zoom, walking and 25-bed expansion in Chrome. Next, check frame rate and touch targeting on physical phones. Growth timing remains open to tuning.
-
-### 2026-12-25T15:49:06-05:00 — Codex
-
-- The western road beside the police station and Places open Nepville. Each local wallet saves its expandable farm, stock, timers and XP. The farm adds 25 crops, four fruit trees, four animals and seven recipes. See [rules](docs/GAME_RULES.md) and [art](docs/NEPVILLE_ART.md). Cow, goat and yak pastures have larger sloping pens. Uphill travel slows walkers and riders. The fishing tail rotates around an inline SVG pivot.
-- Typecheck, 726 tests and web export passed. Checked rod fishing, the gate on foot, pastures, planting, sales, returning, livestock and full expansion in Chrome. Next, test touch and sprite performance on physical phones and tune prices and timers after playtesting. Farms remain local.
-
-### 2026-12-25T14:43:15-05:00 — Codex
-
-- Expanded Chautari to five times its previous bounding area with two farm bridges, nine Highland stops, working fields, herds, a temple, a sandstone pass and a lake picnic. Free riding and the two-opponent sprint start at Horse race. See src/lounge/highlands.ts, gallop.ts and docs/GAME_RULES.md.
-- Typecheck, 718 tests and web export passed. Checked the stops, picnic, riding, race results, replay and exit in landscape Chrome. The picnic basket lasts one visit. Race bests are device-local. Next, test frame pacing and hurdle timing on physical phones.

@@ -1,3 +1,4 @@
+import { letters } from './shops';
 import { villageMesh, type V } from '../lounge/mesh';
 import { circleZ, crossings, fenceSpans, gateZ, lamps, trees, treeX } from './avenue';
 import { house } from './district';
@@ -61,7 +62,8 @@ export function street() {
     for (const outside of [-1, 1]) {
       m.box(s * 30, -0.24, circleZ + outside * 10, 32, 0.28, 12, '#cbb493');
       m.box(s * 40, 0, circleZ + outside * 9, 12, 7, 9, '#d88359');
-      for (let k = 0; k < 2; k++) m.box(s * 40, 1.2 + k * 3, circleZ + outside * 9, 12.08, 1.44, 9.09, '#394458');
+      for (let k = 0; k < 2; k++)
+        m.box(s * 40, 1.2 + k * 3, circleZ + outside * 9, 12.08, 1.44, 9.09, '#394458');
     }
     for (const [start, end] of [
       [14, 246],
@@ -99,7 +101,8 @@ export function street() {
       }
     }
   }
-  for (const z of crossings) for (let j = -9; j <= 9; j++) m.box(j * 0.9, 0.005, z, 0.46, 0.01, 2.35, '#edeae0');
+  for (const z of crossings)
+    for (let j = -9; j <= 9; j++) m.box(j * 0.9, 0.005, z, 0.46, 0.01, 2.35, '#edeae0');
   for (let z = 19; z <= circleZ; z++) {
     if (Math.abs(z - circleZ) < 12 || crossings.some((c) => Math.abs(z - c) < 2)) continue;
     m.box(0, 0.002, z, 0.29, 0.13, 0.998, z % 2 ? '#f4d593' : iron);
@@ -201,7 +204,13 @@ export function monument() {
   for (let i = 0; i < 4; i++) {
     const a = (j: number, r: number, y: number): V => [j % 3 === 0 ? -r : r, y, j % 4 < 2 ? -r : r];
     const n = (i + 1) % 4;
-    m.quad(a(i, 1.36, 2.38), a(n, 1.36, 2.38), a(n, 0.94, 4.92), a(i, 0.94, 4.92), i % 2 ? '#b7aaa2' : marble);
+    m.quad(
+      a(i, 1.36, 2.38),
+      a(n, 1.36, 2.38),
+      a(n, 0.94, 4.92),
+      a(i, 0.94, 4.92),
+      i % 2 ? '#b7aaa2' : marble,
+    );
   }
   m.box(0, 3.62, -1.14, 1.38, 0.81, 0.11, bronze);
   for (let j = 0; j < 4; j++) m.box(0, 3.75 + j * 0.145, -1.21, 1.03 - (j % 2) * 0.21, 0.026, 0.03, gold);
@@ -242,10 +251,15 @@ export function monument() {
 }
 
 // Parked along the kerb, leaving the inner lanes and zebra crossings open.
-export function saloon(color: string) {
+export function saloon(color: string, taxi = false) {
   const m = villageMesh(true),
     tyre = '#20232a',
     glass = '#243d51';
+  if (taxi) {
+    m.box(0, 1.535, -0.157, 0.59, 0.21, 0.31, '#f7bc31');
+    letters(m, 'TAXI', 1.571, 0.004, 0.122, '#211a1a');
+    for (const s of [-1, 1]) m.box(0.901 * s, 0.34, 0, 0.025, 0.123, 3.9, '#2f2a2b');
+  }
   m.box(0, 0.24, 0, 1.8, 0.55, 3.96, color);
   m.box(0, 0.76, -0.16, 1.68, 0.14, 3.24, color);
   m.box(0, 1.45, -0.19, 1.54, 0.089, 1.97, color);
@@ -254,7 +268,13 @@ export function saloon(color: string) {
     const end = front ? 1.49 : -1.59,
       roof = front ? 0.8 : -1.18;
     m.quad([-0.835, 0.9, end], [0.835, 0.9, end], [0.76, 1.46, roof], [-0.76, 1.46, roof], glass);
-    m.quad([s * 0.84, 0.9, 1.49], [s * 0.84, 0.9, -1.59], [s * 0.76, 1.46, -1.18], [s * 0.76, 1.46, 0.8], glass);
+    m.quad(
+      [s * 0.84, 0.9, 1.49],
+      [s * 0.84, 0.9, -1.59],
+      [s * 0.76, 1.46, -1.18],
+      [s * 0.76, 1.46, 0.8],
+      glass,
+    );
     m.branch([s * 0.84, 0.89, end], [s * 0.76, 1.47, roof], 0.057, 0.053, color);
     m.branch([-s * 0.84, 0.89, end], [-s * 0.76, 1.47, roof], 0.057, 0.053, color);
     m.branch([s * 0.84, 0.89, -0.17], [s * 0.76, 1.47, -0.17], 0.046, 0.046, iron);

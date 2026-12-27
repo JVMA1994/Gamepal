@@ -28,6 +28,18 @@ npm install
 
 If you already cloned Gamepal, run `npm install` from the project folder.
 
+## Play in a local browser
+
+From the Gamepal folder, run:
+
+```bash
+npm run web -- --localhost --port 8104
+```
+
+Leave the terminal running and open [Gamepal on localhost](http://localhost:8104/). In Chautari, choose **Game list**, select a game, and choose **Play**.
+
+To explore Kathmandu directly, open [White Durbar](http://localhost:8104/kathmandu?arrival=durbar) and select **Market walk**, or start at [Basantapur](http://localhost:8104/kathmandu?arrival=basantapur) for **Temple walk** and **Bhairav walk**. On desktop, use WASD or the arrow keys to move, drag to look around, and press **M** for Places. On touchscreens, use the movement stick and the Places button.
+
 ## Play on an iPhone
 
 1. Install or update Expo Go to a version that supports Expo SDK 58. [Expo Go on the App Store](https://apps.apple.com/app/expo-go/id982107779)
@@ -45,7 +57,7 @@ If the phone cannot reach the server over Wi-Fi, stop it with Ctrl+C, run `npm s
 
 ## Start playing
 
-Choose a game from the home screen. Select **Solo** to play against the computer or **Local** to share the device with friends. Local card turns start immediately. The next hand may be visible before you pass the phone. Flash keeps unpeeked cards face down.
+Open **Game list** and choose a game. Select **Solo** to play against the computer or **Local** to share the device with friends. Local card turns start immediately. The next hand may be visible before you pass the phone. Flash keeps unpeeked cards face down.
 
 - **Marriage**. Tap **Spread**, drag a card between rows, and tap **Fold** to return to the table. Tap **Groups** to open the group tray.
 - **Call Break**. All 13 cards fit on the landscape screen. Try tapping near the edge of a legal card to play it, then drag a legal card onto the felt on a later turn.

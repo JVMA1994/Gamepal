@@ -119,7 +119,7 @@ export function approach() {
   for (let i = -10; i <= 10; i++) m.box(i * 4, 0.023, 11, 2, 0.008, 0.1, cream);
   for (const s of [-1, 1]) {
     for (let i = 0; i < 3; i++) house(m, s * (18 + 9 * i), 3, 8.9, 8, i + (s > 0 ? 2 : 0));
-    house(m, s * 29, 20, 9, 8, 3);
+    if (s < 0) house(m, s * 29, 20, 9, 8, 3);
     for (let i = 0; i < 4; i++) {
       const x = s * (8.9 + 1.49 * i);
       m.box(x, 0, 2, 1.41, 1.04, 1.25, wood, '#cc8742');
@@ -134,14 +134,14 @@ export function approach() {
 
 export function landscape() {
   const m = villageMesh(true);
-  m.box(0, -5, 90, 520, 4, 840, '#a7a16d');
+  m.box(0, -5, 90, 980, 4, 840, '#a7a16d');
   for (let i = 0; i < 80; i++) {
     const a = (i * tau) / 80,
       p = polar(a, 0, 229 + seed(i) * 16);
     const x = p[0],
       z = p[2] - 95,
       h = 28 + seed(i * 3) * 27;
-    if (z > 0 && Math.abs(x) < (x > 0 ? 187 : 110)) continue;
+    if (z > 0 && Math.abs(x) < (x > 0 ? 296 : 110)) continue;
     m.branch([x, -4, z], [x, h, z], 62, 2, '#597e84');
     if (h > 52) m.branch([x, h - 18, z], [x, h + 1, z], 10, 0.14, '#fffcf3');
   }
@@ -154,7 +154,7 @@ export function landscape() {
   for (const s of [-1, 1]) {
     for (let i = 0; i < 18; i++) {
       const z = 124 + 23 * i,
-        x = s * ((s > 0 ? 201 : 155) + 22 * seed(i));
+        x = s * ((s > 0 ? 465 : 155) + 22 * seed(i));
       m.branch([x, -5, z], [x, 38 + 42 * seed(i + 8), z], 65, 0.4, '#55767c');
     }
     for (let j = 0; j < 190; j++) {
@@ -169,7 +169,7 @@ export function landscape() {
   for (let i = 0; i < 2080; i++) {
     const x = seed(i + 12) * 368 - 184,
       z = seed(i + 2004) * 380 - 265;
-    if (x > 0 && x < 121 && z > 72) continue;
+    if (x > 0 && z > 13) continue;
     if (Math.abs(x) < 46 && z > center - 43) continue;
     const h = 5 + seed(i + 802) * 15;
     m.box(x, -1, z, 6, h, 6, walls[i % walls.length], i % 3 ? '#c26b51' : '#f0dcb8');

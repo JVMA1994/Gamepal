@@ -1,4 +1,16 @@
-import { heritageStops, maru, monuments } from './oldTown';
+import {
+  along,
+  roadLength,
+  roadPose,
+  trafficEnd,
+  yatkhaTree,
+  yatkhaDog,
+  streetStops,
+  streetAt,
+  course,
+  bridge,
+} from './dallu';
+import { squareX, squareZ, heritageStops, maru, monuments } from './oldTown';
 import { describe, it, expect } from 'vitest';
 import {
   atSoltini,
@@ -128,10 +140,43 @@ describe('Basantapur', () => {
     expect(canWalk(45, 118)).toBe(true);
     expect(canWalk(51, 118)).toBe(false);
   });
+  it('follows the Dallu bends and gallis in both directions, including each searchable stop', () => {
+    const route = streetRoute(destinations[0], maru, canWalk);
+    for (const point of course.slice(1, -1)) expect(route).toContainEqual({ x: point.x, z: point.z });
+    expect(canWalk(bridge.x + 4.2, bridge.z)).toBe(false);
+    for (const p of streetStops) {
+      expect(streetAt(p.x, p.z)?.name).toEqual(p.name);
+      checkRoute(destinations[0], p);
+      checkRoute(p, maru);
+      checkRoute(p, destinations[0]);
+    }
+  });
+  it('leaves a continuous riding line through the gallis and both lanes of the river crossing', () => {
+    for (let d = 0; d <= roadLength; d += 0.25) {
+      const p = along(d);
+      if (!canWalk(p.x, p.z) || !canRide(p.z)) throw new Error('Blocked at ' + d);
+      if (d < trafficEnd)
+        for (const side of [-1, 1]) {
+          const lane = roadPose(d, 1.49 * side);
+          if (!canWalk(lane.x, lane.z)) throw new Error('Traffic outside the street at ' + d);
+        }
+    }
+    for (const p of [yatkhaDog, yatkhaTree]) expect(canWalk(p.x, p.z)).toBe(false);
+    expect(canWalk(6.2, 3.2)).toBe(false);
+    expect(canWalk(-6.31, 2.05)).toBe(false);
+  });
+  it('can resume travel from either side of the narrow lane', () => {
+    const target = heritageStops.find((s) => s.name === 'Hanuman Dhoka')!;
+    for (const offset of [-0.8, 0.8]) {
+      const p = along(streetAt(streetStops[6].x, streetStops[6].z)!.distance, offset);
+      checkRoute(p, target);
+      checkRoute(p, destinations[0]);
+    }
+  });
   it('keeps the sacred cores clear and matches the climb to the upper step', () => {
-    for (const [x, z] of monuments) expect(canWalk(x, z)).toBe(false);
-    expect(canWalk(74, 163.5)).toBe(true);
-    expect(ground(163.5, 74)).toBeCloseTo(0.075 + 9 * 0.58);
-    expect(canWalk(92, 160)).toBe(true);
+    for (const [x, z] of monuments) expect(canWalk(x + squareX, z + squareZ)).toBe(false);
+    expect(canWalk(squareX + 74, squareZ + 163.5)).toBe(true);
+    expect(ground(squareZ + 163.5, squareX + 74)).toBeCloseTo(0.075 + 9 * 0.58);
+    expect(canWalk(squareX + 92, squareZ + 160)).toBe(true);
   });
 });

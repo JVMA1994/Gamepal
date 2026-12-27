@@ -62,12 +62,13 @@ export const grove = flights.slice(0, 31).flatMap((f) =>
 
 export function broadleaf(type: number, distant: boolean) {
   const m = villageMesh(true);
-  const bark = ['#684738', '#817160', '#514032', '#61463f'][type];
+  const bark = ['#684738', '#817160', '#514032', '#61463f', '#5b4234'][type];
   const leaves = [
     ['#345634', '#4f733a', '#678c42'],
     ['#274930', '#456b37', '#78944a'],
     ['#315036', '#4c783e', '#86a34e'],
     ['#815699', '#ab79c6', '#cf9bde'],
+    ['#367444', '#497737', '#a73235'],
   ][type];
   const fork: V = [0.18, 3.47, 0];
   m.branch([0, -1.8, 0], fork, 0.308, 0.184, bark);
@@ -101,7 +102,7 @@ export function broadleaf(type: number, distant: boolean) {
           [tx - 0.16, ty, tz],
           [tx, ty + 0.24, tz + 0.16],
           [tx + 0.14, ty + 0.12, tz - 0.16],
-          leaves[l % 3],
+          type === 4 ? '#e7423e' : leaves[l % 3],
         );
       }
     }

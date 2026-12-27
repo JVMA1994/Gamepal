@@ -82,7 +82,7 @@ export function paintings(m: VillageMesh, x: number, y: number, z: number, offse
           );
     }
 }
-function mask(m: VillageMesh, x: number, y: number, z: number, k: number) {
+export function mask(m: VillageMesh, x: number, y: number, z: number, k: number) {
   const color = dyes[k % 5];
   m.crown(x, y, z, 0.218, color);
   m.crown(x, y - 0.103, z + 0.085, 0.148, color);

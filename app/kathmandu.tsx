@@ -1,7 +1,21 @@
+import { marketWalk } from '@/src/kathmandu/gangaPath';
+import { bhairavWalk, garuda, binayak } from '@/src/kathmandu/northCourt';
+import { templeWalk } from '@/src/kathmandu/maruCourt';
 import { tourFrom, type WalkPoint } from '@/src/kathmandu/courtWalk';
 import { stairAt, stairPath } from '@/src/kathmandu/ascent';
 import { CityMap, hillStop } from '@/src/kathmandu/CityMap';
-import { maru, heritageStops } from '@/src/kathmandu/oldTown';
+import { streetStops, streetAt } from '@/src/kathmandu/dallu';
+import {
+  inOldTown,
+  inSquare,
+  squareX,
+  squareZ,
+  maru,
+  whiteDurbar,
+  market,
+  kalBhairav,
+  heritageStops,
+} from '@/src/kathmandu/oldTown';
 import { GLView, type ExpoWebGLRenderingContext as GL } from 'expo-gl';
 import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -109,7 +123,16 @@ export default function Kathmandu() {
   const [left] = useJoystick();
   const { width } = useWindowDimensions();
   const room = width - inset.left - inset.right;
-  const express = useLocalSearchParams<{ arrival?: string }>().arrival === 'soltini';
+  const { arrival } = useLocalSearchParams<{ arrival?: string }>();
+  const express = arrival === 'soltini',
+    shrineStart = arrival === 'bhairav',
+    marketStart = arrival === 'market',
+    durbarStart = arrival === 'durbar',
+    squareStart = arrival === 'basantapur' || shrineStart || marketStart || durbarStart,
+    arrivalPoint = marketStart ? market : durbarStart ? whiteDurbar : shrineStart ? kalBhairav : maru;
+  const [eyeLevel, setEyeLevel] = useState(shrineStart);
+  const eye = useRef(eyeLevel);
+  eye.current = eyeLevel;
   const [shop, showShop] = useState(false);
   const [renting, showRentals] = useState(false);
   const [views, showViews] = useState(false);
@@ -135,10 +158,10 @@ export default function Kathmandu() {
   const [guide, setGuide] = useState<string>();
   const [status, setStatus] = useState({
     step: 0,
-    bus: !express,
+    bus: !express && !squareStart,
     spun: false,
-    place: express ? casinoDoor.name : '',
-    road: express,
+    place: express ? casinoDoor.name : squareStart ? arrivalPoint.name : '',
+    road: express || squareStart,
     soltini: express,
     rideable: true,
   });
@@ -146,8 +169,45 @@ export default function Kathmandu() {
   const [light, setLight] = useState<number>();
   const lighting = useRef(light);
   lighting.current = light;
-  const player = useRef({ ...(express ? doorstep : { ...busStop, yaw: Math.PI }), stride: 0, travel: 0 });
-  const view = useRef({ angle: express ? Math.PI / 2 : 0, tilt: express ? -0.078 : 0, dragX: 0, dragY: 0 });
+  const arrivalAngle = Math.atan2(arrivalPoint.x - arrivalPoint.lookX, arrivalPoint.z - arrivalPoint.lookZ);
+  const player = useRef({
+    ...(squareStart
+      ? {
+          x: arrivalPoint.x,
+          z: arrivalPoint.z,
+          yaw: marketStart || durbarStart ? arrivalAngle + Math.PI : Math.PI / 2,
+        }
+      : express
+        ? doorstep
+        : { ...busStop, yaw: Math.PI }),
+    stride: 0,
+    travel: 0,
+  });
+  const view = useRef({
+    angle:
+      marketStart || durbarStart
+        ? arrivalAngle
+        : shrineStart
+          ? -Math.PI / 2
+          : squareStart
+            ? -1.45
+            : express
+              ? Math.PI / 2
+              : 0,
+    tilt: marketStart
+      ? 0.24
+      : durbarStart
+        ? -0.18
+        : shrineStart
+          ? -0.31
+          : squareStart
+            ? -0.23
+            : express
+              ? -0.078
+              : 0,
+    dragX: 0,
+    dragY: 0,
+  });
   const axis = useRef({ x: 0, z: 0, fast: false });
   const path = useRef<WalkPoint[]>([]);
   const paused = useRef(false);
@@ -191,6 +251,14 @@ export default function Kathmandu() {
     view.current.angle = destination.z > p.z ? Math.PI : 0;
     view.current.tilt = 0;
     if (path.current.length) setGuide(destination.name);
+  }
+  function seeTemples(tour: 'Temple walk' | 'Bhairav walk' | 'Market walk' = 'Temple walk') {
+    setOverview(false);
+    const approach = streetRoute(player.current, tour === 'Market walk' ? whiteDurbar : maru, canWalk);
+    if (!approach.length) return;
+    const walk = tour === 'Market walk' ? marketWalk : tour === 'Bhairav walk' ? bhairavWalk : templeWalk;
+    path.current = [...approach, ...walk(squareX, squareZ)];
+    setGuide(tour);
   }
   function guideWalk(mode: Guide) {
     setOverview(false);
@@ -279,9 +347,14 @@ export default function Kathmandu() {
           if (!path.current.length) {
             stop();
             const shop = shops.find((q) => q.z === goal.z && q.side * goal.x > 10);
-            const site = heritageStops.find((d) => d.x === goal.x && d.z === goal.z);
+            const site = [...heritageStops, ...streetStops].find((d) => d.x === goal.x && d.z === goal.z);
             if (goal.view !== undefined) {
-              p.yaw = Math.PI;
+              if (inSquare(goal)) {
+                v.angle = goal.view;
+                v.tilt = goal.pitch ?? 0;
+                p.yaw = v.angle + Math.PI;
+                if (site === kalBhairav && !eye.current) v.angle += 0.31;
+              } else p.yaw = Math.PI;
             } else if (goal === leftCourt) {
               v.angle = -0.27;
               p.yaw = v.angle + Math.PI;
@@ -289,7 +362,23 @@ export default function Kathmandu() {
             } else if (site) {
               v.angle = Math.atan2(goal.x - site.lookX, goal.z - site.lookZ);
               p.yaw = v.angle + Math.PI;
-              v.tilt = site.z === 118 ? 0 : site.name === 'Taleju Temple' ? -0.51 : -0.295;
+              if (
+                !eye.current &&
+                (site === kalBhairav || site.name === garuda.name || site.name === binayak.name)
+              )
+                v.angle += 0.31;
+              v.tilt =
+                site === market
+                  ? 0.24
+                  : site === whiteDurbar
+                    ? -0.18
+                    : site === maru
+                      ? -0.23
+                      : !inSquare(site)
+                        ? 0
+                        : site.name === 'Taleju Temple'
+                          ? -0.51
+                          : -0.295;
             } else if (goal.x < -14) {
               p.yaw = -Math.PI / 2;
               v.angle = Math.PI / 2 + 0.52;
@@ -307,7 +396,17 @@ export default function Kathmandu() {
         }
         travel = Math.min(
           d,
-          (model ? speed : p.z <= -run ? 3.65 : p.z > 8 || goal.z > 8 ? sprintSpeed : 7) * dt,
+          (model
+            ? speed
+            : goal.view !== undefined && inSquare(p)
+              ? p.z > squareZ + 158 && p.x > squareX + 70
+                ? 1.58
+                : 3.49
+              : p.z <= -run
+                ? 3.65
+                : p.z > 8 || goal.z > 8
+                  ? sprintSpeed
+                  : 7) * dt,
         );
         if (d > 0) {
           dx /= d;
@@ -319,7 +418,8 @@ export default function Kathmandu() {
           const turn = Math.atan2(-offset, direction * 6) - v.angle;
           v.angle += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(dt * 5, 1);
         } else if (goal.view !== undefined) {
-          const turn = goal.view - v.angle;
+          const arrivalOffset = !eye.current && goal.x === kalBhairav.x && goal.z === kalBhairav.z ? 0.31 : 0;
+          const turn = goal.view + arrivalOffset - v.angle;
           v.angle += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(dt * 2.25, 1);
           v.tilt += ((goal.pitch ?? 0) - v.tilt) * Math.min(dt * 2.25, 1);
         } else if (path.current.at(-1) === leftCourt) {
@@ -331,10 +431,15 @@ export default function Kathmandu() {
           const t = clamp((-p.x - entrance.x) / 4, 0, 1);
           v.angle = -Math.PI + t * (Math.PI - 1.11);
           v.tilt = t * 0.12;
-        } else if (d > 0.08 && p.z > 14 && p.z < 225 && goal.z > 0) {
-          const turn = Math.atan2(-dx, -dz) - v.angle;
+        } else if (d > 0.08 && p.z > 14 && (p.x > 13.35 || p.z < 225) && goal.z > 0) {
+          // Look beyond the current waypoint, especially at the narrow galli turns.
+          const next = path.current[1] ?? goal;
+          const mix = clamp((4 - d) / Math.max(0.1, Math.hypot(next.x - goal.x, next.z - goal.z)), 0, 1);
+          const turn =
+            Math.atan2(p.x - goal.x - (next.x - goal.x) * mix, p.z - goal.z - (next.z - goal.z) * mix) -
+            v.angle;
           v.angle += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(dt * 6, 1);
-          v.tilt = -0.06;
+          v.tilt = p.x > 13.35 ? -0.018 : -0.06;
         } else if (goal.z === entrance.z && goal.z < p.z) {
           v.angle = 0;
           v.tilt = 0;
@@ -439,24 +544,34 @@ export default function Kathmandu() {
         aerial.current === 'stupa'
           ? stupaCamera(orbit.current.angle, orbit.current.elevation)
           : aerial.current
-            ? p.x > 13.35 && p.z >= 14 && p.z < 225
-              ? { x: 72 + sin * 49, z: 181 + cos * 49, y: 47, angle: v.angle, tilt: 0.711 }
-              : p.z >= 14 && p.z < 280
-                ? { x: sin * 36, z: 268 + cos * 36, y: 11, angle: v.angle, tilt: 0.245 }
-                : p.z >= 280 && p.z < 320
-                  ? { x: -30 + sin * 33, z: 300 + cos * 33, y: 12, angle: v.angle, tilt: 0.005 }
-                  : p.z >= 320 && p.z < gateZ
-                    ? { x: sin * 26, z: p.z + cos * 26, y: 18, angle: v.angle, tilt: 0.46 }
-                    : p.z >= gateZ
-                      ? { x: sin * 37, z: gateZ + 29 + cos * 37, y: 29, angle: v.angle, tilt: 0.595 }
-                      : {
-                          x: sin * 55,
-                          z: center - 5 + cos * 55,
-                          y: ground(-run) + 49,
-                          angle: v.angle,
-                          tilt: 0.69,
-                        }
-            : { x: p.x + sin * range, z: p.z + cos * range, y: height, angle: v.angle, tilt };
+            ? inSquare(p)
+              ? {
+                  x: squareX + (p.x > squareX + 103 ? 118 : p.x < squareX + 33 ? 3 : 72) + sin * 49,
+                  z: squareZ + (p.x > squareX + 103 ? 85 : p.x < squareX + 33 ? 127 : 151) + cos * 49,
+                  y: 47,
+                  angle: v.angle,
+                  tilt: 0.711,
+                }
+              : inOldTown(p.x, p.z)
+                ? { x: p.x + sin * 28, z: p.z + cos * 28, y: 36, angle: v.angle, tilt: 0.88 }
+                : p.z >= 14 && p.z < 280
+                  ? { x: sin * 36, z: 268 + cos * 36, y: 11, angle: v.angle, tilt: 0.245 }
+                  : p.z >= 280 && p.z < 320
+                    ? { x: -30 + sin * 33, z: 300 + cos * 33, y: 12, angle: v.angle, tilt: 0.005 }
+                    : p.z >= 320 && p.z < gateZ
+                      ? { x: sin * 26, z: p.z + cos * 26, y: 18, angle: v.angle, tilt: 0.46 }
+                      : p.z >= gateZ
+                        ? { x: sin * 37, z: gateZ + 29 + cos * 37, y: 29, angle: v.angle, tilt: 0.595 }
+                        : {
+                            x: sin * 55,
+                            z: center - 5 + cos * 55,
+                            y: ground(-run) + 49,
+                            angle: v.angle,
+                            tilt: 0.69,
+                          }
+            : inSquare(p) && !model && (eye.current || cameraY > 5.02 || range < 1.42)
+              ? { x: p.x, z: p.z, y: cameraY + 1.47, angle: v.angle, tilt }
+              : { x: p.x + sin * range, z: p.z + cos * range, y: height, angle: v.angle, tilt };
       scene.draw(camera, { ...p, bike: riding.current }, angles, time, lighting.current);
       if (!frame) setReady(true);
       frame = requestAnimationFrame(tick);
@@ -504,17 +619,19 @@ export default function Kathmandu() {
   );
   const summit = status.step === steps;
   const panoramic =
-    status.road && player.current.x > 13.35 && player.current.z < 225
+    status.road && inSquare(player.current)
       ? 'Square view'
-      : status.place.startsWith('Soltini')
-        ? 'Hotel view'
-        : status.place.includes('King Mahendra')
-          ? 'Street view'
-          : shops.some((q) => q.z >= 320 && q.name === status.place)
+      : status.road && inOldTown(player.current.x, player.current.z)
+        ? 'Street view'
+        : status.place.startsWith('Soltini')
+          ? 'Hotel view'
+          : status.place.includes('King Mahendra')
             ? 'Street view'
-            : status.place.includes('Palace')
-              ? 'Garden view'
-              : undefined;
+            : shops.some((q) => q.z >= 320 && q.name === status.place)
+              ? 'Street view'
+              : status.place.includes('Palace')
+                ? 'Garden view'
+                : undefined;
   const places = () => {
     stop();
     showDirectory(true);
@@ -547,19 +664,26 @@ export default function Kathmandu() {
               : 'Walking to Swayambhu'
             : guide === 'Climb' || guide === 'Descend'
               ? 'East stairs · ' + status.step + ' / ' + steps
-              : guide === 'Full court'
-                ? 'Swayambhu · Full court'
-                : guide && guide !== 'Circle'
-                  ? (bike ? 'Riding to ' : 'Walking to ') + guide
-                  : status.road
+              : guide === 'Bhairav walk' || guide === 'Temple walk' || guide === 'Market walk'
+                ? 'Basantapur · ' + guide
+                : guide === 'Full court'
+                  ? 'Swayambhu · Full court'
+                  : guide &&
+                      status.road &&
+                      player.current.x > 13.35 &&
+                      streetAt(player.current.x, player.current.z)
                     ? status.place
-                    : summit
-                      ? status.spun
-                        ? 'Prayer wheels spinning'
-                        : 'Swayambhunath · 365 / 365'
-                      : status.step
-                        ? 'East stairs · ' + status.step + ' / ' + steps
-                        : 'Kathmandu · Swayambhunath'}
+                    : guide && guide !== 'Circle'
+                      ? (bike ? 'Riding to ' : 'Walking to ') + guide
+                      : status.road
+                        ? status.place
+                        : summit
+                          ? status.spun
+                            ? 'Prayer wheels spinning'
+                            : 'Swayambhunath · 365 / 365'
+                          : status.step
+                            ? 'East stairs · ' + status.step + ' / ' + steps
+                            : 'Kathmandu · Swayambhunath'}
       </Text>
     </View>
   );
@@ -656,6 +780,15 @@ export default function Kathmandu() {
                       button(bike ? 'Stop riding' : 'Stop walking', stop)
                     ) : (
                       <>
+                        {!bike &&
+                          panoramic === 'Square view' &&
+                          button('Temple walk', () => seeTemples(), true)}
+                        {!bike &&
+                          panoramic === 'Square view' &&
+                          button('Bhairav walk', () => seeTemples('Bhairav walk'), true)}
+                        {!bike &&
+                          panoramic === 'Square view' &&
+                          button('Market walk', () => seeTemples('Market walk'), true)}
                         {status.soltini && button('Enter casino', enterCasino, true)}
                         {!summit && !status.road && button('Climb stairs', () => guideWalk('Climb'))}
                         {!status.step && !status.road && button('Durbar Marg', () => goTo(destinations[1]))}
@@ -713,6 +846,13 @@ export default function Kathmandu() {
                   view.current.angle = overview ? 0 : 2.77;
                   view.current.tilt = 0;
                   setOverview(!overview);
+                })}
+              {panoramic === 'Square view' &&
+                !bike &&
+                button(eyeLevel ? 'Third person' : 'Eye level', () => {
+                  setOverview(false);
+                  setEyeLevel(!eyeLevel);
+                  showViews(false);
                 })}
               {panoramic &&
                 button(overview ? 'Back to ground' : panoramic, () => {

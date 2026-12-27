@@ -98,7 +98,7 @@ export function relief(
   limb(-0.22, 0.08, 0.22, 0.08, 0.029, 0.029, 0.036, bronze);
   limb(-0.18, 0.113, 0.18, 0.113, 0.015, 0.015, 0.04);
 }
-function turn(
+export function turn(
   m: VillageMesh,
   x: number,
   y: number,

@@ -2,6 +2,29 @@
 
 Older entries retained verbatim; current status is in `AGENTS.md`.
 
+### 2026-12-25T16:46:18-05:00 — Codex
+
+- Nepville stores individual bed sites, routes farmers through aisles, and opens more land at levels 5, 15 and 30. Level 10 opens the fishing bank. Existing saves retain their bed order. Typecheck, 731 tests and web export passed. Verified boarding and individual placement in Chrome. Next, playtest dragging on a phone.
+
+### 2026-12-25T16:21:59-05:00 — Codex
+
+- Nepville travel now uses the Chautari bus stop. The bus waits during boarding and destination selection. The village lighting cycle has ten daylight minutes and two nighttime minutes. The station sign reads Police. Typecheck, 730 tests and web export passed. Next, playtest boarding on a phone.
+
+### 2026-12-25T16:01:53-05:00 — Codex
+
+- Replaced Nepville’s painted field with a walkable Expo GL farm. Chautari and Nepville share worldVertex.ts, the character rig and livestock models. All 25 crops grow in the soil through four stages derived from existing harvest deadlines. See src/nepville/plot.ts for bed positions, camera and picking.
+- Typecheck, 730 tests and web export passed. Verified planting, all four stages, harvest, sale, zoom, walking and 25-bed expansion in Chrome. Next, check frame rate and touch targeting on physical phones. Growth timing remains open to tuning.
+
+### 2026-12-25T15:49:06-05:00 — Codex
+
+- The western road beside the police station and Places open Nepville. Each local wallet saves its expandable farm, stock, timers and XP. The farm adds 25 crops, four fruit trees, four animals and seven recipes. See [rules](docs/GAME_RULES.md) and [art](docs/NEPVILLE_ART.md). Cow, goat and yak pastures have larger sloping pens. Uphill travel slows walkers and riders. The fishing tail rotates around an inline SVG pivot.
+- Typecheck, 726 tests and web export passed. Checked rod fishing, the gate on foot, pastures, planting, sales, returning, livestock and full expansion in Chrome. Next, test touch and sprite performance on physical phones and tune prices and timers after playtesting. Farms remain local.
+
+### 2026-12-25T14:43:15-05:00 — Codex
+
+- Expanded Chautari to five times its previous bounding area with two farm bridges, nine Highland stops, working fields, herds, a temple, a sandstone pass and a lake picnic. Free riding and the two-opponent sprint start at Horse race. See src/lounge/highlands.ts, gallop.ts and docs/GAME_RULES.md.
+- Typecheck, 718 tests and web export passed. Checked the stops, picnic, riding, race results, replay and exit in landscape Chrome. The picnic basket lasts one visit. Race bests are device-local. Next, test frame pacing and hurdle timing on physical phones.
+
 ### 2026-12-25T12:25:09-05:00 — Codex
 
 - Replaced the roadside shelter with a covered cycle rental stand. One six-hour rental per wallet, three bicycles and two motorbikes. The cycle shortcut mounts or dismounts and riding is excluded from walking totals. See src/lounge/rentals.ts and cycles.ts.

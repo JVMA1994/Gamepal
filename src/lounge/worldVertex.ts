@@ -10,7 +10,7 @@ uniform float reach;
 varying float luminous;
 #endif
 #ifdef SOLTINI
-uniform float surface,showTime;
+uniform float surface,showTime,frontage;
 varying float verticalFace;
 #endif
 #ifdef FARM
@@ -30,6 +30,8 @@ mat2 rotate(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
 void main(){
  vec3 p=pos,n=normal;
 #ifdef SOLTINI
+ // Vary the shop bay width without stretching the floor height or street goods vertically.
+ if(frontage>0.)p.x*=frontage;
  verticalFace=1.-abs(n.y);
  if(surface< -3.5 && surface> -4.5 && max(max(pigment.r,pigment.g),pigment.b)>.48){
    p.z+=.082*sin(2.4*showTime+p.x*3.2+p.y*4.);

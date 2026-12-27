@@ -1,12 +1,12 @@
 import { villageMesh, type V } from '../lounge/mesh';
 
-type Guardian = 'lion' | 'snow' | 'elephant' | 'garuda';
+type Guardian = 'stone' | 'lion' | 'snow' | 'elephant' | 'garuda';
 
 export function guardian(kind: Guardian) {
   const m = villageMesh(true);
   const snow = kind === 'snow';
-  const body = snow ? '#eeeadd' : kind === 'lion' ? '#705040' : '#73747b';
-  const trim = snow ? '#427e71' : kind === 'lion' ? '#432f2a' : '#52545c';
+  const body = kind === 'stone' ? '#a49a8c' : snow ? '#eeeadd' : kind === 'lion' ? '#705040' : '#73747b';
+  const trim = kind === 'stone' ? '#68645e' : snow ? '#427e71' : kind === 'lion' ? '#432f2a' : '#52545c';
   const dark = '#2e2729',
     tusk = '#f2e1ba',
     vermilion = '#bf432a';

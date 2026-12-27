@@ -1,6 +1,6 @@
 import { villageMesh, type VillageMesh, type V } from '../lounge/mesh';
 import { roof, house } from './district';
-import { alleys, plaza, monuments, buildings, stalls, pillar } from './oldTown';
+import { streetBlocks, squareX, squareZ, otherMonuments, buildings, stalls } from './oldTown';
 import { letters } from './shops';
 
 const beam = '#48201c',
@@ -112,11 +112,8 @@ export function pinnacle(m: VillageMesh, x: number, y: number, z: number, scale:
     y += height * scale;
   }
 }
-function mandir(m: VillageMesh, [x, z, width, , tiers, steps, rise]: number[]) {
-  const taleju = x === 42,
-    open = x === 92,
-    maju = x === 74;
-  const setback = maju ? 0.48 : taleju ? 0.34 : 0.3;
+function talejuTemple(m: VillageMesh, [x, z, width, , tiers, steps, rise]: number[]) {
+  const setback = 0.34;
   let y = 0.075;
   for (let j = 0; j < steps; j++) {
     const w = width - 2 * j * setback;
@@ -124,55 +121,38 @@ function mandir(m: VillageMesh, [x, z, width, , tiers, steps, rise]: number[]) {
       m.box(u, y, v, a, rise, d, j % 2 ? brick : '#a34731');
       m.box(u, y + rise - 0.084, v, a + 0.025, 0.084, d + 0.025, j % 2 ? '#935543' : '#db9464');
     };
-    if (maju) {
-      course(x, z + 0.24, w, w - 0.48);
-      for (const side of sides) course(x + (side * (w + 4.13)) / 4, z - w / 2 + 0.24, (w - 4.13) / 2, 0.48);
-    } else course(x, z, w, w);
+    course(x, z, w, w);
     y += rise;
   }
-  if (maju) {
-    for (let j = 0; j < 27; j++)
-      m.box(
-        x,
-        0.077 + (j * rise) / 3,
-        z - 9 + j * 0.16 + 0.08,
-        4.08,
-        rise / 3,
-        0.162,
-        j % 2 ? '#b18d71' : '#c29e81',
-        '#ebc795',
-      );
-  }
-  if (taleju) {
-    // Small corner shrines on the lower terraces.
-    for (const s of sides)
-      for (const t of sides) {
-        const a = x + s * 7.45,
-          b = z + t * 7.45;
-        m.box(a, 2.1, b, 1.56, 2.61, 1.56, brick);
-        m.box(a, 3, b + t * 0.79, 0.84, 1.62, 0.082, beam);
-        roof(m, a, 4.71, b, 2.79, 2.79, 0.88, slate);
-        pinnacle(m, a, 5.62, b, 0.44);
-      }
-  }
+
+  // Small corner shrines on the lower terraces.
+  for (const s of sides)
+    for (const t of sides) {
+      const a = x + s * 7.45,
+        b = z + t * 7.45;
+      m.box(a, 2.1, b, 1.56, 2.61, 1.56, brick);
+      m.box(a, 3, b + t * 0.79, 0.84, 1.62, 0.082, beam);
+      roof(m, a, 4.71, b, 2.79, 2.79, 0.88, slate);
+      pinnacle(m, a, 5.62, b, 0.44);
+    }
   const base = width / 2 - (steps - 1) * setback;
   for (let j = 0; j < tiers; j++) {
-    const r = base * (1 - j * (open ? 0.278 : 0.24)),
-      h = j === 0 ? (taleju ? 5.12 : 3.65) : taleju ? 3.1 : 2.05;
-    const body = r * (j ? 0.67 : open ? 0.78 : 0.74);
-    if (!open || j) m.box(x, y, z, body * 2, h, body * 2, j === 0 ? brick : beam);
-    else m.box(x, y, z, 2.19, 2.56, 2.19, beam);
+    const r = base * (1 - j * 0.24),
+      h = j === 0 ? 5.12 : 3.1;
+    const body = r * (j ? 0.67 : 0.74);
+    m.box(x, y, z, body * 2, h, body * 2, j === 0 ? brick : beam);
+
     for (const s of sides)
       for (const side of [false, true]) {
         const at = (u: number, v: number, t: number): V =>
           side ? [x + s * t, y + v, z + u] : [x + u, y + v, z + s * t];
         for (let k = -3; k <= 3; k++) {
           const a = (k * body) / 3;
-          if (!j && (open ? k % 2 : k % 3 === 0)) {
+          if (!j && k % 3 === 0) {
             m.box(...at(a, 0, body), 0.234, h, 0.234, beam);
             m.box(...at(a, h - 0.44, body), 0.35, 0.24, 0.35, gilt);
           }
-          if (open && !j && k % 2 === 0) continue;
+
           const p = at(a, h * 0.48, body),
             q = at(a * 1.26, h, r * 1.11);
           m.branch(p, q, 0.081, 0.119, beam);
@@ -184,23 +164,22 @@ function mandir(m: VillageMesh, [x, z, width, , tiers, steps, rise]: number[]) {
             red,
           );
         }
-        if (!open || j)
-          for (let i = -1; i <= 1; i++) {
-            const [a, b, c] = at(i * body * 0.63, j ? 0.24 : 0.12, body);
-            lattice(m, a, b, c, s, Math.min(1.65, body * 0.48), j ? 1.22 : i === 0 ? 2.72 : 2.02, side);
-          }
+
+        for (let i = -1; i <= 1; i++) {
+          const [a, b, c] = at(i * body * 0.63, j ? 0.24 : 0.12, body);
+          lattice(m, a, b, c, s, Math.min(1.65, body * 0.48), j ? 1.22 : i === 0 ? 2.72 : 2.02, side);
+        }
       }
     y += h;
     const radius = r * 1.227,
       riseRoof = radius * 0.42;
-    pagodaRoof(m, x, y, z, radius, riseRoof, j === tiers - 1 && !open ? gilt : '#a84c2d');
+    pagodaRoof(m, x, y, z, radius, riseRoof, j === tiers - 1 ? gilt : '#a84c2d');
     y += riseRoof;
   }
-  pinnacle(m, x, y, z, taleju ? 1.62 : 1);
+  pinnacle(m, x, y, z, 1.62);
 }
 function palace(m: VillageMesh, [x, z, w, d]: number[]) {
-  const tower = x === 80,
-    kumari = x === 102,
+  const tower = x === 98 && z === 64,
     levels = tower ? 9 : 3;
   let y = 0.075;
   for (let j = 0; j < levels; j++) {
@@ -212,17 +191,20 @@ function palace(m: VillageMesh, [x, z, w, d]: number[]) {
     for (const side of [false, true]) {
       const n = Math.floor((side ? depth : width) / 3) | 1;
       for (let k = -Math.floor(n / 2); k <= Math.floor(n / 2); k++) {
-        const a = x + (side ? -width / 2 : (k * width) / n),
+        const a = x + (side ? (tower ? width : -width) / 2 : (k * width) / n),
           b = z + (side ? (k * depth) / n : -depth / 2);
-        const door = !j && !k && kumari === side;
-        lattice(m, a, y + (door ? 0.24 : 0.53), b, -1, door ? 2.52 : 1.91, door ? 2.62 : 1.52, side);
-        if (kumari && j === 2 && side && !k) {
-          m.box(a - 0.24, y + 0.21, b, 0.75, 0.24, 5.76, beam);
-          m.box(a - 0.21, y + 2.43, b, 1.07, 0.22, 6.35, beam);
-          for (let t = -3; t <= 3; t++) lattice(m, a - 0.39, y + 0.45, b + t * 0.77, -1, 0.74, 1.76, true);
-          for (const t of sides)
-            m.branch([a - 0.31, y + 0.29, b + t * 2.7], [a - 0.67, y + 2.46, b + t * 3.02], 0.14, 0.18, beam);
-        }
+        const door = !j && !k && !side;
+        if (x === 35 && z === 134 && !j && !side) continue;
+        lattice(
+          m,
+          a,
+          y + (door ? 0.24 : 0.53),
+          b,
+          tower && side ? 1 : -1,
+          door ? 2.52 : 1.91,
+          door ? 2.62 : 1.52,
+          side,
+        );
         if (door) {
           for (const s of sides) {
             m.box(
@@ -253,20 +235,39 @@ function palace(m: VillageMesh, [x, z, w, d]: number[]) {
 }
 export function squareMesh() {
   const m = villageMesh(true);
-  for (const site of monuments) mandir(m, site);
-  for (const b of buildings) palace(m, b);
-  // The eastern edge of the square is flanked by the gilded Hanuman Dhoka portal.
-  for (const s of sides) {
-    m.box(66 + s * 1.6, 0.075, 193.48, 0.42, 3.9, 0.56, gilt);
-    m.box(66 + s * 1.6, 0.18, 193.48, 0.52, 0.31, 0.64, beam);
-    m.box(66 + s * 1.6, 3.36, 193.48, 0.64, 0.29, 0.72, light);
+  for (const site of otherMonuments) talejuTemple(m, site);
+  for (const b of buildings) {
+    palace(m, b);
+    if (b[0] === 29)
+      for (const x of [20.6, 23.4, 26.2, 29, 31.8, 34.6, 37.4])
+        for (const y of [0.6, 3.9, 7.1])
+          if (y > 4 || Math.abs(x - 23) > 2) lattice(m, x, y, 105, 1, 1.91, 1.63, false);
+    if (b[0] === 35) {
+      const [x, z, width, depth] = b;
+      const count = Math.round(depth / 2.8);
+      for (let k = 0; k < count; k++)
+        for (const y of [0.34, 3.7, 6.72])
+          lattice(
+            m,
+            x + width / 2,
+            y,
+            z + ((k + 0.5) / count - 0.5) * depth,
+            1,
+            1.91,
+            y < 1 ? 2.44 : 1.63,
+            true,
+          );
+    }
   }
-  roof(m, 66, 3.94, 193.46, 5.63, 2.36, 1.06, gilt);
-  for (let i = -4; i <= 4; i++) m.crown(66 + i * 0.52, 3.74, 192.43, 0.106, light);
-  m.box(pillar.x, 0.075, pillar.z, 2, 1, 2, slate);
-  m.branch([pillar.x, 1, pillar.z], [pillar.x, 8, pillar.z], 0.37, 0.231, '#baa38a');
-  m.box(pillar.x, 8, pillar.z, 1, 0.23, 1, gilt);
-  pinnacle(m, pillar.x, 8.23, pillar.z, 0.68);
+  // The gilded portal is on the brick court beyond the white lane wing.
+  for (const s of sides) {
+    m.box(23 + s * 1.6, 0.075, 105.52, 0.42, 3.9, 0.56, gilt);
+    m.box(23 + s * 1.6, 0.18, 105.52, 0.52, 0.31, 0.64, beam);
+    m.box(23 + s * 1.6, 3.36, 105.52, 0.64, 0.29, 0.72, light);
+  }
+  m.box(23, 0.075, 105.29, 3.25, 3.85, 0.34, beam);
+  roof(m, 23, 3.94, 105.54, 5.63, 2.36, 1.06, gilt);
+  for (let i = -4; i <= 4; i++) m.crown(23 + i * 0.52, 3.74, 106.51, 0.106, light);
   for (const [i, [x, z]] of stalls.entries()) {
     m.box(x, 0.075, z, 3, 0.77, 1.8, beam);
     for (const s of sides) m.box(x + s * 1.32, 0.8, z, 0.1, 1.64, 0.1, beam);
@@ -292,40 +293,73 @@ function row(x: number, z: number, n: number, angle: number) {
     });
   }
 }
+// Connections from Durbar Marg to the old river crossing and Tengal.
 row(24, 80, 4, 0);
 row(28, 100, 1, Math.PI);
 row(55, 89, 3, -Math.PI / 2);
-row(35, 103, 1, Math.PI / 2);
-row(35, 133, 1, Math.PI / 2);
-row(55, 126.4, 3, 0);
-row(76, 133, 4, 0);
-row(28, 146, 2, Math.PI / 2);
-row(28, 182, 5, Math.PI / 2);
-row(38, 141, 3, 0);
-row(76, 141, 4, 0);
-row(123, 151, 9, -Math.PI / 2);
-row(46, 234, 9, Math.PI);
-row(114, 151, 8, -Math.PI / 2);
-row(38, 225, 8, Math.PI);
+for (const x of [35, 55]) row(x, 134, 3, x === 35 ? Math.PI / 2 : -Math.PI / 2);
+row(25, 161, 2, 0);
+row(58, 161, 10, 0);
+row(25, 179, 14, Math.PI);
+// Homes face the water on either side of the two crossings.
+row(65, 103, 2, 0);
+row(119, 104, 3, 0);
+row(165, 102, 6, 0);
+row(65, 135, 9, Math.PI);
+row(166, 135, 6, Math.PI);
+row(170, 145, 6, Math.PI);
+const firstSquareHouse = houses.length;
+// A continuous shop row opposite the puppet temple. The break at z 170
+// on the north edge is the original entrance from Yatkha Road.
+row(38, 196.5, 8, Math.PI);
+row(28.5, 178.5, 2, Math.PI / 2);
+row(113.5, 158.5, 4, -Math.PI / 2);
+row(122.5, 158.5, 3, -Math.PI / 2);
+row(131.5, 158.5, 2, -Math.PI / 2);
+row(140.5, 158.5, 1, -Math.PI / 2);
+row(108.5, 33.5, 5, 0);
+row(48.5, 108.5, 1, 0);
+row(-41, 99.5, 7, Math.PI / 2);
+row(-31.5, 159.5, 7, Math.PI);
+row(-31.5, 90.5, 9, 0);
+for (const h of houses.slice(firstSquareHouse)) {
+  h.x += squareX;
+  h.z += squareZ;
+}
 export function laneMesh() {
   const m = villageMesh(true);
-  for (const [x, z, u, v] of [...alleys, plaza]) {
+  for (const [x, z, u, v] of streetBlocks) {
     m.box((x + u) / 2, -0.94, (v + z) / 2, u - x, 1.015, v - z, '#a26956');
   }
   // Sunken river and stone embankments under the timber-railed crossing.
-  m.box(83, -1, 161, 116, 0.91, 172, '#937962');
-  m.box(83, -0.9, 118, 116, 0.859, 17, '#238b93');
-  for (let i = 0; i < 110; i++) {
+  m.box(141, -1, 165, 257, 0.91, 320, '#937962');
+  m.box(119, -0.9, 118, 186, 0.859, 17, '#238b93');
+  for (let i = 0; i < 177; i++) {
     const x = 26 + i * 1.04,
       z = 118 + 7.6 * Math.sin(i * 41.65);
     m.box(x, -0.04, z, 1.83, 0.012, 0.085, i % 2 ? '#41bcc0' : '#328798');
   }
-  for (let i = 0; i < 19; i++) {
+  for (let i = 0; i < 35; i++) {
     const x = 51.5 + 4.61 * i;
+    if (Math.abs(x - 151) < 5) continue;
     for (const s of sides) m.crown(x, 0.106, 118 + s * 7.79, 0.66, '#767065');
   }
   for (const s of sides) {
-    m.box(83, -1, 118 + 8.5 * s, 116, 1, 1, slate);
+    m.box(119, -1, 118 + 8.5 * s, 186, 1, 1, slate);
+    for (const [x, w] of [
+      [104, 84],
+      [185, 56],
+    ]) {
+      m.box(x, -0.45, 118 + 10.5 * s, w, 0.51, 3.24, '#748947');
+      m.box(x, -0.11, 118 + 8.87 * s, w, 0.69, 0.24, '#865348');
+      m.box(x, 0.58, 118 + 8.87 * s, w, 0.107, 0.33, '#c89875');
+      for (let j = 1; j < w; j += 3) {
+        const u = x - w * 0.5 + j;
+        m.box(u, 0.12, 118 + 8.87 * s, 0.31, 0.71, 0.35, beam);
+        m.box(u, 0.83, 118 + 8.87 * s, 0.39, 0.082, 0.44, slate);
+        m.crown(u, 0.31, 118 + s * 9.62, 0.604, j % 2 ? '#658043' : '#395832');
+      }
+    }
     for (let j = 0; j < 3; j++) m.box(45 + 4.6 * s, 0.29 + j * 0.33, 118, 0.11, 0.085, 18, beam);
     for (let j = 0; j <= 12; j++) {
       const x = 45 + 4.6 * s,
@@ -342,7 +376,7 @@ export function laneMesh() {
   for (let i = 0; i < 54; i++)
     m.box(45, 0.075, 109 + i / 3, 9.99, 0.008, 0.312, i % 3 ? '#a57253' : '#8b5845');
 
-  letters(m, 'BASANTAPUR', 3.12, 85.38, 0.57, light, 30);
+  letters(m, 'TENGAL', 3.12, 85.38, 0.57, light, 30);
   for (const x of [27, 33]) m.box(x, 0, 84.92, 0.16, 3, 0.16, beam);
   m.box(30, 2.88, 85, 6.6, 1, 0.63, '#8b2a24');
   return m.vertices();

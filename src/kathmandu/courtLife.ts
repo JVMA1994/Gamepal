@@ -28,7 +28,7 @@ export function stroller(i: number, time: number) {
   };
 }
 
-export function pigeon(white: boolean, peck: boolean) {
+export function pigeon(white: boolean, peck: boolean, flap?: number) {
   const m = villageMesh(true);
   const wing = white ? '#f5efe7' : '#707787',
     neck = white ? '#d6ced2' : '#33585d';
@@ -41,6 +41,19 @@ export function pigeon(white: boolean, peck: boolean) {
   m.branch([0, y, z + 0.045], [0, y - 0.034, z + 0.112], 0.025, 0.002, '#d58538');
   for (const s of [-1, 1]) {
     m.crown(s * 0.048, y + 0.01, z + 0.028, 0.012, '#170e13');
+    if (flap !== undefined) {
+      const span = 0.19 + 0.16 * Math.cos(flap);
+      const y = 0.16 + 0.29 * Math.sin(flap);
+      m.quad(
+        [s * 0.06, 0.154, 0.104],
+        [s * span * 0.63, y * 0.6 + 0.091, 0.116],
+        [s * span, y, -0.054],
+        [s * 0.062, 0.142, -0.134],
+        wing,
+      );
+      m.tri([s * 0.062, 0.142, -0.134], [s * span, y, -0.054], [s * span * 0.88, y, -0.152], '#42485b');
+      continue;
+    }
     m.branch([s * 0.037, 0.091, 0], [s * 0.037, 0.012, 0.015], 0.009, 0.009, '#993e32');
     m.branch(
       [s * 0.085, 0.131, 0.046],
