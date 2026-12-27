@@ -1,84 +1,229 @@
-import { inOldTown, inSquare, heritageStops, oldTownWalk, oldTownLabel } from './oldTown';
+import { busPark, parkWalk } from './transit';
+import { shortcut, lakeLine, guideIndex, upperLevel, flyoverExit } from './lakesidePath';
+import { bridgeLevel, forkLine, onSpan, underSpan, foot, bridgeZ } from './jamalPath';
+import {
+  lakeViews,
+  squareX,
+  squareZ,
+  onSukraPath,
+  inOldTown,
+  inSquare,
+  heritageStops,
+  oldTownWalk,
+  oldTownLabel,
+} from './oldTown';
 import { along, roadLength, roadRoute, streetAt, streetStops, bridge } from './dallu';
 import type { Point } from './hill';
 
 // Looking towards increasing Z, the right pavement is on negative X.
 export const sprintSpeed = 7.8;
-export const circleZ = 250;
-export const gateZ = circleZ + 160;
+// World Z is shared by all districts. Only the boulevard's lateral
+// coordinate is relative to its centre, one left turn beyond Mayalu.
+export const margX = squareX - 580;
+export const margStart = squareZ + 52;
+export const circleZ = 200;
+export const gateZ = 380;
 export const palaceZ = gateZ + 52;
 export const fountainZ = gateZ + 22.5;
-export const crossings = [17, 30, 90, 170, 238, 262, 280, 300, 320, 340, 360, 380, gateZ - 6];
-// One rounded span per metre, with the same openings for the mesh and walking.
-export const fenceSpans = Array.from({ length: gateZ - 5 - 262 }, (_, i) => 262 + i).filter((z) =>
-  crossings.every((c) => Math.abs(z - c) >= 2),
+export const hotelZ = 284;
+export const mallZ = 354;
+export const inMarg = ({ x, z }: Point) => Math.abs(x - margX) <= 50 && z >= margStart && z <= palaceZ;
+export const crossings = [158, 186, 210, 230, 250, 270, 290, 310, 330, 350, 370, gateZ - 4];
+export const lamps = [154, 174, ...Array.from({ length: 8 }, (_, i) => 220 + 20 * i)];
+export const fenceSpans = Array.from({ length: gateZ - circleZ - 17 }, (_, i) => circleZ + 12 + i).filter(
+  (z) => crossings.every((c) => Math.abs(z - c) >= 2),
 );
 export const medianBlocked = (z: number) => fenceSpans.some((center) => Math.abs(z - center) < 0.79);
-export const casinoDoor = { name: 'Soltini Casino', x: -11.55, z: 313 };
-export const atSoltini = ({ x, z }: Point) => x < -8 && z >= 280 && z < 320;
+export const dividerWidth = (z: number) => (z >= 166 && z <= 182 ? 0.26 + (z - 166) * 0.105 : 0);
+
+export const statue = { name: 'King Mahendra', local: 'राजा महेन्द्र', x: margX + 4, z: circleZ - 11 };
+export const hotelGate = { name: 'Soltini Hotel', local: 'सोल्टिनी होटल', x: margX + 4.5, z: hotelZ + 9.5 };
+export const casinoDoor = {
+  name: 'Soltini Casino',
+  local: 'सोल्टिनी क्यासिनो',
+  x: margX + 35.5,
+  z: hotelZ + 8,
+};
+export const pool = { name: 'Soltini pool', local: 'सोल्टिनी पोखरी', x: margX + 24, z: hotelZ + 9 };
+export const atSoltini = ({ x, z }: Point) =>
+  x >= margX + 33 && x <= margX + 38.1 && Math.abs(z - casinoDoor.z) <= 2.7;
 export const enteringCasino = ({ x, z }: Point, dx: number) =>
-  dx < -0.25 && x >= -13.35 && x <= -13 && Math.abs(z - casinoDoor.z) <= 1.95;
+  dx > 0.25 && x >= margX + 37.7 && x <= margX + 38.04 && Math.abs(z - casinoDoor.z) < 2;
+
 export const shops = [
-  { name: 'Gamepal Shoes', sign: 'SHOES', side: 1, z: 270, color: '#12415a' },
-  { name: 'Gamepal Clothing', sign: 'CLOTHING', side: -1, z: 270, color: '#763148' },
-  { name: 'Gamepal Jewellery', sign: 'JEWELLERY', side: 1, z: 290, color: '#17453b' },
-  { name: 'Soltini Hotel', sign: 'SOLTINI HOTEL', side: -1, z: 298, color: '#432655' },
-  { name: 'Gamepal Watches', sign: 'WATCHES', side: 1, z: 310, color: '#242334' },
-  { name: casinoDoor.name, sign: 'CASINO', side: -1, z: casinoDoor.z, color: '#8d2038' },
-  { name: 'Sherpa Mall', sign: 'SHERPA MALL', side: 1, z: 330, color: '#594637' },
-  { name: '1 Durbar Mall', sign: '1 DURBAR MALL', side: -1, z: 330, color: '#143f51' },
-  { name: 'Hard Rock Cafe', sign: 'HARD ROCK CAFE', side: 1, z: 350, color: '#a42a29' },
-  { name: 'KFC', sign: 'KFC', side: -1, z: 350, color: '#be1025' },
-  { name: 'Skechers', sign: 'SKECHERS', side: 1, z: 370, color: '#154997' },
-  { name: 'Pizza Hut', sign: 'PIZZA HUT', side: -1, z: 370, color: '#9e1527' },
-  { name: 'Adidas', sign: 'ADIDAS', side: 1, z: 390, color: '#171d24' },
-  { name: 'Peter England', sign: 'PETER ENGLAND', side: -1, z: 390, color: '#224337' },
-];
+  {
+    name: 'Dusk Terrace',
+    local: 'साँझ कौसी',
+    sign: 'DUSK TERRACE',
+    side: 1,
+    z: 158,
+    width: 32,
+    color: '#303340',
+  },
+  {
+    name: 'Pipal Arcade',
+    local: 'पीपल बजार',
+    sign: 'PIPAL ARCADE',
+    side: 1,
+    z: 185,
+    width: 22,
+    color: '#bd6348',
+  },
+  {
+    name: 'Indigo Lane',
+    local: 'नीलो गल्ली',
+    sign: 'INDIGO LANE',
+    side: 1,
+    z: 214,
+    width: 20,
+    color: '#356080',
+  },
+  {
+    name: 'Juniper Court',
+    local: 'धुपी चोक',
+    sign: 'JUNIPER COURT',
+    side: 1,
+    z: 234,
+    width: 20,
+    color: '#995035',
+  },
+  {
+    name: 'Chilli Roost',
+    local: 'पिरो कुखुरा',
+    sign: 'CHILLI ROOST',
+    side: 1,
+    z: 249,
+    width: 10,
+    color: '#ba392a',
+  },
+  {
+    name: 'Ember Slice',
+    local: 'आगो पिज्जा',
+    sign: 'EMBER SLICE',
+    side: 1,
+    z: 259,
+    width: 10,
+    color: '#114b50',
+  },
+  {
+    name: 'Cloud Cup Coffee',
+    local: 'बादल कफी',
+    sign: 'CLOUD CUP',
+    side: 1,
+    z: 319,
+    width: 30,
+    color: '#b3463a',
+  },
+  {
+    name: 'Durbar Mall',
+    local: 'दरबार मल',
+    sign: 'DURBAR MALL',
+    side: 1,
+    z: mallZ,
+    width: 40,
+    color: '#134254',
+  },
+  {
+    name: 'Gamepal Clothing',
+    local: 'गेमपाल लुगा',
+    sign: 'CLOTHING',
+    side: -1,
+    z: 214,
+    width: 20,
+    color: '#763148',
+  },
+  {
+    name: 'Gamepal Jewellery',
+    local: 'गेमपाल गहना',
+    sign: 'JEWELLERY',
+    side: -1,
+    z: 234,
+    width: 20,
+    color: '#17453b',
+  },
+  {
+    name: 'Gamepal Shoes',
+    local: 'गेमपाल जुत्ता',
+    sign: 'SHOES',
+    side: -1,
+    z: 254,
+    width: 20,
+    color: '#12415a',
+  },
+  {
+    name: 'Soft Tunes Cafe',
+    local: 'सफ्ट ट्युन्स क्याफे',
+    sign: 'SOFT TUNES',
+    side: -1,
+    z: 274,
+    width: 20,
+    color: '#632956',
+  },
+  {
+    name: 'Gamepal Watches',
+    local: 'गेमपाल घडी',
+    sign: 'WATCHES',
+    side: -1,
+    z: 294,
+    width: 20,
+    color: '#242334',
+  },
+  { name: 'Gamepal Hats', local: 'गेमपाल टोपी', sign: 'HATS', side: -1, z: 314, width: 20, color: '#783436' },
+  {
+    name: 'Paper Kite',
+    local: 'चङ्गा पसल',
+    sign: 'PAPER KITE',
+    side: -1,
+    z: 329,
+    width: 10,
+    color: '#3f5674',
+  },
+  {
+    name: 'Traffic Police',
+    local: 'ट्राफिक प्रहरी',
+    sign: 'TRAFFIC POLICE',
+    side: -1,
+    z: mallZ,
+    width: 40,
+    color: '#165a99',
+  },
+].map((shop) => ({ ...shop, x: margX + shop.side * (shop.width >= 30 ? 3.5 : 5.5) }));
 export const destinations = [
-  { name: 'Swayambhu bus stop', x: 1.48, z: 7.6 },
-  { name: 'King Mahendra', x: 2, z: 241.6 },
+  busPark,
+  statue,
   ...heritageStops,
   ...streetStops.filter((s) => s !== bridge),
-  ...shops.map((shop) => ({ name: shop.name, x: shop.side * 11.55, z: shop.z })),
-  { name: 'Soltini pool', x: -24, z: 291 },
-  { name: 'Palace garden', x: 0, z: gateZ + 8 },
-  { name: 'Narayanhiti Palace', x: 0, z: palaceZ - 1 },
+  ...shops,
+  hotelGate,
+  casinoDoor,
+  pool,
+  { name: 'Palace garden', local: 'दरबार बगैँचा', x: margX, z: gateZ + 8 },
+  { name: 'Narayanhiti Palace', local: 'नारायणहिटी दरबार', x: margX, z: palaceZ - 1 },
 ];
 export const parking = [-1, 1].flatMap((side) =>
-  [34, 58, 84, 119, 143, 164, 201, 221, 275, 295, 315, 335, 355, 375, 395].map((z, i) => ({
-    x: side * 7.3,
-    z: z + (side > 0 ? -10 : 0),
-    paint: (i + side + 2) % 4,
-  })),
+  [149, 167, 179, 216, 224, 238, 262, 278, 302, 318, 338, 364]
+    .filter((z) => side > 0 || z < 334)
+    .map((z, i) => ({ x: side * 7.3, z, paint: (i + side + 2) % 4 })),
 );
-export const lamps = [
-  ...Array.from({ length: 14 }, (_, i) => 24 + 16 * i),
-  ...Array.from({ length: 7 }, (_, i) => 270 + 20 * i),
-];
 export const trees = [
-  ...Array.from({ length: 22 }, (_, i) => 20 + i * 10).filter((z) => z !== 30 && z !== 90 && z !== 170),
-  257,
-  284,
-  304,
-  322.65,
-  342.65,
-  362.65,
-  382.65,
-  399,
+  150, 163, 181, 192, 207, 218, 226, 237, 245, 257, 265, 277, 285, 301, 307, 325, 335, 345, 365, 373,
 ];
 export const treeX = (z: number) => (z > circleZ ? 9.97 : 9.4);
+export const policeVans = [340, 366];
+export const policeBikes = [346, 347.4, 348.8, 357, 358.4, 359.8];
 export const beds = [-1, 1].flatMap((side) =>
   [gateZ + 12, gateZ + 33].flatMap((z) => [9, 25].map((x) => ({ x: x * side, z }))),
 );
 export const fountains = [-17, 17];
 export const stairStart = palaceZ - 8;
-export const canRide = (z: number) => z >= 0 && z < stairStart;
+export const canRide = (z: number, x = 0, deck = false) =>
+  !deck && z >= 0 && (!inMarg({ x, z }) || z < stairStart) && !bridgeLevel(x - squareX, z - squareZ);
 export function palaceHeight(x: number, z: number) {
   if (Math.abs(x) > 5 || z < stairStart || z > palaceZ) return 0;
   return Math.min(14, Math.floor((z - stairStart) / 0.4) + 1) * 0.16;
 }
 
-// Hotel local +Z faces the main road, local X runs towards the statue.
+// Hotel local +Z faces the main road, local X runs towards the palace.
 export const palms = [
   { x: 5.33, z: -3.43 },
   { x: -5.29, z: -3.43 },
@@ -86,11 +231,11 @@ export const palms = [
   { x: -8.65, z: -17.13 },
 ];
 export function hotelWalk(x: number, z: number, camera = false) {
-  const u = 300 - z,
-    v = x + 14;
+  const u = z - hotelZ,
+    v = 14 - x;
   if (u < -11.42 || u > 11.66 || v < -24.03 || v > 0.651) return false;
   if (u < -5.68 && v > -9.64) return false;
-  if (u < 6.99 && v > -1.68) return false;
+  if (u < 7.48 && v > -1.68) return false;
   if (u < -0.1 && v < -23.68) return false;
   if (camera) return true;
   if (Math.abs(u - 8) < 4.53 && Math.abs(u - 8) > 3.35 && Math.abs(v + 22) < 0.56) return false;
@@ -99,27 +244,30 @@ export function hotelWalk(x: number, z: number, camera = false) {
   if (Math.abs(Math.abs(u) - 5.09) < 0.91 && v < -15.61 && v > -21.65) return false;
   return true;
 }
-export function avenueLocation({ x, z }: Point) {
-  if (inOldTown(x, z)) return oldTownLabel({ x, z });
-  if (x < -8 && Math.abs(z - casinoDoor.z) <= 6) return casinoDoor.name;
-  if (x < -13.35 && z > 280 && z < 320) return 'Soltini courtyard';
-  const shop = shops.find((q) => x * q.side > 8 && Math.abs(q.z - z) < 9);
+export function avenueLocation(p: Point) {
+  const { z } = p;
+  if (inOldTown(p.x, z)) return oldTownLabel(p);
+  if (!inMarg(p)) return p.x < -13 ? busPark.name : 'Swayambhu Marg';
+  const x = p.x - margX;
+  if (atSoltini(p)) return casinoDoor.name;
+  if (x > 3 && Math.abs(z - hotelZ) < 20) return x > 13.35 ? 'Soltini courtyard' : hotelGate.name;
+  const shop = shops.find((q) => x * q.side > 3 && Math.abs(q.z - z) < q.width / 2);
   if (shop) return shop.name;
   if (z > stairStart - 5) return 'Narayanhiti Palace';
   if (z >= gateZ) return 'Narayanhiti · Palace garden';
-  if (z >= 260) return 'Durbar Marg';
-  if (z >= 238) return 'King Mahendra · Durbar Marg';
-  return 'To Durbar Marg · ' + Math.ceil((242 - z) / 10) * 10 + ' m';
+  if (Math.abs(z - circleZ) < 14) return 'King Mahendra · Durbar Marg';
+  return 'Durbar Marg';
 }
-
 export function cameraBlocked(x: number, z: number) {
-  if (inOldTown(x, z)) return !oldTownWalk(x, z);
+  if (!inMarg({ x, z })) return x < -13 && z < 34 ? !parkWalk(x, z) : !oldTownWalk(x, z);
+  x -= margX;
   if (Math.abs(z - circleZ) < 4) return Math.hypot(x, z - circleZ) < 3.28;
-  if (x < -13.35 && z < gateZ) return !hotelWalk(x, z, true);
-  return (z < gateZ && Math.abs(x) > 13.45) || Math.hypot(x, z - circleZ) < 3.28 || z > palaceZ - 0.1;
+  if (x > 13.35 && z < gateZ) return !hotelWalk(x, z, true);
+  return (z < gateZ && Math.abs(x) > 13.45) || z > palaceZ - 0.1;
 }
-
 export function onAvenue(x: number, z: number) {
+  if (!inMarg({ x, z })) return x < -13 && z < 34 ? parkWalk(x, z) : oldTownWalk(x, z);
+  x -= margX;
   const width = Math.abs(x);
   if (z < gateZ) {
     if (
@@ -127,11 +275,16 @@ export function onAvenue(x: number, z: number) {
       parking.some((c) => Math.sign(c.x) === Math.sign(x) && Math.abs(c.z - z) < 2.45)
     )
       return false;
-    if (inOldTown(x, z)) return oldTownWalk(x, z);
+    if (
+      Math.abs(x + 7.3) < 1.39 &&
+      (policeVans.some((v) => Math.abs(v - z) < 2.9) || policeBikes.some((b) => Math.abs(b - z) < 0.72))
+    )
+      return false;
     if (Math.abs(z - circleZ) < 3.75 && width >= 13.35) return width < 32;
-    if (x < -13.35) return hotelWalk(x, z);
+    if (x > 13.35) return hotelWalk(x, z);
     if (width > 13.35 || Math.hypot(x, z - circleZ) < 5.94) return false;
-    if (width < 0.56 && z >= 262 && medianBlocked(z)) return false;
+    if ((width < 0.56 && medianBlocked(z)) || (dividerWidth(z) && width < dividerWidth(z) + 0.39))
+      return false;
     if (width < 0.62 && lamps.some((l) => Math.abs(z - l) < 0.65)) return false;
     if (
       trees.some(
@@ -159,20 +312,58 @@ export function onAvenue(x: number, z: number) {
 
 // Use the same collision boundaries for guided and free movement. On long
 // streets we only need a metre grid, with waypoints at turns.
-export function streetRoute(from: Point, to: Point, clear: (x: number, z: number) => boolean): Point[] {
+export function streetRoute(
+  from: Point & { deck?: boolean },
+  to: Point,
+  clear: (x: number, z: number) => boolean,
+): Point[] {
+  if (from.deck && upperLevel(from.x - squareX, from.z - squareZ)) {
+    const exit = flyoverExit(from.x - squareX, from.z - squareZ).map(([x, z]) => ({
+      x: x + squareX,
+      z: z + squareZ,
+    }));
+    return [...exit, ...streetRoute(exit.at(-1)!, to, clear)];
+  }
+  // Enter and leave the boulevard through the same planted Mayalu fork.
+  if (inMarg(from) || inMarg(to)) {
+    if (inMarg(from) && inMarg(to)) return searchGrid(from, to, clear);
+    const bend = lakeViews[7];
+    const turn = [
+      { x: margX + 13, z: 134 },
+      { x: margX + 8, z: 137 },
+      { x: margX + 5, z: 142 },
+    ];
+    const entry = turn.at(-1)!;
+    if (inMarg(to)) return [...streetRoute(from, bend, clear), ...turn, ...searchGrid(entry, to, clear)];
+    return [
+      ...searchGrid(from, entry, clear),
+      ...turn.slice(0, -1).reverse(),
+      ...streetRoute(bend, to, clear),
+    ];
+  }
+  // Only the east stair foot connects the raised crossing to the market.
+  const above = (p: Point & { deck?: boolean }) =>
+    onSpan(p.x - squareX, p.z - squareZ) && (p.deck || !underSpan(p.x - squareX));
+  const entry = { x: squareX + foot, z: squareZ + bridgeZ };
+  const upstairs = (p: Point) => above(p) && p.x < entry.x;
+  if (upstairs(from) && upstairs(to)) return [to];
+  if (upstairs(from)) return [entry, ...streetRoute(entry, to, clear)];
+  if (upstairs(to)) return [...streetRoute(from, entry, clear), to];
+  const streetClear = (x: number, z: number) =>
+    (x >= entry.x || underSpan(x - squareX) || !onSpan(x - squareX, z - squareZ)) && clear(x, z);
   // Enter from Swayambhu or either end of the gallis. Follow the street
   // centre through bends instead of cutting through the Durbar Marg links.
   function anchor(p: Point) {
     if (inSquare(p)) return { d: roadLength, point: along(roadLength), endpoint: true };
-    if (p.x <= 13.35 && p.z <= 45) return { d: 0, point: along(0), endpoint: true };
+    if (p.z <= 14 || (p.x < -13 && p.z < 34)) return { d: 0, point: along(0), endpoint: true };
     const q = streetAt(p.x, p.z);
-    if (q && p.x > 13.35) return { d: q.distance, point: along(q.distance), endpoint: false };
+    if (q) return { d: q.distance, point: along(q.distance), endpoint: false };
   }
   const a = anchor(from),
     b = anchor(to);
   if (a && b && Math.abs(a.d - b.d) > 1) {
-    const first = a.endpoint ? gridRoute(from, a.point, clear) : [a.point];
-    const last = b.endpoint ? gridRoute(b.point, to, clear) : [to];
+    const first = a.endpoint ? gridRoute(from, a.point, streetClear) : [a.point];
+    const last = b.endpoint ? gridRoute(b.point, to, streetClear) : [to];
     if (first.length && last.length) {
       // Drop duplicate junction points but preserve the exact destination object.
       const route = [...first, ...roadRoute(a.d, b.d), b.point, ...last];
@@ -181,10 +372,71 @@ export function streetRoute(from: Point, to: Point, clear: (x: number, z: number
       );
     }
   }
-  return gridRoute(from, to, clear);
+  return gridRoute(from, to, streetClear);
 }
 
-function gridRoute(from: Point, to: Point, clear: (x: number, z: number) => boolean) {
+// The shortest grid route hugs the railings for the length of Sukra Path.
+// Use the carriageway through the junction and peel off before the rickshaws.
+const sukraLine = [
+  [110, 101],
+  [110, -51],
+  [108, -56],
+  [103, -60],
+  [98, -63],
+  [-49, -63],
+  [-54, -64],
+  [-59, -71],
+  [-64, -71],
+].map(([x, z]) => ({ x: x + squareX, z: z + squareZ }));
+
+const marketLine = forkLine.map(([x, z]) => ({ x: x + squareX, z: z + squareZ }));
+
+function gridRoute(from: Point, to: Point, clear: (x: number, z: number) => boolean): Point[] {
+  // Keep the camera between the temples before turning around the police
+  // booth. Use the grid for entry and final approaches.
+  const inLane = (p: Point) => shortcut(p.x - squareX, p.z - squareZ);
+  if (inLane(from) || inLane(to)) return searchGrid(from, to, clear);
+  if (inSquare(from) && inSquare(to)) {
+    const line = marketLine.filter((p) => p.x < Math.max(from.x, to.x) && p.x > Math.min(from.x, to.x));
+    if (from.x < to.x) line.reverse();
+    if (line.length >= 2 && line.every((p) => clear(p.x, p.z))) {
+      const first = gridRoute(from, line[0], clear);
+      const last = gridRoute(line[line.length - 1], to, clear);
+      if (first.length && last.length) return [...first, ...line.slice(1, -1), ...last];
+    }
+    const index = (p: Point) => (p.x > squareX - 382 ? -1 : guideIndex(p.x - squareX, p.z - squareZ));
+    const a = index(from),
+      b = index(to);
+    if (Math.max(a, b) > 0 && Math.abs(a - b) > 1) {
+      const line = lakeLine
+        .filter((_, i) => i > Math.min(a, b) && i < Math.max(a, b))
+        .map(([x, z]) => ({ x: x + squareX, z: z + squareZ }));
+      if (a > b) line.reverse();
+      const first = searchGrid(from, line[0], clear);
+      const last = searchGrid(line[line.length - 1], to, clear);
+      if (first.length && last.length) return [...first, ...line.slice(1), ...last];
+    }
+  }
+  const reverse = onSukraPath(from);
+  const [start, end] = reverse ? [to, from] : [from, to];
+  if (onSukraPath(end) && !onSukraPath(start) && inSquare(start) && start.z > squareZ - 51) {
+    const line = sukraLine.filter(
+      (p) =>
+        p.z <= start.z &&
+        p.x >= end.x &&
+        (p.x >= squareX - 49 || end.z < squareZ - 68 || end.x < squareX - 101),
+    );
+    if (reverse) line.reverse();
+    if (line.length && line.every((p) => clear(p.x, p.z))) {
+      const first = searchGrid(from, line[0], clear);
+      const last = searchGrid(line[line.length - 1], to, clear);
+      if (first.length && last.length) return [...first.slice(0, -1), ...line.slice(1, -1), ...last];
+    }
+  }
+  return searchGrid(from, to, clear);
+}
+
+function searchGrid(from: Point, to: Point, clear: (x: number, z: number) => boolean) {
   const queue: { x: number; z: number; parent: number }[] = [];
   for (const x of new Set([Math.round(from.x), Math.floor(from.x), Math.ceil(from.x)])) {
     for (const z of new Set([Math.round(from.z), Math.floor(from.z), Math.ceil(from.z)])) {
@@ -192,7 +444,7 @@ function gridRoute(from: Point, to: Point, clear: (x: number, z: number) => bool
     }
   }
   queue.sort((a, b) => Math.hypot(a.x - from.x, a.z - from.z) - Math.hypot(b.x - from.x, b.z - from.z));
-  const key = (x: number, z: number) => z * 512 + x;
+  const key = (x: number, z: number) => z * 1024 + x;
   const seen = new Set(queue.map((p) => key(p.x, p.z)));
   const forward = to.z > from.z ? 1 : -1;
   const directions = [

@@ -7,7 +7,7 @@ export const vehicles = {
   trail: { name: 'Mountain bike', color: '#FFB848', price: 15, speed: 10, motor: false },
   enduro: { name: 'Full suspension', color: '#DEE7F5', price: 20, speed: 11, motor: false },
   street: { name: 'Street motorbike', color: '#ED414E', price: 25, speed: 13, motor: true },
-  classic: { name: 'Royal Enfield Classic', color: '#718A54', price: 40, speed: 15, motor: true },
+  classic: { name: 'Pahad Classic', color: '#718A54', price: 40, speed: 15, motor: true },
 } as const;
 export type Vehicle = keyof typeof vehicles;
 export type Rental = { model: Vehicle; expires: number };

@@ -1,4 +1,4 @@
-import { villageMesh, type VillageMesh } from '../lounge/mesh';
+import { villageMesh, type V, type VillageMesh } from '../lounge/mesh';
 import { paintings } from './courtStalls';
 import { lettering } from './lettering';
 import { letters, mannequin } from './shops';
@@ -48,7 +48,16 @@ const signs = {
 };
 export type ShopKind = keyof typeof signs | 'gate' | 'home' | 'shutter';
 
-function label(m: VillageMesh, word: string, x: number, y: number, z: number, h: number, c: string) {
+export function label(
+  m: VillageMesh,
+  word: string,
+  x: number,
+  y: number,
+  z: number,
+  h: number,
+  c: string,
+  at: (x: number, y: number, z: number) => V = (u, v, d) => [u, v, d],
+) {
   const dots = lettering[word].match(/....../g)!.map((hex) => parseInt(hex, 16));
   const w = Math.max(...dots.map((v) => (v >> 16) + (v & 255))),
     s = h / 24;
@@ -56,7 +65,7 @@ function label(m: VillageMesh, word: string, x: number, y: number, z: number, h:
     const u = x + ((bits >> 16) - w * 0.5) * s,
       v = y + (((bits >> 8) & 255) - 6) * s,
       r = u + (bits & 255) * s;
-    m.quad([u, v, z], [r, v, z], [r, v + s, z], [u, v + s, z], c);
+    m.quad(at(u, v, z), at(r, v, z), at(r, v + s, z), at(u, v + s, z), c);
   }
 }
 function sign(m: VillageMesh, kind: keyof typeof signs) {

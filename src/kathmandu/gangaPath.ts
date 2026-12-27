@@ -13,7 +13,31 @@ export const gangaBounds = [
   [104, 38, 145, 113],
   [104, -52.4, 115.8, 38],
   [96, -73, 124, -52.4],
+  // Sukra Path carriageway, then the stone court and the two lane entrances.
+  [-40, -68, 96, -58],
+  [-63, -73, -40, -55.5],
+  [-101, -73, -63, -68.4],
+  [-101, -58, -63, -53.2],
 ];
+// The two temple terraces form the island between the lanes.
+export const pavilion = { x: -68, z: -62.5 };
+export const stoneTemple = { x: -76.5, z: -64.5 };
+export const indra = {
+  name: 'Indra Chowk',
+  local: 'इन्द्रचोक',
+  x: -50,
+  z: -63,
+  lookX: pavilion.x,
+  lookZ: pavilion.z,
+};
+export const copperware = {
+  name: 'Copperware shops',
+  local: 'तामाका भाँडा पसल',
+  x: -78,
+  z: -71,
+  lookX: -88,
+  lookZ: -71,
+};
 export const durbar = { name: 'White Durbar', local: 'सेतो दरबार', x: 68, z: 126, lookX: 91, lookZ: 113 };
 export const kumari = { name: 'Kumari Ghar', local: 'कुमारी घर', x: 102, z: 128, lookX: 122, lookZ: 129 };
 export const crafts = {
@@ -110,6 +134,7 @@ const fixtures = [
   ...displays.map((d) => [d.x, d.z, 0.97, 1.98]),
 ];
 export function pathBlocked(x: number, z: number) {
+  if (x < -60 && x >= -63 && z > -66.5 && z < -58.4) return true; // rickshaw rank
   if (Math.hypot(x - junction.x, z - junction.z) < junction.radius + 0.32) return true;
   return (
     x > 99 && (x >= 144.1 || fixtures.some(([a, b, w, d]) => Math.abs(x - a) < w && Math.abs(z - b) < d))

@@ -83,6 +83,7 @@ type Front = {
   style: number;
   kind: ShopKind;
   yard: boolean;
+  sidewalk: boolean;
 };
 export const fronts: Front[] = [];
 const counts = rows.map(() => [0, 0]);
@@ -101,8 +102,6 @@ runs.forEach(({ a }, i) => {
         t = (k + 0.5) / n;
       const x = l.x + t * dx,
         z = l.z + t * dz;
-      // Leave the turn off Maru lane open, and a garden either side of Dallu.
-      if (x < 157 && Math.abs(z - 170) < 6) continue;
       const yard =
         (a.district === 0 && index === 6 && j === 0) ||
         (a.district === 1 && index === 0 && j === 1) ||
@@ -125,25 +124,11 @@ runs.forEach(({ a }, i) => {
         style,
         kind,
         yard,
+        sidewalk: a.district < 3,
       });
     }
   });
 });
-// The last row seen from the stair landing frames the mouth of the street.
-for (const [side, z, kind, style] of [
-  [1, 17.8, 'fruit', 3],
-  [1, 23.3, 'dress', 1],
-  [1, 37.2, 'medicine', 5],
-  [1, 42.7, 'gold', 2],
-  [-1, 17.8, 'cycle', 1],
-  [-1, 23.3, 'kirana', 6],
-  [-1, 28.8, 'optics', 4],
-  [-1, 34.3, 'momo', 3],
-  [-1, 39.8, 'book', 5],
-  [-1, 45.3, 'home', 0],
-] as const)
-  fronts.push({ x: side * 14, z, kind, style, angle: (-side * Math.PI) / 2, size: 0.95, yard: false });
-
 function windowBay(m: VillageMesh, x: number, y: number, old: boolean, style: number) {
   const frame = old ? wood : style % 2 ? '#e5dbc9' : '#314d55';
   m.box(x, y, 0.062, 1.47, 1.79, 0.13, frame);
@@ -357,8 +342,9 @@ export function streetscape() {
     previous = p;
   }
   for (const s of sides) {
-    m.box(bridge.x + s * 4.36, -0.41, 118, 0.36, 0.51, 18, '#786c60');
-    for (let j = 0; j < 3; j++) m.box(bridge.x + s * 4.33, -1, 110 + 8 * j, 0.61, 1, 0.72, '#7a7066');
+    m.box(bridge.x + s * 4.36, -0.41, bridge.z, 0.36, 0.51, 18, '#786c60');
+    for (let j = 0; j < 3; j++)
+      m.box(bridge.x + s * 4.33, -1, bridge.z - 8 + 8 * j, 0.61, 1, 0.72, '#7a7066');
   }
   // Oil lamps sit in three tiers beside the small stone shrine at the foot.
   for (const s of [-1, 1]) m.box(-5.6 + s * 0.74, 0, 3.83, 0.056, 1.48, 0.058, iron);
@@ -425,9 +411,18 @@ export function sleepingDog() {
   m.branch([0.286, 0.103, -0.234], [0.369, 0.078, -0.059], 0.078, 0.04, tan);
   return m.vertices();
 }
-export function microbus() {
+export function microbus(patrol = false) {
   const m = villageMesh(true);
-  m.box(0, 0.32, 0, 1.78, 1.67, 4.28, cream);
+  m.box(0, 0.32, 0, 1.78, 1.67, 4.28, patrol ? '#e8eff2' : cream);
+  if (patrol) {
+    m.box(0, 2.07, 0.45, 1.32, 0.085, 0.36, black);
+    for (const s of sides) {
+      m.box(s * 0.35, 2.15, 0.45, 0.64, 0.16, 0.32, s > 0 ? '#ff4343' : '#277cfe');
+      m.box(s * 0.888, 0.33, 0, 0.06, 0.68, 4.28, '#174792');
+      m.box(0, 0.86, 2.186 * s, 1.74, 0.23, 0.032, '#174792');
+    }
+    letters(m, 'POLICE', 0.894, 2.211, 0.142, '#fff4bf');
+  }
   m.box(0, 1.96, 0, 1.74, 0.115, 4.21, steel);
   for (const s of sides) {
     const x = s * 0.894;

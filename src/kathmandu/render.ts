@@ -1,3 +1,10 @@
+import { parkGate, parkGround, platformSigns, routeBoard } from './busPark';
+import { bays as busBays, gateX } from './transit';
+import { pond, pier } from './lakesidePath';
+import { inCameraPath, lakeTraffic, trafficLengths, van } from './jamalPath';
+import { annapurna, smallTemple } from './asonPath';
+import { janbahalPagoda } from './janbahalPath';
+import { sukraScene, sukraVisitors, sukraVehicles, sukraRicks, sukraBikes } from './sukraPath';
 import { rightMarket, rightLodge, rightShops } from './gangaRight';
 import { juddhaShamsher } from './juddha';
 import { newRoadShops, potteryRow, newRoadBazaar, newRoadJunction, shopScale, shopWidth } from './newRoad';
@@ -51,18 +58,37 @@ import { broadleaf, grove, hillside, valleyRoofs } from './grove';
 import { guardian } from './guardians';
 import { sleepingDog, microbus, facade, fronts, streetscape } from './streetscape';
 import { pasal } from './pasal';
-import { trafficEnd, yatkhaTree, yatkhaDog, along, roadPose, roadLength } from './dallu';
+import { bridge, trafficEnd, yatkhaTree, yatkhaDog, along, roadPose, roadLength } from './dallu';
 import { squareX, squareZ, inSquare, plaza } from './oldTown';
 import { houses as newarRow, laneMesh, squareMesh, newarHouse } from './basantapur';
 import { cycleMesh } from '../lounge/cycles';
 import { vehicles, type Vehicle } from '../lounge/rentals';
 import { weather } from '../lounge/life';
-import { beds, circleZ, gateZ, palaceZ, parking, shops, trees, treeX } from './avenue';
+import {
+  policeBikes,
+  policeVans,
+  margX,
+  margStart,
+  inMarg,
+  hotelZ,
+  mallZ,
+  beds,
+  circleZ,
+  gateZ,
+  palaceZ,
+  parking,
+  shops,
+  trees,
+  treeX,
+} from './avenue';
 import { homes, monument, street, saloon } from './boulevard';
 import { garden, palace, parterre } from './palace';
 import { hotel, waterShow } from './soltini';
 import { retailFront } from './retail';
-import { arcade, glazing, storefront } from './shops';
+import { arcade, glazing } from './shops';
+import { officer } from './trafficPolice';
+import { mallGlass } from './durbarMall';
+import { hall as longHall } from './jamalFlyover';
 import type { ExpoWebGLRenderingContext as GL } from 'expo-gl';
 import type { CastLook } from '../character/model';
 import type { Look } from '../character/catalog';
@@ -133,6 +159,9 @@ float mottling(vec2 p){
 void main(){
   vec3 c=col;
   const float gate=${gateZ.toFixed(1)};
+  float mx=world.x-${margX.toFixed(1)};
+  bool boulevard=abs(mx)<52.&&world.z>=${margStart.toFixed(1)}&&world.z<gate+82.;
+  bool hotel=mx>14.&&world.z>${(hotelZ - 20).toFixed(1)}&&world.z<${(hotelZ + 20).toFixed(1)};
   float dist=length(world-camera);
   vec3 eye=normalize(camera-world);
   if(surface>3.5){
@@ -196,7 +225,7 @@ void main(){
     c*=.965+.065*noise(floor(uv*54.));
     if(surface<1.5){
       // Polished black marble on the shopping pavements and planter faces.
-      if(world.z>=254. && world.z<gate && abs(world.x)>9.08 && abs(world.x)<14.01 && world.y>.06 && world.y<.77 && col.b>col.r*1.46){
+      if(world.z>=204. && world.z<gate && abs(mx)>9.08 && abs(mx)<14.01 && world.y>.06 && world.y<.77 && col.b>col.r*1.46){
         vec2 slab=world.xz+vec2(.47,1.36)*world.y;
         vec2 tile=slab*vec2(.8,1.18);
         vec2 seam=abs(fract(tile)-.5);
@@ -302,19 +331,50 @@ void main(){
       if(abs(shadow.y+3.92)<.32&&abs(mod(shadow.x,1.568)-.784)<.174)c*=.65;
     }
   }
-  if(world.x>13.35&&world.z>14.&&world.z<320.&&surface>1.5&&surface<2.1){
+  bool janbahal=world.x>${(squareX - 630).toFixed(1)}&&world.x<${(squareX - 101).toFixed(1)}&&world.z>${(squareZ - 136).toFixed(1)}&&world.z<${(squareZ - 48).toFixed(1)};
+  if(!boulevard&&(world.z>14.||janbahal)&&surface>1.5&&surface<2.1){
     vec2 wall=vec2(world.x+world.z,world.y);
     if(dist<45.&&world.y>.1)c*=.83+.17*mottling(wall*2.4)+.098*noise(floor(wall*95.));
 
     vec2 road=world.xz-vec2(${squareX.toFixed(1)},${squareZ.toFixed(1)});
     bool paving=abs(world.y-.075)<.001;
     bool newRoad=paving && road.y<38. && road.x>=96. && road.x<=124.;
-    if(newRoad && road.y< -52.39){
+    bool sukra=paving && road.x>= -40. && road.x<96. && abs(road.y+63.)<=5.01;
+    if(abs(world.y+.375)<.002 && road.x< -405. && road.x> -475. && abs(road.y+24.)<41.1){
+      // Approximate the reflected plinth, sanctuary and dome without a second scene pass.
+      vec2 q=road-vec2(${pond.x.toFixed(1)},${pond.z.toFixed(1)});
+      float ripple=mottling(q*vec2(1.7,6.4)+vec2(showTime*.41,0.));
+      vec2 ray=eye.xz/max(.04,eye.y);
+      float h=clamp(dot(q,ray)/max(.01,dot(ray,ray)),.4,12.);
+      float width=mix(6.,3.2,smoothstep(1.6,2.4,h))-1.2*smoothstep(6.,10.,h);
+      float shine=1.-smoothstep(width-.55,width+.9,length(q-ray*h)+2.7*(ripple-.5));
+      c=mix(vec3(.22,.39,.36),vec3(.56,.7,.74),.31*ripple+.58*(1.-eye.y));
+      c+=shine*(.11+.24*ripple)+.087*pow(ripple,4.);
+    }else if(paving && road.x< -291.){
+      c=col*(.84+.19*mottling(road*1.4)+.083*noise(floor(road*54.)));
+      if(road.y> -66.){
+        vec2 q=abs(road-vec2(${pier.x.toFixed(1)},${pier.z.toFixed(1)}));
+        c*=.7+.3*smoothstep(1.6,2.1,min(max(q.x-8.,q.y),max(q.y-7.,q.x)));
+        c*=.69+.31*smoothstep(.17,.69,distance(world.xz,walker.xz));
+      }else if(road.x> -385. && road.y< -68.){
+        float street=road.x< -333.?81.5:79.8;
+        float shade=abs(road.y+street+.38*sin(.6*road.x));
+        c*=1.-.29*smoothstep(1.3,1.58,shade)*(1.-night);
+        c*=.69+.31*smoothstep(.17,.69,distance(world.xz,walker.xz));
+      }else if(road.x> -401.)c*=.56+.44*smoothstep(1.6,2.,abs(road.y+75.));
+    }else if(sukra || (newRoad && road.y< -52.39)){
       c=vec3(.439,.423,.415)*(.9+.14*mottling(road*1.8)+.09*noise(floor(road*49.)));
       c*=.62+.38*smoothstep(4.8,5.65,length(road-vec2(${junction.x.toFixed(1)},${junction.z.toFixed(1)})));
+      if(sukra){
+        float edge=abs(road.y+63.);
+        c*=1.-.21*smoothstep(4.47,5.,edge);
+        float shadow=road.y+63.-1.64-.31*floor(2.*sin(road.x*.47));
+        c*=1.-.23*smoothstep(-.1,.07,shadow)*(1.-night);
+        c*=.62+.38*smoothstep(.12,.52,distance(world.xz,walker.xz));
+      }
     }else if(paving && !newRoad){
       bool ganga=world.x>=${(squareX + 104).toFixed(1)} && world.z>=${(squareZ + 38).toFixed(1)} && world.z<=${(squareZ + 154).toFixed(1)};
-      bool square=ganga||(world.x>=${(squareX + plaza[0]).toFixed(1)}&&world.z>=${(squareZ + plaza[1]).toFixed(1)})||
+      bool square=ganga||(road.x< -39.99 && road.y< -50.)||(world.x>=${(squareX + plaza[0]).toFixed(1)}&&world.z>=${(squareZ + plaza[1]).toFixed(1)})||
         (world.x>=${(squareX + northBounds[0]).toFixed(1)}&&world.x<=${(squareX + northBounds[2]).toFixed(1)}&&world.z>=${(squareZ + northBounds[1]).toFixed(1)}&&world.z<=${(squareZ + northBounds[3]).toFixed(1)});
       vec2 t=world.xz*(square?vec2(1.23,1.91):vec2(2.,3.65));
       if(square){
@@ -324,6 +384,22 @@ void main(){
           c*=vec3(1.17,1.19,1.2);
           c*=.75+.25*smoothstep(104.,107.,p.x);
           c*=.8+.2*smoothstep(0.,2.5,114.-p.x+max(0.,116.-p.y));
+        }
+        if(janbahal){
+          // Warmer brick pavers, the broken shade of the awnings and the square pagoda roof.
+          t=world.xz*vec2(1.84,2.67);
+          c*=vec3(1.09,.963,.9);
+          float overhang=p.y+70.3+.32*floor(2.*sin(p.x*.37));
+          float sun=1.-.215*smoothstep(-.05,.05,overhang)*max(smoothstep(-131.,-129.,p.x),step(-253.,p.x)*(1.-step(-185.,p.x)));
+          vec2 roof=abs(p-vec2(${(janbahalPagoda.x + 1.27).toFixed(2)},${(janbahalPagoda.z - 0.8).toFixed(2)}));
+          sun*=.69+.31*smoothstep(4.24,4.39,max(roof.x,roof.y));
+          if(p.x< -253.){
+            roof=abs(p-vec2(${(annapurna.x + 1.25).toFixed(2)},${(annapurna.z - 0.81).toFixed(2)}));
+            sun*=.64+.36*smoothstep(3.95,4.21,max(roof.x,roof.y));
+            roof=abs(p-vec2(${(smallTemple.x + 0.86).toFixed(2)},${(smallTemple.z - 0.51).toFixed(2)}));
+            sun*=.68+.32*smoothstep(2.56,2.74,max(roof.x,roof.y));
+          }
+          c*=mix(sun,1.,night);
         }
         float shade=1.;
         ${[...templeFootprints, ...shrineFootprints].map(([x, z, w, d]) => `shade=min(shade,smoothstep(-.3,1.0,max(abs(p.x- ${(x + 1.5).toFixed(2)})-${(w * 0.55).toFixed(2)},abs(p.y-${(z - 1.2).toFixed(2)})-${(d * 0.55).toFixed(2)})));`).join('\n')}
@@ -374,6 +450,20 @@ void main(){
         c*=.62+.38*smoothstep(.0,.65,length(max(abs(aisle-vec2(.22,-.18))-vec2(.65,1.65),vec2(0.))));
       }
       c*=.59+.41*smoothstep(.13,.53,distance(world.xz,walker.xz));
+    }else if(road.y< -40. && road.x<96. && dist<50.){
+      if(col.r>.51 && col.r>1.53*col.g && col.g>.23 && world.y>3.){
+        vec2 brick=wall*vec2(3.6,10.);
+        brick.x+=.5*mod(floor(brick.y),2.);
+        c*=.89+.19*noise(floor(brick));
+        if(fract(brick.y)<.059||fract(brick.x)<.025)c*=.73;
+      }else if(col.r>.58 && abs(col.r-col.g)<.19){
+        c*=.81+.19*mottling(wall*vec2(5.,.45))+.063*noise(floor(wall*17.));
+      }
+      if(janbahal&&world.y<5.1&&col.r>.76&&col.g>.39&&col.g>col.b*1.53){
+        float polish=pow(abs(sin(eye.x*5.6+eye.z*3.5+world.y*9.)),12.);
+        c+=vec3(.16,.127,.083)*polish;
+      }
+      if(road.y< -70. && road.x>25. && road.x<80. && world.y<3.94)c*=.78;
     }else if(road.y<38. && ((road.x>90. && road.x<105.) || (road.x>115. && road.x<125.)) && world.y>2.4 && col.r>.48 && abs(col.r-col.g)<.21){
       c*=.8+.18*mottling(wall*vec2(6.,.44))+.09*noise(floor(wall*vec2(26.,.65)));
     }else if(world.x>${(squareX + northBounds[0]).toFixed(1)} && world.z>${(squareZ + northBounds[1]).toFixed(1)} && col.r<.52 && col.g<.32 && col.r>1.5*col.g){
@@ -408,22 +498,22 @@ void main(){
   float fog=min(.93,distanceFog*.59+.24*smoothstep(100.,260.,dist));
   if(world.z>14.) {
     fog*=.65;
-    if(world.y<.09 && world.z<gate){
-      float edge=abs(world.x);
-      if(edge>9.&&edge<14.&&world.z<246.){
+    if(boulevard && world.y<.09 && world.z<gate){
+      float edge=abs(mx);
+      if(edge>9.&&edge<14.&&world.z<196.){
         vec2 joint=abs(fract(world.xz*vec2(1.,1.4))-.5);
         c*=1.-.13*step(.478,max(joint.x,joint.y));
         c*=.67+.33*smoothstep(1.,4.,length(vec2(edge-9.4,mod(world.z+5.,10.)-5.)));
       }
     }
   }
-  if(world.z>239.&&world.z<gate&&abs(world.x)>13.2){
+  if(boulevard&&world.z<gate&&abs(mx)>13.2){
     if(abs(col.b-2.449*col.r)<.002&&abs(col.g-1.796*col.r)<.002){
       float streak=.5+.5*sin(eye.z*8.+world.z*.42-world.y*.22);
       c=mix(c,vec3(.57,.78,.89),(.2+streak*.13)*smoothstep(-.3,.6,-eye.y));
       c+=vec3(.074,.084,.088)*smoothstep(.92,.97,streak);
     }
-    if(world.x< -14.&&world.z>280.&&world.z<320.){
+    if(hotel){
       if(col.r>col.g*1.95&&col.g>col.b*1.4){
         vec2 t=vec2((world.x+world.z)*2.4,world.y*5.1);
         t.x+=.5*mod(floor(t.y),2.);
@@ -435,32 +525,47 @@ void main(){
   if(night>0.){
     vec3 light=surface<.5?vec3(.66,.69,.84):vec3(.24,.32,.52);
     if(world.z<0. && surface<0.)light=vec3(.49,.54,.71);
-    if(world.z>16. && world.z<gate){
-      float dz=world.z>258.?mod(world.z,20.)-10.:mod(world.z,16.)-8.;
-      float lamp=length(vec2(abs(world.x)-3.46,dz*.84));
-      if(abs(world.z-248.)>8.)light+=vec3(.72,.67,.53)*(1.-smoothstep(0.,6.8,lamp));
-      float island=length(world.xz-vec2(0.,250.));
+    if(boulevard && world.z<gate){
+      float dz=world.z>204.?mod(world.z+10.,20.)-10.:mod(world.z-4.,20.)-10.;
+      float lamp=length(vec2(abs(mx)-3.46,dz*.84));
+      if(abs(world.z-200.)>8.)light+=vec3(.72,.67,.53)*(1.-smoothstep(0.,6.8,lamp));
+      float island=length(vec2(mx,world.z-200.));
       light+=vec3(1.13,.83,.47)*(1.-smoothstep(3.,9.,island));
-      if(world.z>260.&&world.x<50.)light+=vec3(.76,.57,.42)*smoothstep(8.,14.,abs(world.x))*(1.-smoothstep(3.,9.,world.y));
+      if(world.z>142.)light+=vec3(.76,.57,.42)*smoothstep(8.,14.,abs(mx))*(1.-smoothstep(3.,9.,world.y));
     }
-    if(world.x>14.&&world.z>14.&&world.z<320.)light+=vec3(.63,.48,.32);
-    vec2 shalik=world.xz-vec2(${(squareX+junction.x).toFixed(1)},${(squareZ+junction.z).toFixed(1)});
+    if(!boulevard&&(world.z>14.||janbahal))light+=vec3(.63,.48,.32);
+    if(janbahal){
+      vec2 a=abs(world.xz-vec2(${(squareX + annapurna.x).toFixed(2)},${(squareZ + annapurna.z).toFixed(2)}));
+      float reach=max(a.x,a.y);
+      float bulbs=min(abs(world.y-3.02),min(abs(world.y-5.59),abs(world.y-7.7)));
+      light+=vec3(1.31,1.04,.64)*(1.-smoothstep(2.5,5.9,reach))*(.38+.62*(1.-smoothstep(.08,1.26,bulbs)));
+    }
+    vec2 shalik=world.xz-vec2(${(squareX + junction.x).toFixed(1)},${(squareZ + junction.z).toFixed(1)});
+    if(shalik.x< -14. && shalik.x> -150. && abs(shalik.y)<12.){
+      float lamp=length(vec3(mod(shalik.x+5.,20.)-10.,world.y-4.8,abs(shalik.y)-5.57));
+      light+=vec3(.78,.64,.42)*(1.-smoothstep(0.,7.,lamp));
+      light+=vec3(.62,.42,.21)*smoothstep(4.,7.7,abs(shalik.y))*(1.-smoothstep(2.9,4.4,world.y));
+    }
     if(dot(shalik,shalik)<121.){
       float lamp=length(vec3(abs(shalik.x)-5.26,world.y-2.8,shalik.y));
       light+=vec3(.96,.74,.47)*(1.-smoothstep(0.,6.,lamp));
       light+=vec3(.69,.54,.42)*smoothstep(5.,6.4,world.y)*(1.-smoothstep(.4,2.5,length(shalik)));
     }
-    if(world.z>=gate)light+=vec3(.71,.48,.26)*smoothstep(gate+31.,gate+52.,world.z);
-    if(world.z>239.&&world.z<gate&&abs(world.x)>13.&&world.x<50.){
-      if(world.x< -14.&&world.z>280.&&world.z<320.)light+=vec3(.44,.36,.26);
+    if(boulevard&&world.z>=gate)light+=vec3(.71,.48,.26)*smoothstep(gate+31.,gate+52.,world.z);
+    if(boulevard&&world.z<gate&&abs(mx)>13.){
+      if(hotel)light+=vec3(.44,.36,.26);
       else if(world.y<3.58)light+=vec3(.42,.39,.32);
     }
-    if(world.z>gate&&world.z<gate+43.){
-      float path=length(vec2(abs(world.x)-3.64,mod(world.z+2.5,5.)-2.5));
+    if(boulevard&&world.z>gate&&world.z<gate+43.){
+      float path=length(vec2(abs(mx)-3.64,mod(world.z+2.5,5.)-2.5));
       light+=vec3(.81,.61,.23)*(1.-smoothstep(.2,3.7,path));
     }
+    if(boulevard&&abs(mx)>12.&&world.z>334.&&world.z<374.&&mx>0.){
+      light+=vec3(.54,.72,.85);
+      if(col.b>.59&&col.r>.37&&col.b>col.g*1.45)light+=vec3(.71,.45,.86);
+    }
     c=mix(c,c*light,night);
-    if(world.z>14.&&world.z<240.&&abs(world.x)>13.6&&world.y>.7&&col.r<.15&&col.b>.14){
+    if(!boulevard&&world.z>14.&&world.z<510.&&world.y>.7&&col.r<.15&&col.b>.14){
       float window=step(.52,noise(vec2(floor(world.z*.3),floor(world.y*.38))));
       c=mix(c,vec3(1.,.74,.39),night*window*.92);
     }
@@ -474,7 +579,7 @@ void main(){
   gl_FragColor=vec4(mix(c,mix(vec3(.79,.88,.96),vec3(.052,.079,.165),night),fog),1.);
 }`;
 
-type Player = Point & { yaw: number; stride: number; travel: number; bike?: Vehicle };
+type Player = Point & { yaw: number; stride: number; travel: number; deck?: boolean; bike?: Vehicle };
 type Camera = Point & { y: number; angle: number; tilt: number; orbitStupa?: boolean };
 type Part = {
   buffer: ReturnType<GL['createBuffer']>;
@@ -520,6 +625,8 @@ export function cityRenderer(gl: GL, look: Look) {
     parts.push(part);
     return part;
   }
+  const sukra = sukraScene();
+  const streetMeshes = new Map<(typeof sukra)[number]['build'], Part>();
   const paving = streetscape();
   const dog = upload(sleepingDog()),
     bloom = upload(broadleaf(4, false)),
@@ -576,6 +683,10 @@ export function cityRenderer(gl: GL, look: Look) {
   const townhouses = Array.from({ length: 6 }, (_, i) => upload(newarHouse(i)));
   const city = upload(landscape()),
     plaza = upload(approach()),
+    terminal = upload(parkGround()),
+    entryGate = upload(parkGate()),
+    stairSign = upload(platformSigns()),
+    baySign = upload(routeBoard()),
     stairs = upload(masonry()),
     earth = upload(hillside()),
     rooftops = upload(valleyRoofs()),
@@ -638,12 +749,12 @@ export function cityRenderer(gl: GL, look: Look) {
     flowers = upload(parterre());
   const cars = ['#f7eee0', '#3a7184', '#c74434', '#4a515b'].map((c) => upload(saloon(c)));
   const houses = Array.from({ length: 6 }, (_, i) => upload(homes(i)));
-  const boutiques = shops
-    .filter((s) => !s.name.startsWith('Soltini'))
-    .map((shop) => ({
-      ...shop,
-      mesh: upload(shop.name.startsWith('Gamepal') ? storefront(shop) : retailFront(shop)),
-    }));
+  // Build the more detailed window displays only as their block comes into view.
+  const boutiques = shops.map((shop) => ({ ...shop, mesh: undefined as Part | undefined }));
+  const ochreHall = upload(longHall()),
+    glassCorner = upload(mallGlass()),
+    patrol = upload(microbus(true)),
+    uniforms = [upload(officer(false)), upload(officer(true))];
   const hotelMesh = upload(hotel()),
     jets = upload(waterShow()),
     arcades = ['DURBAR MARG', 'KINGS WAY'].map((name) => upload(arcade(name))),
@@ -697,11 +808,12 @@ export function cityRenderer(gl: GL, look: Look) {
       gl.uniform1f(u.night, night);
       gl.uniform1f(u.orbit, cam.angle);
       gl.uniform1f(u.aspect, width / height);
-      gl.uniform3f(u.walker, p.x, ground(p.z, p.x), p.z);
+      gl.uniform3f(u.walker, p.x, ground(p.z, p.x, p.deck), p.z);
       gl.uniform1f(u.reach, 0);
       gl.uniform1f(u.surface, 1);
       gl.uniform1f(u.showTime, time);
-      if (p.z > -run - 62 && cam.x < 116) draw(road, 0, 0, 0);
+      const nearMarg = Math.abs(cam.x - margX) < 110 && cam.z > margStart - 100 && cam.z < palaceZ + 80;
+      if (nearMarg) draw(road, margX, 0, 0);
       if (p.z < 160 && cam.x < 96) {
         draw(plaza, 0, 0, 0);
         draw(square, 0, top, center);
@@ -739,42 +851,100 @@ export function cityRenderer(gl: GL, look: Look) {
       }
       gl.uniform1f(u.surface, 2);
       draw(city, 0, 0, 0);
-      if (p.z > 0) draw(king, 0, 0, circleZ);
+      if (Math.hypot(cam.x, cam.z - 14) < 98) {
+        for (let i = 0; i < 3; i++) draw(houses[i + 2], 18.7 + i * 9.96, 0, 14.52, 1, Math.PI);
+      }
       const facing = (x: number, z: number, pad: number) =>
         (cam.x - x) * Math.sin(cam.angle) + (cam.z - z) * Math.cos(cam.angle) > -pad || cam.y > 10;
-      if (p.z > 55 && cam.x < 112) {
-        draw(palaceMesh, 0, 0, 0);
-        for (const shop of boutiques)
-          if (Math.abs(cam.z - shop.z) < 150 && facing(20 * shop.side, shop.z, 16))
-            draw(shop.mesh, 14 * shop.side, 0, shop.z, 1, (-shop.side * Math.PI) / 2);
-        for (const side of [-1, 1]) {
-          draw(arcades[side > 0 ? 0 : 1], 24.3 * side, 0, 254.16, 1, Math.PI);
-          for (let j = 0; j < 2; j++) draw(houses[j + (side > 0 ? 0 : 3)], side * (19.2 + 10 * j), 0, 245.36);
+      if (nearMarg) {
+        draw(king, margX, 0, circleZ);
+        if (facing(margX, gateZ + 31, 55)) {
+          draw(palaceMesh, margX, 0, 0);
+          gl.uniform1f(u.surface, 1);
+          draw(park, margX, 0, 0);
+          gl.uniform1f(u.surface, 2);
+          beds.forEach((b) => draw(flowers, margX + b.x, 0, b.z));
+          for (const s of [-1, 1]) {
+            for (let i = 0; i < 11; i++)
+              draw(pine, margX + s * (38 + (i % 2) * 2), 0, gateZ - 4 + i * 6, 1.32 + (i % 3) * 0.22, i);
+            for (let i = 4; i < 7; i++)
+              draw(pine, margX + s * (7 + i * 5.3), 0, palaceZ - 5, 1 + (i % 3) * 0.21, i);
+          }
         }
-        if (facing(-31, 300, 31)) {
-          draw(hotelMesh, -14, 0, 300, 1, Math.PI / 2);
-          if (Math.abs(cam.z - 300) < 90) {
+        for (const shop of boutiques) {
+          if (Math.abs(cam.z - shop.z) > 148 || !facing(margX + 20 * shop.side, shop.z, shop.width / 2 + 9))
+            continue;
+          shop.mesh ??= upload(retailFront(shop));
+          draw(shop.mesh, margX + 14 * shop.side, 0, shop.z, 1, (-shop.side * Math.PI) / 2);
+        }
+        draw(ochreHall, margX - 14, 0, 164, 1, Math.PI / 2);
+        draw(houses[4], margX - 14, 0, 191, 1, Math.PI / 2);
+        for (const side of [-1, 1]) {
+          draw(arcades[side > 0 ? 0 : 1], margX + 24.3 * side, 0, circleZ + 4.16, 1, Math.PI);
+          for (let j = 0; j < 2; j++)
+            draw(houses[j + (side > 0 ? 0 : 3)], margX + side * (19.2 + 10 * j), 0, circleZ - 4.64);
+        }
+        if (facing(margX + 31, hotelZ, 31)) {
+          draw(hotelMesh, margX + 14, 0, hotelZ, 1, -Math.PI / 2);
+          if (Math.abs(cam.z - hotelZ) < 90) {
             gl.uniform1f(u.surface, 4);
-            gl.uniform1f(u.showTime, time);
-            draw(jets, -14, 0, 300, 1, Math.PI / 2);
+            draw(jets, margX + 14, 0, hotelZ, 1, -Math.PI / 2);
             gl.uniform1f(u.surface, 2);
           }
         }
-      }
-      if (cam.x < 112 && p.z > 185 && facing(0, gateZ + 31, 55)) {
-        gl.uniform1f(u.surface, 1);
-        draw(park, 0, 0, 0);
-        gl.uniform1f(u.surface, 2);
-        beds.forEach((b) => draw(flowers, b.x, 0, b.z));
-        for (const s of [-1, 1]) {
-          for (let i = 0; i < 11; i++)
-            draw(pine, s * (38 + (i % 2) * 2), 0, gateZ - 4 + i * 6, 1.32 + (i % 3) * 0.22, i);
-          for (let i = 4; i < 7; i++) draw(pine, s * (7 + i * 5.3), 0, palaceZ - 5, 1 + (i % 3) * 0.21, i);
+        if (Math.abs(cam.z - mallZ) < 85) {
+          for (const z of policeVans) draw(patrol, margX - 7.3, 0, z, 1.04, Math.PI);
+          for (const z of policeBikes) draw(bikeMesh('street'), margX - 7.3, 0, z, 1, 1.27);
+          for (const [i, d] of [-16, -13, -8, -6, -3, 2, 4, 10, 12, 15, 17].entries()) {
+            const x = margX - (i % 3 === 1 ? 11.02 : 12.77),
+              z = mallZ + d;
+            if (Math.hypot(x - p.x, z - p.z) > 0.72 && !inCameraPath(cam, p, x, z, 0.58))
+              draw(uniforms[i % 2], x, 0.075, z, 0.95, Math.PI / 2 + 0.67 * Math.sin(3 * i));
+          }
         }
+        for (const car of parking) {
+          const x = margX + car.x,
+            d = Math.hypot(cam.x - x, cam.z - car.z);
+          if (d > 2.4 && d < 95 && !inCameraPath(cam, p, x, car.z, 1.2))
+            draw(cars[car.paint], x, 0, car.z, 1, car.x > 0 ? 0 : Math.PI);
+        }
+        gl.uniform1f(u.surface, -5);
+        for (const s of [-1, 1])
+          for (const [i, z] of trees.entries()) {
+            const x = margX + treeX(z) * s;
+            if (!facing(x, z, 9) || Math.abs(cam.z - z) > 126 || inCameraPath(cam, p, x, z, 1.69)) continue;
+            const type = woodland[i % 3],
+              d = Math.hypot(cam.x - x, cam.z - z);
+            draw(
+              d < 32 ? type.near : type.far,
+              x,
+              z > circleZ ? 0.72 : 0.37,
+              z,
+              0.64 + (i % 4) * 0.077,
+              z * s,
+            );
+          }
+        gl.uniform1f(u.surface, 2);
       }
-      if (p.z > -60 && p.z < 345 && cam.x > -90) {
+      if (p.z > -60 && cam.x > -90) {
         draw(maru, 0, 0, 0);
-        const dx = cam.x - squareX - junction.x, dz = cam.z - squareZ;
+        const dx = cam.x - squareX - junction.x,
+          dz = cam.z - squareZ;
+        if (Math.abs(dz + 63) < 204 && dx < 145 && dx > -774) {
+          // Repeated bays and railings share one GPU buffer per mesh. Defer
+          // construction until the corresponding stretch of street is visible.
+          for (const { build, x, z, y, cx, cz, radius, range, yaw } of sukra) {
+            const u = squareX + cx,
+              v = squareZ + cz;
+            if (!facing(u, v, radius) || Math.hypot(cam.x - u, cam.z - v) > range + radius) continue;
+            let part = streetMeshes.get(build);
+            if (!part) {
+              part = upload(build());
+              streetMeshes.set(build, part);
+            }
+            draw(part, squareX + x, 0.075 + y, squareZ + z, 1, yaw);
+          }
+        }
         if (Math.abs(dx) < 120 && dz < 140) {
           if (Math.abs(dz - 24) < 118 && facing(squareX + 100, squareZ + 24, 21))
             draw(pottery, squareX, 0.075, squareZ);
@@ -796,18 +966,26 @@ export function cityRenderer(gl: GL, look: Look) {
           if (facing(squareX + 120, squareZ - 47, 67)) {
             draw(lodges, squareX, 0.075, squareZ);
             for (let i = 0; i < 7; i++) {
-              draw(i % 3 === 1 ? jacaranda : woodland[i % 3].near,
-                squareX + 123 + 2 * (i % 2), 0.075, squareZ - 69 - i * 6.6, 0.83 + 0.07 * (i % 3), i);
+              draw(
+                i % 3 === 1 ? jacaranda : woodland[i % 3].near,
+                squareX + 123 + 2 * (i % 2),
+                0.075,
+                squareZ - 69 - i * 6.6,
+                0.83 + 0.07 * (i % 3),
+                i,
+              );
             }
           }
           gl.uniform1f(u.frontage, shopWidth);
           for (const shop of rightShops) {
-            const x = squareX + shop.x, z = squareZ + shop.z;
+            const x = squareX + shop.x,
+              z = squareZ + shop.z;
             if (facing(x, z, 5) && Math.hypot(x - cam.x, z - cam.z) < 52)
               draw(pasals.get(shop.kind)!, x, 0.075, z, shopScale, -Math.PI / 2);
           }
           for (const shop of newRoadShops) {
-            const x = squareX + shop.x, z = squareZ + shop.z;
+            const x = squareX + shop.x,
+              z = squareZ + shop.z;
             if (facing(x, z, 5) && Math.hypot(x - cam.x, z - cam.z) < 52)
               draw(pasals.get(shop.kind)!, x, 0.075, z, shopScale, Math.PI / 2);
           }
@@ -827,15 +1005,24 @@ export function cityRenderer(gl: GL, look: Look) {
             if (facing(squareX + 124, squareZ + 27, 34)) {
               draw(ticketCourt, squareX, 0.075, squareZ);
               endShops.forEach(([offset, kind]) => {
-                const x = squareX + offset, z = squareZ + 37.38;
+                const x = squareX + offset,
+                  z = squareZ + 37.38;
                 if (facing(x, z, 5) && Math.hypot(cam.x - x, cam.z - z) < 58)
                   draw(pasals.get(kind)!, x, 0.075, z);
               });
               for (let i = 0; i < 6; i++) {
-                const x = squareX + 125 + Math.sin(i * 9.6) * 2, z = squareZ + 44 + Math.cos(i * 4.2) * 2.55;
+                const x = squareX + 125 + Math.sin(i * 9.6) * 2,
+                  z = squareZ + 44 + Math.cos(i * 4.2) * 2.55;
                 const distance = Math.hypot(x - p.x, z - p.z);
                 if (distance < 32 && distance > 0.45)
-                  draw(pigeons[i === 2 ? 1 : 0][Math.sin(i + time * 2) > 0 ? 1 : 0], x, 0.075, z, 0.91, i * 3.64);
+                  draw(
+                    pigeons[i === 2 ? 1 : 0][Math.sin(i + time * 2) > 0 ? 1 : 0],
+                    x,
+                    0.075,
+                    z,
+                    0.91,
+                    i * 3.64,
+                  );
               }
             }
             draw(platform, squareX, 0.075, squareZ);
@@ -944,12 +1131,12 @@ export function cityRenderer(gl: GL, look: Look) {
           draw(bloom, 12.27, 0.05, 4.21, 1.13);
           gl.uniform1f(u.surface, 2);
         }
-        if (Math.abs(cam.z - 118) < 49) {
+        if (Math.abs(cam.z - bridge.z) < 49) {
           gl.uniform1f(u.surface, -5);
           for (const s of [-1, 1]) {
             for (let i = 0; i < 21; i++) {
               const x = 63 + i * 7.31,
-                z = 118 + s * 10.5;
+                z = bridge.z + s * 10.5;
               if (Math.abs(x - 151) < 9 || !facing(x, z, 5) || Math.abs(cam.x - x) > 52) continue;
               draw(i % 5 === 1 ? jacaranda : woodland[i % 3].far, x, 0, z, 0.65 + (i % 4) * 0.07, i);
             }
@@ -972,7 +1159,7 @@ export function cityRenderer(gl: GL, look: Look) {
             continue;
           }
           gl.uniform1f(u.frontage, f.size);
-          const floor = Math.abs(f.x) > 14 && f.z < 106 ? 0.17 : 0.077;
+          const floor = f.sidewalk ? 0.17 : 0.077;
           draw(facades[f.style], f.x, floor, f.z, 1, f.angle);
           if (d < 41) draw(pasals.get(f.kind)!, f.x, floor, f.z, 1, f.angle);
           gl.uniform1f(u.frontage, 0);
@@ -995,27 +1182,6 @@ export function cityRenderer(gl: GL, look: Look) {
             (cam.y > 10 || Math.abs(x - cam.x) > 4.86 || Math.abs(z - cam.z) > 4.86)
           )
             draw(townhouses[style], x, 0, z, 1, angle);
-      }
-      for (const car of parking) {
-        const d = Math.hypot(cam.x - car.x, cam.z - car.z);
-        if (d > 2.4 && d < 95) draw(cars[car.paint], car.x, 0, car.z, 1, car.x > 0 ? 0 : Math.PI);
-      }
-      for (const s of [-1, 1]) {
-        for (let i = 0; i < 23; i++) {
-          const z = 20 + i * 10;
-          if (z <= 40 || (s > 0 && (z === 90 || z === 170))) continue;
-          if (cam.y < 9 && s * cam.x > 13.22 && s * cam.x < 22.56 && Math.abs(cam.z - z) < 5.4) continue;
-          if (cam.x < 115 && cam.z >= -112 && Math.abs(cam.z - z) < 205 && facing(18 * s, z, 10))
-            draw(houses[(i * 5 + 3 + s * 2) % 6], 14 * s, 0, z, 1, (-s * Math.PI) / 2);
-        }
-        for (const z of trees)
-          if (
-            !(cam.y >= 12 && cam.z > 280 && cam.z < 320 && s < 0 && (z === 304 || z === 284)) &&
-            facing(treeX(z) * s, z, 9) &&
-            Math.abs(cam.z - z) < 117 &&
-            Math.hypot(cam.x - treeX(z) * s, cam.z - z) > 2.1
-          )
-            draw(pine, s * treeX(z), z > circleZ ? 0.54 : 0, z, 0.72 + (z % 3) * 0.04, z * s);
       }
       if (p.z < -run + 63) {
         gl.uniform1f(u.surface, 1);
@@ -1173,7 +1339,23 @@ export function cityRenderer(gl: GL, look: Look) {
         }
       }
       gl.uniform1f(u.surface, 0);
-      draw(bus, -6, 0.02, 10.42, 0.87);
+      if (Math.hypot(cam.x + 30, cam.z - 21) < 115) {
+        draw(terminal, 0, 0, 0);
+        draw(entryGate, gateX, 0, 14.25, 1, Math.PI);
+        draw(stairSign, gateX, 0, 14.25);
+        draw(baySign, -29.61, 0, 19.42, 1, Math.PI / 2);
+        for (const b of busBays) draw(bus, b.x, 0.06, b.z, 1);
+        for (const [i, [x, z]] of [
+          [-28, 17.6],
+          [-29.2, 22.9],
+          [-29.4, 24.2],
+          [-30.8, 29.8],
+          [-36, 29.91],
+          [-24.36, 16.2],
+        ].entries())
+          if (Math.hypot(p.x - x, p.z - z) > 0.8 && !inCameraPath(cam, p, x, z, 0.76))
+            draw(residents[i % residents.length], x, 0.075, z, 0.34, 1.75 * i);
+      }
       gl.uniform1f(u.surface, -6);
       perches.forEach((q, i) => {
         if (Math.abs(q.z - p.z) < 37) {
@@ -1205,7 +1387,7 @@ export function cityRenderer(gl: GL, look: Look) {
           if (Math.hypot(p.x - x, p.z - z) > 0.65)
             draw(part, x, top, z, 0.334 - i * 0.014, a - Math.PI / 2, Math.sin(time * 7 + i) * 0.47);
         });
-      if (p.z > -16 && p.z < 313) {
+      if (p.z > -16) {
         // Walkers use the same curve as the kerbs. Keep a passing lane clear
         // in each galli and turn back before the dwellings at either end.
         for (let i = 0; i < 34; i++) {
@@ -1228,7 +1410,7 @@ export function cityRenderer(gl: GL, look: Look) {
           );
         }
         const end = trafficEnd;
-        for (let i = 0; i < 6; i++) {
+        for (let i = 0; i < 12; i++) {
           const dir = i % 2 ? 1 : -1,
             t = (time * (i < 2 ? 4.3 : 6.4) + i * 34) % end;
           const q = roadPose(dir > 0 ? t : end - t, 1.49 * dir);
@@ -1247,6 +1429,86 @@ export function cityRenderer(gl: GL, look: Look) {
             draw(people[i % 4], q.x, 0.326, q.z, 0.36, angle);
             gl.uniform3f(u.riding, 0, 0, 0);
           }
+        }
+      }
+      if (nearMarg || (Math.abs(cam.z - squareZ + 29) < 139 && cam.x > squareX - 625)) {
+        const nearby = (x: number, z: number, range: number) =>
+          facing(x, z, 3) && Math.hypot(x - cam.x, z - cam.z) < range;
+        const obscures = (x: number, z: number, radius: number) =>
+          cam.y < 6 && !p.deck && inCameraPath(cam, p, x, z, radius);
+        for (const [i, q] of sukraVisitors.entries()) {
+          const x = squareX + q.x,
+            z = squareZ + q.z;
+          if (
+            nearby(x, z, 34) &&
+            Math.hypot(x - p.x, z - p.z) > 0.75 &&
+            (p.deck ? !inCameraPath(cam, p, x, z, 0.86) : q.y > 3 || !obscures(x, z, 0.78))
+          )
+            draw(residents[i % residents.length], x, 0.075 + q.y, z, 0.32 + 0.012 * (i % 4), q.yaw);
+        }
+        const parked = (row: number[][], range: number, clearance: number, model: Part, size = 1) => {
+          for (const [u, v, yaw] of row) {
+            const x = squareX + u,
+              z = squareZ + v;
+            if (nearby(x, z, range) && Math.hypot(x - p.x, z - p.z) > clearance && !obscures(x, z, clearance))
+              draw(model, x, 0.075, z, size, yaw);
+          }
+        };
+        parked([van], 51, 2.4, minivan, 0.86);
+        if (cam.x < squareX - 320) {
+          for (let lane = 0; lane < trafficLengths.length; lane++) {
+            const loop = trafficLengths[lane],
+              count = Math.floor(loop / 13);
+            for (let i = 0; i < count; i++) {
+              const q = lakeTraffic(
+                lane,
+                (time * (5.9 + 0.64 * lane) + (loop * i) / count + lane * 4) % loop,
+              );
+              const x = q.x + squareX,
+                z = q.z + squareZ;
+              const isBus = lane === 2 && i % 8 === 2;
+              const isBike = lane === 0 || lane === 3 || (i + lane) % 3 !== 0;
+              if (
+                !nearby(x, z, 74) ||
+                (!p.deck && Math.hypot(x - p.x, z - p.z) < (isBus ? 4.6 : 2.66)) ||
+                obscures(x, z, isBus ? 4.6 : isBike ? 1.12 : 2.2)
+              )
+                continue;
+              if (isBus) draw(bus, x, 0.08, z, 0.97, q.yaw - Math.PI / 2);
+              else if (isBike) {
+                gl.uniform3f(u.riding, 0, time * 18, time * 6);
+                draw(bikeMesh('street'), x, 0.08, z, 1, q.yaw);
+                gl.uniform3f(u.riding, 2, 0, time * 6);
+                draw(people[i % 4], x, 0.326, z, 0.36, q.yaw);
+                gl.uniform3f(u.riding, 0, 0, 0);
+              } else draw(i === 3 ? minivan : cars[(i + lane) % cars.length], x, 0.08, z, 0.97, q.yaw);
+            }
+          }
+        }
+        parked(sukraVehicles, 61, 2.25, taxi, 0.93);
+        parked(sukraRicks, 42, 1.6, cab);
+        parked(sukraBikes, 35, 1.1, bikeMesh('street'));
+        if (nearby(squareX + annapurna.x, squareZ + annapurna.z, 30)) {
+          for (let i = 0; i < 6; i++)
+            draw(
+              pigeons[i % 2][0],
+              squareX + annapurna.x - 2.9 + 0.64 * i,
+              3.586,
+              squareZ + annapurna.z + 3.54,
+              0.91,
+              2.05 * i,
+            );
+        }
+        if (nearby(squareX - 53, squareZ - 58, 26)) {
+          for (let i = 0; i < 8; i++)
+            draw(
+              pigeons[i % 2][0],
+              squareX - 51 - i * 0.61,
+              0.075,
+              squareZ - 58 + Math.sin(i * 4.1),
+              1,
+              i * 2.1,
+            );
         }
       }
       if (inSquare(p) && p.x > squareX + 76) {
@@ -1407,17 +1669,25 @@ export function cityRenderer(gl: GL, look: Look) {
             Math.sin(time * 6) * 0.59,
           );
         }
-        if (p.z > 175 && p.x < 91) {
+        if (nearMarg) {
           const phase = time * 0.083 + i * 2.1;
           for (const [mid, radius, angle] of [
-            [289, 29, phase],
-            [360, 38, phase + 1.2],
+            [176, 29, phase],
+            [239, 31, phase + 2.8],
+            [289, 22, phase + 0.81],
+            [341, 30, phase + 1.2],
           ]) {
             const shopZ = mid + radius * Math.sin(angle);
-            if (Math.abs(shopZ - p.z) > 65) continue;
+            const shopX = margX + (i % 2 ? 1 : -1) * (11.34 + i * 0.38);
+            if (
+              Math.abs(shopZ - p.z) > 65 ||
+              Math.hypot(p.x - shopX, p.z - shopZ) < 0.86 ||
+              inCameraPath(cam, p, shopX, shopZ, 0.8)
+            )
+              continue;
             draw(
               part,
-              (i % 2 ? 1 : -1) * (11.34 + i * 0.38),
+              shopX,
               0.075,
               shopZ,
               0.33,
@@ -1440,7 +1710,7 @@ export function cityRenderer(gl: GL, look: Look) {
       });
       const arm = p.x * Math.cos(p.yaw) - (p.z - center) * Math.sin(p.yaw);
       if (Math.hypot(p.x, p.z - center) < 12 && Math.abs(arm) > 6) gl.uniform1f(u.reach, -Math.sign(arm));
-      const y = ground(p.z, p.x);
+      const y = ground(p.z, p.x, p.deck);
       if (p.bike) {
         const model = bikeMesh(p.bike);
         gl.uniform3f(u.riding, 0, p.travel / 0.32, p.travel / 0.89);
@@ -1448,23 +1718,29 @@ export function cityRenderer(gl: GL, look: Look) {
         gl.uniform3f(u.riding, vehicles[p.bike].motor ? 2 : 1, 0, p.travel / 0.89);
         draw(player, p.x, y + 0.246, p.z, 0.36, p.yaw);
         gl.uniform3f(u.riding, 0, 0, 0);
-      } else if ((p.z > -run && p.x < squareX && !inSquare(p)) || Math.hypot(cam.x - p.x, cam.z - p.z) > 1.05)
+      } else if (
+        (p.z > -run && p.x < squareX && !inSquare(p) && !inMarg(p)) ||
+        Math.hypot(cam.x - p.x, cam.z - p.z) > 1.05
+      )
         draw(player, p.x, y, p.z, 0.36, p.yaw, p.stride);
-      if (p.z > 180 && cam.x < 110) {
+      if (nearMarg) {
         gl.uniform1f(u.surface, 3);
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
         gl.depthMask(false);
-        for (const shop of boutiques)
+        for (const shop of boutiques) {
           if (
-            shop.sign !== 'SHERPA MALL' &&
-            Math.abs(cam.z - shop.z) < 75 &&
-            facing(20 * shop.side, shop.z, 16)
-          ) {
-            draw(glass, 14 * shop.side, 0, shop.z, 1, (-shop.side * Math.PI) / 2);
-            if (shop.sign === 'PETER ENGLAND')
-              draw(glass, 14 * shop.side, 4.94, shop.z, 1, (-shop.side * Math.PI) / 2);
-          }
+            !shop.mesh ||
+            shop.sign === 'TRAFFIC POLICE' ||
+            Math.abs(shop.z - cam.z) > 75 ||
+            !facing(margX + 14 * shop.side, shop.z, shop.width / 2 + 4)
+          )
+            continue;
+          const mall = shop.sign === 'DURBAR MALL';
+          gl.uniform1f(u.frontage, mall ? 0 : shop.width / 20);
+          draw(mall ? glassCorner : glass, margX + 14 * shop.side, 0, shop.z, 1, (-shop.side * Math.PI) / 2);
+        }
+        gl.uniform1f(u.frontage, 0);
         gl.depthMask(true);
         gl.disable(gl.BLEND);
       }

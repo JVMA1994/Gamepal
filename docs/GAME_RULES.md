@@ -1,5 +1,9 @@
 # Game rules research
 
+[Rosie Darts](ROSIE.md#darts) follows the [Nepal Darts Association board specification](https://nepaldarts.wordpress.com/dartboard/), [WDF rules and measurements](https://site.dartswdf.com/wp-content/uploads/2020/05/2018-02-28_WDF_Playing_and_Tournament_Rules_rev20.pdf) and [PDC 501 overview](https://www.pdc.tv/play-darts/rules-of-darts). The nine-dart high-score game, player order, four-player option, swipe calibration and dart attributes are local arcade choices.
+
+[Rosie Snooker & Pool](ROSIE.md) at the Jamal arch uses two single-frame house presets. The references are the [WPA rules for eight ball](https://wpapool.com/wp-content/uploads/2024/01/WPA_New_Rules_01MAR2016-fixed-spelling.pdf#page=9) and the [WPBSA rules for snooker](https://www.wpbsa.com/rules/). The linked preset notes describe the simplified break, fouls, colour selection and tie procedure.
+
 [Soltini Casino](../src/casino/floor.ts) is a local practice floor at the Soltini entrance on Durbar Marg. Each visit starts with 500 play chips. The nine Gamepal card games use their existing rules and ledgers, independently of this practice stack. Neither the stack nor the complimentary drinks affect wallet balances.
 
 [Soltini house rules](../src/casino/round.ts) (`soltini-arcade-v1`) are simplified arcade variants designed for this floor. Stakes are 5, 10, 25 or 50. Displayed returns include the stake. Leaving an unfinished round forfeits the amount in play. Blackjack wins pay even money. Both baccarat hands independently draw once on five or less. The poker tables compare hands against one dealer, with staged raise decisions in Ultimate Hold’em. Craps offers the pass line. [Machine layouts](../src/casino/floor.ts) specify the active rows and symbols for each original slot theme. [Round tests](../src/casino/casino.test.ts) cover scoring and settlement.

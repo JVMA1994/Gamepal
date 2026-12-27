@@ -1,4 +1,7 @@
-import { marketWalk } from '@/src/kathmandu/gangaPath';
+import { atPark, busPark, parkAngle, stairApproach, jamalShelter } from '@/src/kathmandu/transit';
+import { bridgeCameraBlocked, pond } from '@/src/kathmandu/lakesidePath';
+import { tailorStop } from '@/src/kathmandu/janbahalPath';
+import { marketWalk, copperware, indra } from '@/src/kathmandu/gangaPath';
 import { bhairavWalk, garuda, binayak } from '@/src/kathmandu/northCourt';
 import { templeWalk } from '@/src/kathmandu/maruCourt';
 import { tourFrom, type WalkPoint } from '@/src/kathmandu/courtWalk';
@@ -6,11 +9,19 @@ import { stairAt, stairPath } from '@/src/kathmandu/ascent';
 import { CityMap, hillStop } from '@/src/kathmandu/CityMap';
 import { streetStops, streetAt } from '@/src/kathmandu/dallu';
 import {
+  bridgeStep,
   inOldTown,
   inSquare,
+  onSukraPath,
   squareX,
   squareZ,
   maru,
+  janbahal,
+  ason,
+  annapurnaView,
+  jamalViews,
+  lakeViews,
+  balkumariView,
   whiteDurbar,
   market,
   kalBhairav,
@@ -50,6 +61,12 @@ import {
 } from '@/src/kathmandu/hill';
 import {
   atSoltini,
+  statue,
+  margX,
+  inMarg,
+  hotelGate,
+  hotelZ,
+  pool,
   casinoDoor,
   canRide,
   enteringCasino,
@@ -84,19 +101,36 @@ function stairCameraBlocked(x: number, z: number) {
     (offset > stair.width && (stair.step > 329 || stair.step < 20))
   );
 }
-const doorstep = { x: casinoDoor.x, z: casinoDoor.z, yaw: -Math.PI / 2 };
+const doorstep = { x: casinoDoor.x, z: casinoDoor.z, yaw: Math.PI / 2 };
 const entrance = { x: 1.48, z: center + 26 };
-const busStop = { x: 1.48, z: 7.6 };
+const jamalStop = jamalViews.find((site) => site.name === 'Jamal turn')!;
+const jamalAngle = Math.atan2(jamalStop.x - jamalStop.lookX, jamalStop.z - jamalStop.lookZ);
+const busRoutes = {
+  park: { name: busPark.name, point: busPark, angle: parkAngle, tilt: 0 },
+  jamal: { name: jamalStop.name, point: jamalStop, angle: jamalAngle, tilt: 0 },
+  soltini: { name: 'Soltini Casino', point: doorstep, angle: -Math.PI / 2, tilt: -0.078 },
+};
+type Stop = keyof typeof busRoutes;
+function boardingAt(p: Point & { deck: boolean }): Stop | undefined {
+  if (p.deck) return;
+  if (atPark(p.x, p.z)) return 'park';
+  if (Math.hypot(p.x - squareX - jamalShelter.x, p.z - squareZ - jamalShelter.z) < 5.4) return 'jamal';
+  if (Math.hypot(p.x - doorstep.x, p.z - doorstep.z) < 3.8) return 'soltini';
+}
 const ringPoint = (angle: number) => ({ x: 11.72 * Math.sin(angle), z: center + 11.72 * Math.cos(angle) });
 type Guide = 'Climb' | 'Circle' | 'Descend' | 'Left courtyard' | 'Full court';
 
-function route(mode: Guide, p: Point): WalkPoint[] {
+function route(mode: Guide, p: Point, returnToPark = true): WalkPoint[] {
   const side = Math.sign(p.x - stairAt(-p.z).x) || 1;
   const lane = { x: stairAt(-p.z).x + side * 2.52, z: p.z };
-  const down = [...stairPath(p.z, side, false), busStop];
+  const down = [
+    ...stairPath(p.z, side, false),
+    { ...stairApproach, x: side * stairApproach.x },
+    ...(returnToPark ? [{ x: -10, z: 11 }, { x: busPark.x, z: 11 }, busPark] : []),
+  ];
   const sameSide = (point: Point) => ({ ...point, x: point.x * side });
   if (mode === 'Climb') {
-    const path = p.z >= 0 ? streetRoute(p, sameSide({ x: 1.48, z: 5 }), canWalk) : [];
+    const path = p.z >= 0 ? streetRoute(p, sameSide(stairApproach), canWalk) : [];
     return [...path, ...(p.z < 0 ? [lane] : []), ...stairPath(p.z, side, true), sameSide(entrance)];
   }
   // The last tread is level with the courtyard but still between the handrails.
@@ -116,6 +150,50 @@ function route(mode: Guide, p: Point): WalkPoint[] {
   return path;
 }
 
+// Use the same framing for direct links and arrivals through Places.
+const margViews = [
+  { key: 'statue', site: { ...statue, lookX: margX, lookZ: statue.z + 11 }, tilt: -0.36 },
+  { key: 'hotel', site: { ...hotelGate, lookX: margX + 38, lookZ: hotelZ + 8 }, tilt: -0.23 },
+  ...shops.map((q) => ({
+    key:
+      q.sign === 'DURBAR MALL'
+        ? 'mall'
+        : q.sign === 'TRAFFIC POLICE'
+          ? 'police'
+          : q.sign.toLowerCase().replaceAll(' ', '-'),
+    site: { ...q, lookX: margX + 14 * q.side, lookZ: q.z },
+    tilt:
+      q.sign === 'TRAFFIC POLICE'
+        ? -0.279
+        : q.sign === 'SOFT TUNES'
+          ? -0.388
+          : q.width >= 30
+            ? -0.49
+            : q.width >= 20
+              ? -0.265
+              : -0.19,
+  })),
+];
+const marketViews = [
+  ...['underpass', 'school', 'rani', 'flyover', 'bishwo', 'arch', 'mayalu', 'merge', 'galli'].map(
+    (key, i) => ({
+      key,
+      site: lakeViews[i],
+      tilt: [-0.14, -0.31, -0.1, -0.16, -0.43, -0.48, -0.41, -0.08, -0.08][i],
+    }),
+  ),
+  ...['fork', 'chittadhar', 'bhotahity', 'books', 'skybridge', 'jamal'].map((key, i) => ({
+    key,
+    site: jamalViews[i],
+    tilt: [-0.22, -0.1, -0.14, -0.11, -0.18, 0][i],
+  })),
+  ...margViews,
+  { key: 'janbahal', site: janbahal, tilt: -0.23 },
+  { key: 'balkumari', site: balkumariView, tilt: -0.055 },
+  { key: 'ason', site: ason, tilt: -0.18 },
+  { key: 'annapurna', site: annapurnaView, tilt: -0.16 },
+];
+
 export default function Kathmandu() {
   const router = useRouter(),
     focused = useIsFocused(),
@@ -128,9 +206,13 @@ export default function Kathmandu() {
     shrineStart = arrival === 'bhairav',
     marketStart = arrival === 'market',
     durbarStart = arrival === 'durbar',
-    squareStart = arrival === 'basantapur' || shrineStart || marketStart || durbarStart,
-    arrivalPoint = marketStart ? market : durbarStart ? whiteDurbar : shrineStart ? kalBhairav : maru;
-  const [eyeLevel, setEyeLevel] = useState(shrineStart);
+    marketLane = marketViews.find((v) => v.key === arrival),
+    laneStart = !!marketLane,
+    squareStart = arrival === 'basantapur' || shrineStart || marketStart || durbarStart || laneStart,
+    arrivalPoint =
+      marketLane?.site ??
+      (marketStart ? market : durbarStart ? whiteDurbar : shrineStart ? kalBhairav : maru);
+  const [eyeLevel, setEyeLevel] = useState(shrineStart || (laneStart && arrival !== 'jamal'));
   const eye = useRef(eyeLevel);
   eye.current = eyeLevel;
   const [shop, showShop] = useState(false);
@@ -158,7 +240,9 @@ export default function Kathmandu() {
   const [guide, setGuide] = useState<string>();
   const [status, setStatus] = useState({
     step: 0,
-    bus: !express && !squareStart,
+    bus: (express ? 'soltini' : arrival === 'jamal' ? 'jamal' : squareStart ? undefined : 'park') as
+      | Stop
+      | undefined,
     spun: false,
     place: express ? casinoDoor.name : squareStart ? arrivalPoint.name : '',
     road: express || squareStart,
@@ -175,36 +259,39 @@ export default function Kathmandu() {
       ? {
           x: arrivalPoint.x,
           z: arrivalPoint.z,
-          yaw: marketStart || durbarStart ? arrivalAngle + Math.PI : Math.PI / 2,
+          yaw: marketStart || durbarStart || laneStart ? arrivalAngle + Math.PI : Math.PI / 2,
         }
       : express
         ? doorstep
-        : { ...busStop, yaw: Math.PI }),
+        : { x: busPark.x, z: busPark.z, yaw: parkAngle + Math.PI }),
     stride: 0,
     travel: 0,
+    deck: false,
   });
   const view = useRef({
     angle:
-      marketStart || durbarStart
+      marketStart || durbarStart || laneStart
         ? arrivalAngle
         : shrineStart
           ? -Math.PI / 2
           : squareStart
             ? -1.45
             : express
-              ? Math.PI / 2
-              : 0,
-    tilt: marketStart
-      ? 0.24
-      : durbarStart
-        ? -0.18
-        : shrineStart
-          ? -0.31
-          : squareStart
-            ? -0.23
-            : express
-              ? -0.078
-              : 0,
+              ? -Math.PI / 2
+              : parkAngle,
+    tilt:
+      marketLane?.tilt ??
+      (marketStart
+        ? 0.24
+        : durbarStart
+          ? -0.18
+          : shrineStart
+            ? -0.31
+            : squareStart
+              ? -0.23
+              : express
+                ? -0.078
+                : 0),
     dragX: 0,
     dragY: 0,
   });
@@ -222,7 +309,7 @@ export default function Kathmandu() {
     mount(false);
     setOverview(false);
     Object.assign(player.current, doorstep);
-    Object.assign(view.current, { angle: Math.PI / 2, tilt: -0.078 });
+    Object.assign(view.current, { angle: -Math.PI / 2, tilt: -0.078 });
     router.push('/casino');
   }, [router]);
   const stop = useCallback(() => {
@@ -241,11 +328,30 @@ export default function Kathmandu() {
     [stop],
   );
 
-  function goTo(destination: (typeof destinations)[number]) {
+  function travelByBus(id: Stop) {
+    stop();
+    move(0, 0);
+    mount(false);
+    riding.current = undefined;
+    setOverview(false);
+    setEyeLevel(false);
+    const { point, angle, tilt } = busRoutes[id];
+    Object.assign(player.current, {
+      x: point.x,
+      z: point.z,
+      deck: false,
+      yaw: angle + Math.PI,
+      stride: 0,
+      travel: 0,
+    });
+    Object.assign(view.current, { angle, tilt });
+    board(false);
+  }
+  function goTo(destination: WalkPoint & { name: string }) {
     setOverview(false);
     showDirectory(false);
     const p = player.current;
-    const descent = p.z < 0 ? route('Descend', p) : [];
+    const descent = p.z < 0 ? route('Descend', p, false) : [];
     const start = descent.at(-1) ?? p;
     path.current = [...descent, ...streetRoute(start, destination, canWalk)];
     view.current.angle = destination.z > p.z ? Math.PI : 0;
@@ -288,7 +394,7 @@ export default function Kathmandu() {
     let previousStatus = '';
     const p = player.current,
       v = view.current;
-    let cameraY = ground(p.z, p.x);
+    let cameraY = ground(p.z, p.x, p.deck);
     function flush() {
       if (distance > 0) walk(distance);
       distance = 0;
@@ -346,7 +452,7 @@ export default function Kathmandu() {
           path.current.shift();
           if (!path.current.length) {
             stop();
-            const shop = shops.find((q) => q.z === goal.z && q.side * goal.x > 10);
+            const margView = margViews.find(({ site }) => site.x === goal.x && site.z === goal.z);
             const site = [...heritageStops, ...streetStops].find((d) => d.x === goal.x && d.z === goal.z);
             if (goal.view !== undefined) {
               if (inSquare(goal)) {
@@ -379,18 +485,26 @@ export default function Kathmandu() {
                         : site.name === 'Taleju Temple'
                           ? -0.51
                           : -0.295;
-            } else if (goal.x < -14) {
-              p.yaw = -Math.PI / 2;
-              v.angle = Math.PI / 2 + 0.52;
-              v.tilt = 0.092;
-            } else if (shop) {
-              p.yaw = (shop.side * Math.PI) / 2;
-              v.angle = (-shop.side * Math.PI) / 2;
-              v.tilt = shop.z >= 320 ? -0.21 : -0.078;
+              const marketView = marketViews.find((entry) => entry.site === site);
+              if (marketView) v.tilt = marketView.tilt;
+              if (site.name === tailorStop.name) v.tilt = -0.19;
+              if (site.name === copperware.name || site.name === indra.name) v.tilt = -0.085;
+            } else if (goal === busPark) {
+              v.angle = parkAngle;
+              p.yaw = parkAngle + Math.PI;
+              v.tilt = 0;
+            } else if (margView) {
+              v.angle = Math.atan2(goal.x - margView.site.lookX, goal.z - margView.site.lookZ);
+              v.tilt = margView.tilt;
+              p.yaw = v.angle + Math.PI;
+            } else if (goal === casinoDoor || goal === pool) {
+              v.angle = goal === pool ? 0 : -Math.PI / 2;
+              v.tilt = goal === pool ? -0.23 : -0.078;
+              p.yaw = v.angle + Math.PI;
             } else if (goal.z > 14) {
               p.yaw = 0;
               v.angle = Math.PI;
-              v.tilt = goal.z > stairStart - 1 ? -0.49 : goal.z > 230 ? -0.133 : 0;
+              v.tilt = goal.z > stairStart - 1 ? -0.49 : inMarg(goal) ? -0.133 : 0;
             }
           }
         }
@@ -426,12 +540,12 @@ export default function Kathmandu() {
           const t = clamp((-p.x - 15) / 11, 0, 1);
           v.angle = 0.83 - t * 1.1;
           v.tilt = 0.085 + t * 0.03;
-        } else if (p.z <= -run && p.x < 0 && path.current.at(-1) === busStop) {
+        } else if (p.z <= -run && p.x < 0 && path.current.some((point) => point.z === stairApproach.z)) {
           // Look along the terrace until the two stair walls come into view.
           const t = clamp((-p.x - entrance.x) / 4, 0, 1);
           v.angle = -Math.PI + t * (Math.PI - 1.11);
           v.tilt = t * 0.12;
-        } else if (d > 0.08 && p.z > 14 && (p.x > 13.35 || p.z < 225) && goal.z > 0) {
+        } else if (d > 0.08 && (inOldTown(p.x, p.z) || inMarg(p) || p.x < -8) && goal.z > 0) {
           // Look beyond the current waypoint, especially at the narrow galli turns.
           const next = path.current[1] ?? goal;
           const mix = clamp((4 - d) / Math.max(0.1, Math.hypot(next.x - goal.x, next.z - goal.z)), 0, 1);
@@ -439,11 +553,11 @@ export default function Kathmandu() {
             Math.atan2(p.x - goal.x - (next.x - goal.x) * mix, p.z - goal.z - (next.z - goal.z) * mix) -
             v.angle;
           v.angle += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(dt * 6, 1);
-          v.tilt = p.x > 13.35 ? -0.018 : -0.06;
+          v.tilt = inMarg(p) ? -0.132 : -0.018;
         } else if (goal.z === entrance.z && goal.z < p.z) {
           v.angle = 0;
           v.tilt = 0;
-        } else if (goal.z === busStop.z && p.z < 0) {
+        } else if (goal.z === stairApproach.z && p.z < 0) {
           v.angle = Math.PI;
         } else if (Math.hypot(goal.x, goal.z - center) < 12) {
           v.angle = Math.atan2(p.x, p.z - center) + 0.89;
@@ -458,11 +572,18 @@ export default function Kathmandu() {
       const count = Math.ceil(travel / 0.25);
       for (let i = 0; i < count; i++) {
         const nextX = p.x + (dx * travel) / count;
-        if (canWalk(nextX, p.z)) p.x = nextX;
+        const xLevel = bridgeStep(p, nextX, p.z, canWalk);
+        if (xLevel !== undefined) {
+          p.deck = xLevel;
+          p.x = nextX;
+        }
         const nextZ = p.z + (dz * travel) / count;
         // Follow a bending parapet when pushing forward against it.
-        if (canWalk(p.x, nextZ)) p.z = nextZ;
-        else if (nextZ < 0 && nextZ > -run) {
+        const zLevel = bridgeStep(p, p.x, nextZ, canWalk);
+        if (zLevel !== undefined) {
+          p.deck = zLevel;
+          p.z = nextZ;
+        } else if (nextZ < 0 && nextZ > -run) {
           const aligned = p.x + stairAt(-nextZ).x - stairAt(-p.z).x;
           if (canWalk(aligned, nextZ)) {
             p.x = aligned;
@@ -474,7 +595,7 @@ export default function Kathmandu() {
         enterCasino();
         return;
       }
-      if (model && !canRide(p.z)) {
+      if (model && !canRide(p.z, p.x, p.deck)) {
         riding.current = undefined;
         mount(false);
       }
@@ -492,30 +613,39 @@ export default function Kathmandu() {
         speeds[i] = Math.max(0, speed - 4.6 * dt);
       });
       const step = stepAt(p.z);
-      const bus = p.z >= 5 && p.z < 14 && p.x < 3 && p.x > -11;
+      const bus = boardingAt(p);
       const spun = time < spinningUntil;
-      const road = p.z >= 14;
-      const place = road ? avenueLocation(p) : '';
+      const road = (p.z >= 14 && !(p.x < -13.35 && p.z < 34)) || inOldTown(p.x, p.z);
+      const place = p.deck
+        ? p.z > squareZ
+          ? 'Jamal Skybridge'
+          : 'Skybridge'
+        : bus === 'park'
+          ? busPark.name
+          : road
+            ? avenueLocation(p)
+            : '';
       const soltini = atSoltini(p);
-      const rideable = canRide(p.z);
+      const rideable = canRide(p.z, p.x, p.deck);
       const key = [step, bus, spun, road, place, soltini, rideable].join('/');
       if (previousStatus !== key) {
         setStatus({ step, bus, spun, road, place, soltini, rideable });
         previousStatus = key;
       }
-      cameraY += (ground(p.z, p.x) - cameraY) * (1 - Math.exp(-dt * 28));
+      cameraY += (ground(p.z, p.x, p.deck) - cameraY) * (1 - Math.exp(-dt * 28));
       const sin = Math.sin(v.angle),
         cos = Math.cos(v.angle);
       // Pull back as the camera turns toward the taller mall facades.
-      const storefrontView = p.z >= 320 && p.z < gateZ ? clamp((-p.x * sin - 8) / 3, 0, 1) : 0;
-      let range = 5.9 + 4.05 * storefrontView;
+      const storefrontView = inMarg(p) && p.z < gateZ ? clamp((-(p.x - margX) * sin) / 3, 0, 1) : 0;
+      let range = p.deck ? 4.6 : 5.9 + 4.05 * storefrontView;
       // Shorten the boom when a shrine, wall or the dome would hide the avatar.
       {
         for (let r = 0.6; r < range; r += 0.25) {
           const cz = p.z + r * cos;
           const cx = p.x + r * sin;
-          const blocked =
-            cz >= 14
+          const blocked = p.deck
+            ? bridgeCameraBlocked(cx - squareX, cz - squareZ)
+            : cz >= 14
               ? cameraBlocked(cx, cz)
               : cz <= -run
                 ? !summitClear(cx, cz, true)
@@ -532,36 +662,51 @@ export default function Kathmandu() {
       const slope = clamp((p.z + run + 4) / 6, 0, 1) * clamp((5 - p.z) / 5, 0, 1);
       const onCourt = clamp((-p.z - run) / 3, 0, 1);
       const tilt = clamp(
-        v.tilt - (p.z > 14 ? 0.067 : 0.185) * cos * (1 - onCourt) + 0.29 * down * slope,
+        v.tilt - (road ? 0.067 : 0.185) * cos * (1 - onCourt) + 0.29 * down * slope,
         -0.56,
         0.86,
       );
       const height = Math.max(
         ground(p.z + range * cos, p.x + range * sin) + 0.61,
-        cameraY + 1.0 + range * (0.13 + Math.tan(tilt + 0.185) * 0.72),
+        cameraY + 1.0 + 1.05 * storefrontView + range * (0.13 + Math.tan(tilt + 0.185) * 0.72),
       );
+      const deckTilt = clamp(v.tilt, -0.25, 0.55);
+      const deckHeight = 3.94 + 1.8 * deckTilt;
+      const onSukra = aerial.current && onSukraPath(p);
       const camera =
         aerial.current === 'stupa'
           ? stupaCamera(orbit.current.angle, orbit.current.elevation)
-          : aerial.current
-            ? inSquare(p)
-              ? {
-                  x: squareX + (p.x > squareX + 103 ? 118 : p.x < squareX + 33 ? 3 : 72) + sin * 49,
-                  z: squareZ + (p.x > squareX + 103 ? 85 : p.x < squareX + 33 ? 127 : 151) + cos * 49,
-                  y: 47,
-                  angle: v.angle,
-                  tilt: 0.711,
-                }
-              : inOldTown(p.x, p.z)
-                ? { x: p.x + sin * 28, z: p.z + cos * 28, y: 36, angle: v.angle, tilt: 0.88 }
-                : p.z >= 14 && p.z < 280
-                  ? { x: sin * 36, z: 268 + cos * 36, y: 11, angle: v.angle, tilt: 0.245 }
-                  : p.z >= 280 && p.z < 320
-                    ? { x: -30 + sin * 33, z: 300 + cos * 33, y: 12, angle: v.angle, tilt: 0.005 }
-                    : p.z >= 320 && p.z < gateZ
-                      ? { x: sin * 26, z: p.z + cos * 26, y: 18, angle: v.angle, tilt: 0.46 }
-                      : p.z >= gateZ
-                        ? { x: sin * 37, z: gateZ + 29 + cos * 37, y: 29, angle: v.angle, tilt: 0.595 }
+          : aerial.current && place === 'Rani Pokhari'
+            ? {
+                x: squareX + pond.x + sin * 46,
+                z: squareZ + pond.z + cos * 46,
+                y: 22,
+                angle: v.angle,
+                tilt: 0.4,
+              }
+            : aerial.current
+              ? !onSukra && inSquare(p) && p.z >= squareZ + 38
+                ? {
+                    x: squareX + (p.x > squareX + 103 ? 118 : p.x < squareX + 33 ? 3 : 72) + sin * 49,
+                    z: squareZ + (p.x > squareX + 103 ? 85 : p.x < squareX + 33 ? 127 : 151) + cos * 49,
+                    y: 47,
+                    angle: v.angle,
+                    tilt: 0.711,
+                  }
+                : inOldTown(p.x, p.z)
+                  ? {
+                      x: p.x + sin * (onSukra ? 16 : 28),
+                      z: p.z + cos * (onSukra ? 16 : 28),
+                      y: onSukra ? 28 : 36,
+                      angle: v.angle,
+                      tilt: onSukra ? 1.04 : 0.88,
+                    }
+                  : inMarg(p) && p.z >= gateZ
+                    ? { x: margX + sin * 37, z: gateZ + 29 + cos * 37, y: 29, angle: v.angle, tilt: 0.595 }
+                    : inMarg(p) && place.startsWith('Soltini')
+                      ? { x: margX + 27 + sin * 37, z: hotelZ + cos * 37, y: 19, angle: v.angle, tilt: 0.29 }
+                      : inMarg(p)
+                        ? { x: margX + sin * 23, z: p.z + cos * 23, y: 23, angle: v.angle, tilt: 0.67 }
                         : {
                             x: sin * 55,
                             z: center - 5 + cos * 55,
@@ -569,9 +714,25 @@ export default function Kathmandu() {
                             angle: v.angle,
                             tilt: 0.69,
                           }
-            : inSquare(p) && !model && (eye.current || cameraY > 5.02 || range < 1.42)
-              ? { x: p.x, z: p.z, y: cameraY + 1.47, angle: v.angle, tilt }
-              : { x: p.x + sin * range, z: p.z + cos * range, y: height, angle: v.angle, tilt };
+              : p.deck
+                ? // Lift the sightline over the uphill steps when descending, and
+                  // keep the avatar framed when turning beside a shop wall.
+                  {
+                    x: p.x + sin * range,
+                    z: p.z + cos * range,
+                    y: cameraY + deckHeight,
+                    angle: v.angle,
+                    tilt: Math.atan2(deckHeight - 1.48, range) + 0.24 * deckTilt,
+                  }
+                : (inSquare(p) || inMarg(p)) && !model && (eye.current || cameraY > 5.02 || range < 1.42)
+                  ? { x: p.x, z: p.z, y: cameraY + 1.47, angle: v.angle, tilt }
+                  : {
+                      x: p.x + sin * range,
+                      z: p.z + cos * range,
+                      y: height,
+                      angle: v.angle,
+                      tilt: tilt + 0.144 * storefrontView,
+                    };
       scene.draw(camera, { ...p, bike: riding.current }, angles, time, lighting.current);
       if (!frame) setReady(true);
       frame = requestAnimationFrame(tick);
@@ -625,13 +786,11 @@ export default function Kathmandu() {
         ? 'Street view'
         : status.place.startsWith('Soltini')
           ? 'Hotel view'
-          : status.place.includes('King Mahendra')
-            ? 'Street view'
-            : shops.some((q) => q.z >= 320 && q.name === status.place)
+          : status.place.includes('Palace')
+            ? 'Garden view'
+            : inMarg(player.current)
               ? 'Street view'
-              : status.place.includes('Palace')
-                ? 'Garden view'
-                : undefined;
+              : undefined;
   const places = () => {
     stop();
     showDirectory(true);
@@ -668,14 +827,11 @@ export default function Kathmandu() {
                 ? 'Basantapur · ' + guide
                 : guide === 'Full court'
                   ? 'Swayambhu · Full court'
-                  : guide &&
-                      status.road &&
-                      player.current.x > 13.35 &&
-                      streetAt(player.current.x, player.current.z)
+                  : guide && status.road && streetAt(player.current.x, player.current.z)
                     ? status.place
                     : guide && guide !== 'Circle'
                       ? (bike ? 'Riding to ' : 'Walking to ') + guide
-                      : status.road
+                      : status.road || status.bus === 'park'
                         ? status.place
                         : summit
                           ? status.spun
@@ -791,7 +947,7 @@ export default function Kathmandu() {
                           button('Market walk', () => seeTemples('Market walk'), true)}
                         {status.soltini && button('Enter casino', enterCasino, true)}
                         {!summit && !status.road && button('Climb stairs', () => guideWalk('Climb'))}
-                        {!status.step && !status.road && button('Durbar Marg', () => goTo(destinations[1]))}
+                        {status.place.startsWith('Mayalu') && button('Durbar Marg', () => goTo(statue), true)}
                         {!status.step && !status.road && button('Basantapur', () => goTo(maru), true)}
                         {summit && button('Left courtyard', () => guideWalk('Left courtyard'))}
                         {summit && button('Full court', () => guideWalk('Full court'))}
@@ -813,6 +969,15 @@ export default function Kathmandu() {
                       />
                     )}
                     {!guide &&
+                      status.place === lakeViews[5].name &&
+                      button('Enter Rosie', () => {
+                        stop();
+                        mount(false);
+                        setOverview(false);
+                        router.push('/rosie');
+                      }, true)}
+                    {!guide &&
+                      status.place !== lakeViews[5].name &&
                       !status.soltini &&
                       !status.step &&
                       button('Soltini Casino', () => goTo(casinoDoor), true)}
@@ -847,7 +1012,8 @@ export default function Kathmandu() {
                   view.current.tilt = 0;
                   setOverview(!overview);
                 })}
-              {panoramic === 'Square view' &&
+              {(panoramic === 'Square view' || inMarg(player.current)) &&
+                !player.current.deck &&
                 !bike &&
                 button(eyeLevel ? 'Third person' : 'Eye level', () => {
                   setOverview(false);
@@ -855,27 +1021,45 @@ export default function Kathmandu() {
                   showViews(false);
                 })}
               {panoramic &&
-                button(overview ? 'Back to ground' : panoramic, () => {
-                  stop();
-                  showViews(false);
-                  view.current.angle =
-                    panoramic === 'Hotel view' ? Math.PI / 2 : panoramic === 'Square view' ? 3.62 : Math.PI;
-                  view.current.tilt = 0;
-                  setOverview(!overview);
-                })}
+                button(
+                  overview ? 'Back to ground' : status.place === 'Rani Pokhari' ? 'Pond view' : panoramic,
+                  () => {
+                    stop();
+                    showViews(false);
+                    view.current.angle =
+                      status.place === 'Rani Pokhari'
+                        ? overview
+                          ? 1.42
+                          : 0.92
+                        : onSukraPath(player.current)
+                          ? ((player.current.x < squareX - 61 ? -1 : 1) * Math.PI) / 2
+                          : panoramic === 'Hotel view'
+                            ? -Math.PI / 2
+                            : panoramic === 'Square view'
+                              ? 3.62
+                              : Math.PI;
+                    view.current.tilt = 0;
+                    setOverview(!overview);
+                  },
+                )}
               {status.road &&
                 button(light === 1 ? 'Day view' : 'Night view', () => setLight(light === 1 ? 0 : 1))}
               {status.road && light !== undefined && button('Auto light', () => setLight(undefined))}
-              {button(status.road ? 'Face palace' : 'Face stairs', () => {
-                setOverview(false);
-                showViews(false);
-                view.current.angle = status.road
-                  ? Math.PI
-                  : summit
-                    ? Math.atan2(player.current.x, player.current.z + run)
-                    : 0;
-                view.current.tilt = status.road ? -0.1 : 0;
-              })}
+              {button(
+                inMarg(player.current) ? 'Face palace' : status.road ? 'Face forward' : 'Face stairs',
+                () => {
+                  setOverview(false);
+                  showViews(false);
+                  view.current.angle = status.road
+                    ? inMarg(player.current)
+                      ? Math.PI
+                      : player.current.yaw + Math.PI
+                    : summit
+                      ? Math.atan2(player.current.x, player.current.z + run)
+                      : 0;
+                  view.current.tilt = status.road ? -0.1 : 0;
+                },
+              )}
             </View>
             {button('Close', () => showViews(false))}
           </View>
@@ -910,30 +1094,22 @@ export default function Kathmandu() {
       )}
       {boarding && (
         <View accessibilityViewIsModal style={styles.modal}>
-          <View style={styles.card}>
-            <Text style={styles.title}>{status.soltini ? 'Soltini' : 'Kathmandu'} bus stop</Text>
-            {ready &&
-              button(
-                status.soltini ? 'Swayambhunath' : 'Soltini Casino',
-                () => {
-                  stop();
-                  mount(false);
-                  setOverview(false);
-                  board(false);
-                  Object.assign(player.current, status.soltini ? { ...busStop, yaw: Math.PI } : doorstep);
-                  Object.assign(
-                    view.current,
-                    status.soltini ? { angle: 0, tilt: 0 } : { angle: Math.PI / 2, tilt: -0.078 },
-                  );
-                },
+          <View style={[styles.card, { maxWidth: Math.min(470, room - 18) }]}>
+            <Text style={styles.title}>{status.bus ? busRoutes[status.bus].name : 'Kathmandu'}</Text>
+            <View style={[styles.row, { justifyContent: 'center' }]}>
+              {ready &&
+                (Object.keys(busRoutes) as Stop[])
+                  .filter((id) => id !== status.bus)
+                  .map((id) => (
+                    <View key={id}>{button(busRoutes[id].name, () => travelByBus(id), true)}</View>
+                  ))}
+              {button(
+                'Chautari',
+                () => router.dismissTo({ pathname: '/lounge', params: { arrival: 'bus' } }),
                 true,
               )}
-            {button(
-              'Chautari',
-              () => router.dismissTo({ pathname: '/lounge', params: { arrival: 'bus' } }),
-              true,
-            )}
-            {button('Nepville', () => router.replace('/nepville'), true)}
+              {button('Nepville', () => router.replace('/nepville'), true)}
+            </View>
             {button('Stay here', () => board(false))}
           </View>
         </View>

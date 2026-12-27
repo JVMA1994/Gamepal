@@ -1,3 +1,10 @@
+import { retailFront } from './retail';
+import { mallGlass, showrooms } from './durbarMall';
+import { street, monument } from './boulevard';
+import { hotel, waterShow } from './soltini';
+import { officer } from './trafficPolice';
+import { lakeTraffic, trafficLengths } from './jamalPath';
+import { stairApproach, bays, banyan, busPark } from './transit';
 import {
   along,
   roadLength,
@@ -10,7 +17,7 @@ import {
   course,
   bridge,
 } from './dallu';
-import { squareX, squareZ, heritageStops, maru, monuments } from './oldTown';
+import { squareX, squareZ, lakeViews, heritageStops, maru, monuments } from './oldTown';
 import { describe, it, expect } from 'vitest';
 import {
   atSoltini,
@@ -30,7 +37,12 @@ import {
   destinations,
   shops,
   streetRoute,
-  sprintSpeed,
+  margX,
+  hotelGate,
+  hotelZ,
+  pool,
+  policeVans,
+  policeBikes,
   lamps,
   beds,
   fountains,
@@ -55,92 +67,156 @@ function checkRoute(from: Point, to: Point) {
   return distance;
 }
 describe('Durbar Marg', () => {
-  it('is a straight 30 second sprint from the eastern entrance', () => {
-    const [start, finish] = destinations;
-    expect(checkRoute(start, finish) / sprintSpeed).toBeCloseTo(30, 0);
-    for (let z = start.z; z < finish.z; z += 0.1) expect(canWalk(start.x, z)).toBe(true);
+  it('exits the stair forecourt straight into Dallu and turns left at Mayalu for the statue', () => {
+    for (let z = stairApproach.z; z < 230; z += 0.25) expect(canWalk(stairApproach.x, z)).toBe(true);
+    expect(canWalk(13, 30)).toBe(false);
+    const route = streetRoute(stairApproach, destinations[1], canWalk);
+    expect(route).toContainEqual(lakeViews[7]);
+    expect(route).toContainEqual({ x: margX + 5, z: 142 });
+    checkRoute(stairApproach, destinations[1]);
+    checkRoute(destinations[1], lakeViews[6]);
+    // A repeated reference stops the frame loop when it consumes a zero-length leg.
+    const back = streetRoute(destinations.at(-1)!, busPark, canWalk);
+    expect(back.some((q, i) => q === back[i - 1])).toBe(false);
+    checkRoute(destinations.at(-1)!, busPark);
+    expect(canWalk(margX, 178)).toBe(false);
+  });
+  it('walks through the park gate to the east steps and keeps both bus bays clear', () => {
+    checkRoute(busPark, stairApproach);
+    checkRoute(stairApproach, busPark);
+    for (const q of [banyan, ...bays]) expect(canWalk(q.x, q.z)).toBe(false);
+    for (let z = 10; z <= 19; z += 0.25) expect(canWalk(busPark.x, z)).toBe(true);
+    expect(canWalk(-6, 10.42)).toBe(true);
   });
   it('connects the bus stop to Soltini and only enters when moving into the doors', () => {
     checkRoute(destinations[0], casinoDoor);
     expect(avenueLocation(casinoDoor)).toBe('Soltini Casino');
     expect(atSoltini(casinoDoor)).toBe(true);
-    expect(atSoltini({ x: -24, z: 291 })).toBe(true);
-    expect(atSoltini({ x: 11, z: 313 })).toBe(false);
-    const threshold = { x: -13.2, z: casinoDoor.z };
+    expect(atSoltini(pool)).toBe(false);
+    expect(atSoltini(hotelGate)).toBe(false);
+    checkRoute(hotelGate, casinoDoor);
+    const threshold = { x: margX + 37.9, z: casinoDoor.z };
     expect(canWalk(threshold.x, threshold.z)).toBe(true);
-    expect(enteringCasino(threshold, -1)).toBe(true);
-    expect(enteringCasino(threshold, 0)).toBe(false);
-    expect(enteringCasino({ ...threshold, z: 310 }, -1)).toBe(false);
-    expect(enteringCasino(casinoDoor, -1)).toBe(false);
+    expect(enteringCasino(threshold, 1)).toBe(true);
+    expect(enteringCasino(threshold, -1)).toBe(false);
+    expect(enteringCasino({ ...threshold, z: threshold.z - 3 }, 1)).toBe(false);
+    expect(enteringCasino(casinoDoor, 1)).toBe(false);
   });
   it('allows a rental to reach the door and keeps both staircases on foot', () => {
-    for (const p of streetRoute(destinations[0], casinoDoor, canWalk)) expect(canRide(p.z)).toBe(true);
+    for (const p of streetRoute(destinations[0], casinoDoor, canWalk)) expect(canRide(p.z, p.x)).toBe(true);
     expect(canRide(-0.01)).toBe(false);
-    expect(canRide(stairStart)).toBe(false);
-    expect(canRide(gateZ)).toBe(true);
+    expect(canRide(stairStart, margX)).toBe(false);
+    expect(canRide(gateZ, margX)).toBe(true);
   });
   it('connects every entrance and returns through the gate to the bus', () => {
     for (let i = 0; i < destinations.length; i++)
       checkRoute(destinations[i], destinations[(i + 1) % destinations.length]);
-    expect(shops.find((s) => s.sign === 'SOLTINI HOTEL')?.side).toBe(-1);
-    expect(ground(palaceZ - 1)).toBeCloseTo(2.24);
+    expect(ground(palaceZ - 1, margX)).toBeCloseTo(2.24);
   });
-  it('places every boutique between the roundabout and the palace gate', () => {
-    for (const shop of shops) {
-      expect(shop.z).toBeGreaterThan(circleZ);
-      expect(shop.z).toBeLessThan(gateZ);
-    }
-    for (const x of [-27, 27]) checkRoute({ x, z: 250 }, destinations[0]);
-    checkRoute({ x: 1.5, z: 0 }, destinations[1]);
-  });
-  it('routes through the Soltini gate and over the bridge, avoiding the pool', () => {
-    expect(canWalk(-24, 300)).toBe(false);
-    expect(canWalk(-24, 302)).toBe(true);
-    expect(ground(302, -24)).toBeCloseTo(0.35);
-    checkRoute({ x: -24, z: 302 }, destinations[1]);
-    checkRoute({ x: -24, z: 291 }, destinations[0]);
+  it('connects both sides of the roundabout and keeps the Soltini pool bridge walkable', () => {
+    for (const x of [-27, 27]) checkRoute({ x: margX + x, z: circleZ }, destinations[0]);
+    expect(canWalk(margX + 24, hotelZ)).toBe(false);
+    expect(canWalk(margX + 24, hotelZ - 2)).toBe(true);
+    expect(ground(hotelZ - 2, margX + 24)).toBeCloseTo(0.35);
+    checkRoute({ x: margX + 24, z: hotelZ - 2 }, destinations[1]);
+    checkRoute(pool, destinations[0]);
   });
   it('leaves full crossings through the median and a continuous path past the planters', () => {
-    for (const z of fenceSpans) expect(canWalk(0, z)).toBe(false);
-    for (const z of crossings.filter((z) => z > circleZ)) {
-      for (let x = -12; x <= 12; x += 0.25) expect(canWalk(x, z)).toBe(true);
-    }
+    for (const z of fenceSpans) expect(canWalk(margX, z)).toBe(false);
+    for (const z of crossings)
+      for (let x = -12; x <= 12; x += 0.25) expect(canWalk(margX + x, z), [x, z].join()).toBe(true);
     for (const side of [-1, 1]) {
-      for (const z of trees.filter((z) => z > circleZ)) expect(canWalk(treeX(z) * side, z)).toBe(false);
-      for (let z = circleZ + 5; z < gateZ - 1; z += 0.25) expect(canWalk(11.55 * side, z)).toBe(true);
+      for (const z of trees) expect(canWalk(margX + treeX(z) * side, z)).toBe(false);
+      for (let z = circleZ + 5; z < gateZ - 1; z += 0.25) expect(canWalk(margX + 11.55 * side, z)).toBe(true);
     }
   });
-  it('connects the two malls to the new dining and fashion blocks on both sides', () => {
-    expect(gateZ - circleZ).toBe(160);
-    const blocks = shops.filter((s) => s.z >= 320);
-    for (const side of [-1, 1]) {
-      const row = blocks.filter((s) => s.side === side);
-      expect(row.map((s) => s.z)).toEqual([330, 350, 370, 390]);
-      for (const shop of row)
-        expect(destinations.find((d) => d.name === shop.name)).toMatchObject({ x: side * 11.55, z: shop.z });
+  it('faces the station across from the mall, with a clear route to each side', () => {
+    const mall = shops.find((s) => s.name === 'Durbar Mall')!,
+      station = shops.find((s) => s.name === 'Traffic Police')!;
+    expect(mall.z).toBe(station.z);
+    expect(station.x).toBeLessThan(margX);
+    expect(shops.filter((s) => s.side > 0 && s.z > hotelGate.z).map((s) => s.sign)).toEqual([
+      'CLOUD CUP',
+      'DURBAR MALL',
+    ]);
+    expect(shops.filter((s) => s.side < 0 && s.name.startsWith('Gamepal')).map((s) => s.sign)).toEqual([
+      'CLOTHING',
+      'JEWELLERY',
+      'SHOES',
+      'WATCHES',
+      'HATS',
+    ]);
+    for (const z of [...policeVans, ...policeBikes]) expect(canWalk(margX - 7.3, z)).toBe(false);
+    for (const store of shops) {
+      checkRoute(store, destinations[1]);
+      checkRoute(lakeViews[7], store);
     }
+    checkRoute(mall, station);
+    checkRoute(station, destinations.at(-1)!);
+  });
+  it('orders the showroom displays above the ground floor and builds finite street geometry', () => {
+    expect(showrooms.map((q) => [q.floor, q.name])).toEqual([
+      [2, 'MOTOR CARS'],
+      [3, 'MOTORCYCLES'],
+      [4, 'YACHTS'],
+    ]);
+    for (const make of [
+      street,
+      monument,
+      hotel,
+      waterShow,
+      mallGlass,
+      () => officer(true),
+      () => officer(false),
+      ...shops.map((shop) => () => retailFront(shop)),
+    ]) {
+      const mesh = make();
+      expect(mesh.length).toBeGreaterThan(0);
+      expect(mesh.length % 33).toBe(0);
+      expect(mesh.every(Number.isFinite)).toBe(true);
+    }
+  });
+  it('keeps the hotel gate open and separates it from the shared inner door', () => {
+    for (let x = margX + 11; x < casinoDoor.x; x += 0.1) expect(canWalk(x, hotelGate.z)).toBe(true);
+    for (const dz of [0, 6.8, 12.5]) expect(canWalk(margX + 14, hotelZ + dz)).toBe(false);
+    expect(avenueLocation(hotelGate)).toEqual(hotelGate.name);
+    expect(enteringCasino({ x: margX + 37.9, z: casinoDoor.z }, 0)).toBe(false);
+    expect(enteringCasino(hotelGate, 1)).toBe(false);
+  });
+  it('carries both directions of traffic past the statue and turns through the last crossing', () => {
+    const lanes = new Set<number>();
+    let tip = 0;
+    for (let d = 0; d < trafficLengths[4]; d += 0.25) {
+      const q = lakeTraffic(4, d),
+        x = squareX + q.x,
+        z = squareZ + q.z;
+      if (z < 149) continue;
+      if (!canWalk(x, z)) throw Error('Traffic meets an obstacle at ' + x + ',' + z);
+      if (Math.abs(z - circleZ) < 0.15) lanes.add(Math.sign(x - margX));
+      tip = Math.max(tip, z);
+    }
+    const a = lakeTraffic(4, 0),
+      b = lakeTraffic(4, trafficLengths[4]);
+    expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeLessThan(0.01);
+    expect(lanes.size).toBe(2);
+    expect(tip).toBeCloseTo(gateZ - 4, 1);
   });
   it('keeps the island, street furniture and gardens solid', () => {
-    expect(canWalk(0, circleZ)).toBe(false);
-    for (const x of [-7, 7]) expect(canWalk(x, circleZ)).toBe(true);
-    for (const z of lamps) expect(canWalk(0, z)).toBe(false);
-    for (const b of beds) expect(canWalk(b.x, b.z)).toBe(false);
-    for (const x of fountains) expect(canWalk(x, fountainZ)).toBe(false);
+    expect(canWalk(margX, circleZ)).toBe(false);
+    for (const x of [-7, 7]) expect(canWalk(margX + x, circleZ)).toBe(true);
+    for (const z of lamps) expect(canWalk(margX, z)).toBe(false);
+    for (const b of beds) expect(canWalk(margX + b.x, b.z)).toBe(false);
+    for (const x of fountains) expect(canWalk(margX + x, fountainZ)).toBe(false);
   });
 });
 
 describe('Basantapur', () => {
-  it('links both entries and all landmark approaches back to Swayambhu', () => {
-    for (const p of heritageStops) {
-      checkRoute(destinations[0], p);
-      checkRoute(p, destinations[0]);
-    }
-    checkRoute({ x: 17, z: 90 }, maru);
-    checkRoute({ x: 17, z: 170 }, maru);
-    expect(canWalk(45, 118)).toBe(true);
-    expect(canWalk(51, 118)).toBe(false);
+  it.each(heritageStops)('links $name to Swayambhu in both directions', (p) => {
+    checkRoute(destinations[0], p);
+    checkRoute(p, destinations[0]);
   });
-  it('follows the Dallu bends and gallis in both directions, including each searchable stop', () => {
+  it('closes the old shortcuts and follows the Dallu bends and gallis in both directions', () => {
+    for (const z of [90, 170]) expect(canWalk(17, z)).toBe(false);
     const route = streetRoute(destinations[0], maru, canWalk);
     for (const point of course.slice(1, -1)) expect(route).toContainEqual({ x: point.x, z: point.z });
     expect(canWalk(bridge.x + 4.2, bridge.z)).toBe(false);
@@ -154,7 +230,7 @@ describe('Basantapur', () => {
   it('leaves a continuous riding line through the gallis and both lanes of the river crossing', () => {
     for (let d = 0; d <= roadLength; d += 0.25) {
       const p = along(d);
-      if (!canWalk(p.x, p.z) || !canRide(p.z)) throw new Error('Blocked at ' + d);
+      if (!canWalk(p.x, p.z) || !canRide(p.z, p.x)) throw new Error('Blocked at ' + d);
       if (d < trafficEnd)
         for (const side of [-1, 1]) {
           const lane = roadPose(d, 1.49 * side);

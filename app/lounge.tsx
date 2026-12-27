@@ -318,6 +318,7 @@ export default function Lounge() {
       {panel==='Bus stop' && (boarded?<><Text style={s.copy}>Choose your destination</Text>
         <Button label="Chautari" onPress={()=>{setPanel(undefined);setVisit({place:'Bus stop'});}}/>
         <Button gold label="Kathmandu · Swayambhunath" onPress={()=>{setPanel(undefined);router.push('/kathmandu');}}/>
+        <Button gold label="Kathmandu · Jamal turn" onPress={()=>{setPanel(undefined);router.push({pathname:'/kathmandu',params:{arrival:'jamal'}});}}/>
         <Button gold label="Kathmandu · Soltini Casino" onPress={()=>{setPanel(undefined);router.push({pathname:'/kathmandu',params:{arrival:'soltini'}});}}/>
         <Button gold label="Nepville" onPress={()=>{setPanel(undefined);router.push('/nepville');}}/></>:
         doors?<Button gold label="Board bus" onPress={()=>{mount(false);saddle(false);setBoarded(true);}}/>:

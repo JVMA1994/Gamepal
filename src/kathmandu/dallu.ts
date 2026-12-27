@@ -1,16 +1,19 @@
 // Compressed walking distances, traced by eye from the street sequence.
 // +X south, +Z east. Each section owns its approach up to the next junction.
 // Widths include the margins for traders, poles and raised footpaths.
-// Keep the western gallis clear of the new court beside Shiva Parvati.
+// Leave the Mayalu fork and its backdrop beyond the homes on the Bishnumati.
 // Yatkha ends one metre inside the square, at the same street width.
-export const yatkhaEnd = 278;
+export const yatkhaEnd = 872;
+// Run straight out of the stair forecourt. Carry the river and the gallis
+// east together, then curve Yatkha back behind the palace to its old gate.
+export const dalluOffset = 228;
 const streets = [
   [
     'Swayambhu Marg',
     'स्वयम्भू मार्ग',
     6,
     [
-      [13, 30],
+      [0, 14],
       [31, 30],
       [48, 35],
       [61, 44],
@@ -115,13 +118,52 @@ const streets = [
       [230, 260],
       [248, 260],
       [266, 260],
+      [284, 260],
+      [302, 260],
+      [320, 260],
+      [338, 260],
+      [356, 260],
+      [374, 260],
+      [392, 260],
+      [410, 260],
+      [428, 260],
+      [446, 260],
+      [464, 260],
+      [482, 260],
+      [500, 260],
+      [518, 260],
+      [536, 260],
+      [554, 260],
+      [572, 260],
+      [590, 260],
+      [608, 260],
+      [626, 260],
+      [644, 260],
+      [662, 260],
+      [680, 260],
+      [698, 260],
+      [716, 260],
+      [734, 260],
+      [752, 260],
+      [770, 260],
+      [788, 260],
+      [806, 260],
+      [824, 260],
+      [842, 260],
+      [860, 260],
       [yatkhaEnd, 260],
     ],
   ],
 ] as const;
-export const course = streets.flatMap(([name, local, width, points], district) =>
-  points.map(([x, z]) => ({ x, z, width, name, local, district })),
-);
+export const course = streets.flatMap(([name, local, width, points], district) => {
+  const start = Array.from({ length: 13 }, (_, i) => [0, 14 + i * 18]);
+  const path = district === 0 ? [...start, [3, 245], [13, 255], ...points.slice(1)] : points;
+  return path.map(([x, z], i) => {
+    const t = Math.max(0, Math.min(1, (x - 338) / 342));
+    const offset = district === 0 && i < start.length + 2 ? 0 : dalluOffset * (1 - t * t * (3 - 2 * t));
+    return { x, z: z + offset, width, name, local, district };
+  });
+});
 let length = 0;
 export const runs = course.slice(0, -1).map((a, i) => {
   const b = course[i + 1],

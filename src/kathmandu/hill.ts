@@ -1,7 +1,8 @@
+import { parkWalk } from './transit';
 import { aisleRoute } from '../nepville/plot';
 import { leftRim, rightRim, rearRim, precinctBlocked, wheelBanks } from './summit';
 import { inOldTown, oldTownGround } from './oldTown';
-import { gateZ, onAvenue, palaceHeight } from './avenue';
+import { gateZ, margX, hotelZ, inMarg, onAvenue, palaceHeight } from './avenue';
 import { center, rise, run, stairAt, stepAt, top } from './ascent';
 export { center, rise, run, stepAt, steps, top } from './ascent';
 export const wheelRadius = 10.6;
@@ -34,17 +35,20 @@ export const allWheels = [...wheels, ...pavilionWheels];
 
 export type Point = { x: number; z: number };
 export const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
-export const ground = (z: number, x = 0) => {
+export const ground = (z: number, x = 0, deck = false) => {
   if (z <= 0) return stepAt(z) * rise;
-  if (inOldTown(x, z)) return oldTownGround(x, z);
+  if (inOldTown(x, z)) return oldTownGround(x, z, deck);
+  if (!inMarg({ x, z })) return 0;
+  x -= margX;
   if (z >= gateZ) return palaceHeight(x, z);
-  if (x < -18.8 && x > -29.2 && z >= 300.27 && z <= 303.09) return 0.35;
-  return z >= 14 && Math.abs(x) > 9 ? 0.075 : 0;
+  if (x > 18.8 && x < 29.2 && z >= hotelZ - 3.09 && z <= hotelZ - 0.27) return 0.35;
+  return Math.abs(x) > 9 ? 0.075 : 0;
 };
 export function canWalk(x: number, z: number) {
-  if (z >= 14) return onAvenue(x, z);
+  if (z >= 14 || inOldTown(x, z)) return onAvenue(x, z);
   if (z >= 0) {
-    if (Math.abs(x) > 13 || (z > 8.4 && z < 12.5 && x < -2 && x > -10)) return false;
+    if (x < -13) return parkWalk(x, z);
+    if (x > 13) return false;
     if (x > 4 && x < 8.54 && z > 0.78 && z < 4.25) return false;
     if (x < -4.34 && x > -7.88 && z > 0.65 && z < 4.53) return false;
     return !(Math.abs(x) > 7.8 && z > 1 && z < 3);

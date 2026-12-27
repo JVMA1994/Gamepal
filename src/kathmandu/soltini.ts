@@ -149,17 +149,40 @@ export function hotel() {
     m.box(x, 2.37, -0.72, 0.93, 0.15, 0.98, sand);
     m.crown(x, 2.83, -0.72, 0.414, brass);
   }
-  // Separate casino marquee in the south wing.
-  m.box(-13, 0, -0.058, 12.36, 3.17, 0.336, '#4e1e33');
-  m.box(-13, 0.11, 0.13, 4.24, 2.86, 0.09, glass);
-  m.box(-13, 2.8, 0.5, 10.58, 1.36, 1.26, '#841c37');
-  letters(m, 'CASINO', 3.03, 1.15, 0.84, light, -13);
-  for (const s of [-1, 1]) {
-    m.box(-13 + s * 0.19, 1, 0.218, 0.081, 1, 0.081, brass);
-    m.box(-13 + s * 3.67, 0.09, 0.27, 0.32, 2.79, 0.32, sand);
-    for (let i = 0; i < 6; i++) m.crown(-13 + s * (3.15 + i * 0.33), 3.49, 1.161, 0.094, brass);
+  // One shared entrance. The raised roof spans the drive, with a small
+  // gatehouse in the wing and the casino inside the main hotel portico.
+  for (const x of [6.69, 12.55]) {
+    m.box(x, 0.04, -0.67, 0.83, 4.07, 1.19, sand);
+    for (const y of [0.08, 3.46, 3.83]) m.box(x, y, -0.67, 1.04, 0.18, 1.43, slate);
+    m.box(x, 1.56, -0.045, 0.59, 0.86, 0.08, slate);
+    letters(m, 'IN', 1.85, 0.008, 0.204, light, x);
   }
-  for (let i = -10; i <= 10; i++) m.crown(-13 + i * 0.473, 2.79, 1.11, 0.087, light);
+  m.box(9.62, 3.98, -0.52, 8.22, 1.48, 1.43, slate);
+  letters(m, 'SOLTINI', 4.75, 0.22, 0.56, light, 9.62);
+  letters(m, 'HOTEL AND CASINO', 4.24, 0.22, 0.325, brass, 9.62);
+  m.box(9.62, 5.35, -0.59, 9.34, 0.15, 3.71, brass);
+  roof(m, 9.62, 5.5, -0.59, 9.68, 4.04, 1.27, tile);
+  for (const x of [7.68, 11.52]) {
+    m.branch([x, 3.58, -0.31], [x, 4.02, -0.31], 0.034, 0.034, brass);
+    m.crown(x, 3.47, -0.31, 0.24, light);
+  }
+  m.box(14.64, 0.21, -0.96, 3.32, 2.79, 1.48, brick);
+  m.box(14.64, 1.16, -0.19, 3.2, 1.71, 0.093, glass);
+  for (const x of [13.52, 14.64, 15.76]) m.box(x, 1.16, -0.1, 0.071, 1.71, 0.09, brass);
+  roof(m, 14.64, 3, -0.96, 3.97, 2.4, 0.86, tile);
+  m.box(8, 3.02, -21.71, 7.43, 0.75, 0.23, slate);
+  letters(m, 'HOTEL AND CASINO', 3.22, -21.56, 0.35, light, 8);
+  // Lounge windows and flower boxes replace the former outside casino door.
+  for (let i = 0; i < 5; i++) {
+    const x = -18.41 + i * 2.55;
+    m.box(x, 0.51, -0.01, 2.18, 3.33, 0.22, glass);
+    m.box(x, 0.51, 0.12, 0.09, 3.33, 0.092, brass);
+    m.box(x, 3.11, 0.12, 2.2, 0.076, 0.091, brass);
+    m.box(x, 0.11, 0.16, 2.32, 0.54, 0.52, slate);
+    for (let j = -3; j <= 3; j++) m.crown(x + j * 0.32, 0.73, 0.17, 0.24, j % 3 ? '#377448' : '#cf5265');
+  }
+  m.box(-13, 4, -0.071, 13.72, 0.92, 0.43, slate);
+  letters(m, 'SOLTINI LOUNGE', 4.18, 0.16, 0.51, light, -13);
   // Pool, coping, timber footbridge and a pair of lawns.
   m.box(-0.47, 0.074, -10, 13.17, 0.14, 10.28, sand);
   m.box(-0.47, 0.215, -10, 12.54, 0.016, 9.66, '#22cce9');

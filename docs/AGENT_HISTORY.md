@@ -2,6 +2,76 @@
 
 Older entries retained verbatim; current status is in `AGENTS.md`.
 
+### 2026-12-26T18:59:25-05:00 — Codex
+
+- Basantapur’s Yatkha entrance now has five modeled temples and shrines, market stalls, rickshaws, pilgrims and pigeons. Temple walk climbs Maju Dega to the eye-level gallery. The map, steps and route share src/kathmandu/maruCourt.ts. Layout and descriptive labels follow the supplied views by eye. The white Durbar and further temple groups are deferred.
+- Typecheck, 778 tests and web export passed. Checked the guided walk, return via Places, gallery sightlines and 740 × 360 controls in Chrome. Next, playtest frame pacing and camera transitions on physical phones.
+
+### 2026-12-26T18:21:52-05:00 — Codex
+
+- The Basantapur guide from Swayambhu follows Dallu, Bishnumati, Tengal, Damai Tol and Pyaphal to Yatkha Road. Walking, riding, the map and street labels share src/kathmandu/dallu.ts. Added bilingual pasals, overhead wiring, traffic and pedestrians. The route is compressed by eye with an inferred river crossing. The existing square moved as a unit to fit the approach. Durbar Marg stays in place.
+- Typecheck, 775 tests and web export passed. Walked to Basantapur, rode to Hanuman Dhoka and checked the return to the bus at 740 × 360 in Chrome. Next, detail Basantapur from the owner's references and check frame rate and camera clearance on phones.
+
+### 2026-12-26T13:22:59-05:00 — Codex
+
+- Swayambhu’s Full court walk links the left courtyard, rear shrine garden, market and stair landing. Added the gold shrines, eight covered galleries with 96 spinning wheels, saffron dome markings, gilded spire, round vajra pedestal and pilgrims. View → Stupa view orbits the landmark. Layout and proportions follow the supplied screenshots by eye.
+- Typecheck, 772 tests and web export passed. Checked the court route, clockwise lap, orbit and 740 × 360 controls in desktop Chrome. Next, playtest frame rate and camera clearance on physical phones.
+
+### 2026-12-26T12:39:50-05:00 — Codex
+
+- Expanded Swayambhu’s left courtyard with 18 shrine groups, a two-tier pagoda, fluted towers, lattice halls, 34 spinning pavilion wheels, flags, bells, benches and shop displays. The Left courtyard walk uses the footprints in src/kathmandu/summit.ts. Placement follows the screenshots by eye. The main stupa model is unchanged.
+- Typecheck, 764 tests and web export passed. Checked the landing, shops, bell alley, clockwise circuit and return to the stairs in desktop Chrome. Next, check camera clearance and performance on phones. The owner will supply the main stupa references separately.
+
+### 2026-12-26T12:06:47-05:00 — Codex
+
+- Rebuilt Swayambhu’s east stairs as 33 flights with 365 steps, two lanes around the shrine, a wooded hillside, paired guardians, prayer flags and macaques. src/kathmandu/ascent.ts supplies the layout for rendering, movement, guided walks and the map. Dimensions follow the owner's screenshots by eye.
+- Typecheck, 761 tests and web export passed. Checked the climb and descent in desktop Chrome, including a manual walk and resuming the guide near the shrine. Next, check frame pacing and camera clearance on phones.
+
+### 2026-12-26T09:21:54-05:00 — Codex
+
+- Kathmandu adds a searchable Places map (M on web), the Bishnumati crossing and a connected Basantapur square. src/kathmandu/oldTown.ts defines the compressed layout. The shrine models are interpretations based on public references including the [Nepal Tourism Board](https://ntb.gov.np/kathmandu-durbar-square). Soltini adds an illuminated hotel and water show, crystal chandelier, patterned floor and a guarded display car. No prize is awarded.
+- Typecheck, 760 tests and web export passed. Checked the map, Nepali search, walk from the bus to Basantapur, return climb, aerial view, hotel at night and casino displays in Chrome. Next, compare temple details against measured references and test frame rates and map taps on physical phones.
+
+### 2026-12-26T01:03:40-05:00 — Codex
+
+- Soltini uses a nested stack in app/casino for full-screen games and a per-visit practice balance. Five slot themes have illustrated reels, a draggable lever, Spin, payouts and winning-line highlights. Tables use full-screen felt, chips and game-specific controls. The walkable floor adds a fountain, glass flowers, arched galleries, curved slot banks, side salons and a floor plan on larger screens.
+- Typecheck, 757 tests and web export passed. Verified all 128 destinations by path search. Checked short and full pulls, payout carryover, table games, Marriage return and landscape layouts in Chrome. House payouts remain provisional. Next, test lever feel and GL performance on phones.
+
+### 2026-12-26T00:39:47-05:00 — Codex
+
+- Chautari buses offer a Soltini stop. Kathmandu links both bus stops, guides walkers and riders to Soltini, and opens the floor at the door or through Enter casino. Chautari, Kathmandu and the casino share the profile, coin and cash balances and header shortcuts. Kathmandu reuses the six-hour rentals and excludes riding from walking totals. Stairs and casino entry dismount the rider.
+- Verified typecheck, 755 tests and web export. Checked both bus routes, manual door entry, Royal Enfield travel, exiting and remounting without a second charge, and a small landscape layout in Chrome. Next, check riding and touch controls on phones.
+
+### 2026-12-26T00:20:16-05:00 — Codex
+
+- Soltini Casino on Durbar Marg opens a separate walkable floor with 30 slots, six terminals, 91 numbered tables, roaming servers and Sky Bar. Each Gamepal card game has five tables that open existing solo play. The new arcade games share 500 local practice chips per visit, separate from the wallet. See src/casino and docs/GAME_RULES.md.
+- Typecheck, 753 tests and web export passed. Checked hotel entry and exit, slot spin, roulette, blackjack, Marriage return, drinks and a narrow landscape layout in Chrome. House payouts remain provisional. Next, check crowd performance and touch targets on physical phones.
+
+### 2026-12-25T23:55:41-05:00 — Codex
+
+- Extended Durbar Marg to 160 m between King Mahendra’s roundabout and the palace gate. Eight new destinations in src/kathmandu/retail.ts have display exteriors. The shopping street has black marble paving and tree boxes, arched median fencing, and open zebra crossings.
+- Typecheck, 744 tests and web export passed. Checked guided walks, both malls, the café guitar, day and night lighting, and the scrolling directory at phone width in Chrome. Next, check frame pacing on physical phones. Store interiors and purchases remain deferred.
+
+### 2026-12-25T23:38:46-05:00 — Codex
+
+- Kathmandu now connects Swayambhu to King Mahendra’s roundabout, Durbar Marg, Narayanhiti gardens and Soltini’s pool courtyard. Walking routes and collision boundaries live in `src/kathmandu/avenue.ts`. The four Gamepal boutiques and casino are display exteriors. Purchases and casino gameplay remain deferred.
+- Typecheck, 742 tests and web export passed. Checked the guided run, statue, night lighting, clothing and shoe displays, hotel courtyard and palace garden in desktop Chrome. Next, verify rendering speed and touch navigation on phones.
+
+### 2026-12-25T19:34:09-05:00 — Codex
+
+- Kathmandu opens by bus from Chautari and Nepville. Swayambhunath has a walkable eastern approach with 365 steps, an optional guided climb and descent, a clockwise path with proximity-driven wheels, and a rotating hilltop view. The surrounding skyline is scenery. Site references include the [Nepal Tourism Board](https://ntb.gov.np/swayambhunath) and [eastern stair guide](https://www.thelongestwayhome.com/travel-guides/nepal/swayambhunath-monkey-temple.html).
+- Typecheck, 737 tests and web export passed. Checked both bus connections, the stairs, hilltop view and wheel circuit in Chrome. Next, test frame pacing and joystick control on physical phones.
+
+### 2026-12-25T18:53:00-05:00 — Codex
+
+- Starting a race at the stables opens the separate two-lap Highland Derby oval with three local opponents, inside jumps, outside bypasses, earned bursts and a device-local best ghost.
+- Verified typecheck, engine tests and Expo web export. Touch controls and difficulty need phone playtesting.
+
+### 2026-12-25T18:28:56-05:00 — Codex
+
+- The falls descend from a snowy mountain stream into the river. Three horses idle in separate roofed stalls beside the starting gate.
+- Checked both scenes in Chrome. Typecheck, 733 tests and web export passed. The circuit design awaits owner feedback.
+
 ### 2026-12-25T18:18:49-05:00 — Codex
 
 - Chungi uses single swipes through randomized concentric rings while the character juggles automatically. Targets shrink and expire sooner with each point. Typecheck, 733 tests and web export passed. Verified a mouse swipe, the next target, timeout and saved score in Chrome. Next, playtest touch difficulty on phones.

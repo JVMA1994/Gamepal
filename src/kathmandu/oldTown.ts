@@ -1,5 +1,7 @@
 import {
   gangaBounds,
+  indra,
+  copperware,
   wallBlocks,
   durbar,
   kumari,
@@ -21,6 +23,19 @@ import {
 } from './northCourt';
 import { courtLevel, templeFootprints } from './maruCourt';
 import { bridge, streetAt, onStreet, yatkhaEnd } from './dallu';
+import { shortcut, upperLevel, lakeStops, lakeBounds, lakeBlocked, lakeLabel } from './lakesidePath';
+import {
+  onSpan,
+  underSpan,
+  foot,
+  bridgeLevel,
+  jamalBlocked,
+  jamalBounds,
+  jamalLabel,
+  jamalStops,
+} from './jamalPath';
+import { annapurnaStop, asonBlocked, asonBounds, asonStop, balkumariStop } from './asonPath';
+import { janbahalBlocked, janbahalBounds, janbahalStop, tailorStop } from './janbahalPath';
 import type { Point } from './hill';
 
 // +X is south, +Z east. Distances are compressed for the existing Durbar Marg block.
@@ -52,25 +67,37 @@ const sites = [
   binayak,
   durbar,
   crafts,
+  indra,
+  copperware,
+  janbahalStop,
+  tailorStop,
+  balkumariStop,
+  asonStop,
+  annapurnaStop,
+  ...jamalStops,
+  ...lakeStops,
 ];
 // The existing square keeps its own coordinates for its models and steps.
 export const squareX = yatkhaEnd - 34,
   squareZ = 90;
 export const plaza = [33, 113, 109, 192];
-const courts = [plaza, northBounds, ...gangaBounds];
+const pavedCourts = [plaza, northBounds, ...gangaBounds];
+const courts = [...pavedCourts, ...janbahalBounds, ...asonBounds, ...jamalBounds, ...lakeBounds];
 export const inSquare = ({ x, z }: Point) =>
   courts.some(([a, b, c, d]) => x >= squareX + a && x <= squareX + c && z >= squareZ + b && z <= squareZ + d);
-// The western approach shares Z values with the roundabout but lies beyond its side streets.
+export const onSukraPath = (p: Point) =>
+  p.x < squareX + 96 && (p.z < squareZ - 52 || p.x < squareX - 282) && inSquare(p);
 export const inOldTown = (x: number, z: number) =>
-  x > 13.35 && z >= 14 && (z < 225 || (x > 50 && z <= squareZ + plaza[3]));
-export const alleys = [
-  [13, 85, 50, 95],
-  [40, 94, 50, 174],
-  [13, 166, 158, 174],
-];
+  z >= 0 && (inSquare({ x, z }) || (z >= 14 && !!streetAt(x, z)));
+const worldBlock = ([a, b, c, d]: number[]) => [a + squareX, b + squareZ, c + squareX, d + squareZ];
+// Janbahal and Ason have their own continuous paving mesh. Only add its outline to the map.
+export const pavedBlocks = pavedCourts.map(worldBlock);
 export const streetBlocks = [
-  ...alleys,
-  ...courts.map(([a, b, c, d]) => [a + squareX, b + squareZ, c + squareX, d + squareZ]),
+  ...pavedBlocks,
+  ...janbahalBounds.map(worldBlock),
+  ...asonBounds.map(worldBlock),
+  ...jamalBounds.map(worldBlock),
+  ...lakeBounds.map(worldBlock),
 ];
 export const heritageStops = sites.map((s) => ({
   ...s,
@@ -79,7 +106,13 @@ export const heritageStops = sites.map((s) => ({
   lookX: s.lookX + squareX,
   lookZ: s.lookZ + squareZ,
 }));
+export const lakeViews = lakeStops.map((stop) => heritageStops.find((s) => s.name === stop.name)!);
+export const jamalViews = jamalStops.map((stop) => heritageStops.find((s) => s.name === stop.name)!);
 export const maru = heritageStops[0];
+export const balkumariView = heritageStops.find((s) => s.name === balkumariStop.name)!;
+export const ason = heritageStops.find((s) => s.name === asonStop.name)!;
+export const annapurnaView = heritageStops.find((s) => s.name === annapurnaStop.name)!;
+export const janbahal = heritageStops.find((s) => s.name === janbahalStop.name)!;
 export const whiteDurbar = heritageStops.find((s) => s.name === durbar.name)!;
 export const market = heritageStops.find((s) => s.name === crafts.name)!;
 export const kalBhairav = heritageStops.find((s) => s.name === bhairav.name)!;
@@ -116,16 +149,15 @@ export const stalls = [
 
 const solidWalls = [...buildings, ...palaceWings, ...wallBlocks];
 export function oldTownWalk(x: number, z: number) {
-  if (alleys.some(([l, b, r, t]) => x >= l && x <= r && z >= b + 0.5 && z <= t - 0.5)) {
-    if (z > 109 && z < 127 && Math.abs(x - 45) > 4.15) return false;
-    return true;
-  }
   if (onStreet(x, z)) return true;
   if (!inSquare({ x, z })) return false;
   x -= squareX;
   z -= squareZ;
   for (const [u, v, w, d] of solidWalls)
     if (Math.abs(x - u) < w / 2 + 0.42 && Math.abs(z - v) < d / 2 + 0.42) return false;
+  if (x < -282) return !jamalBlocked(x, z) && !lakeBlocked(x, z);
+  if (x < -184) return !asonBlocked(x, z);
+  if (x < -101) return !janbahalBlocked(x, z);
   if (pathBlocked(x, z)) return false;
   if (courtLevel(x, z) === -1 || northLevel(x, z) === -1) return false;
   for (const [u, v, w, d] of otherMonuments) {
@@ -135,21 +167,31 @@ export function oldTownWalk(x: number, z: number) {
 
   return !stalls.some(([u, v]) => Math.abs(x - u) < 1.97 && Math.abs(z - v) < 1.51);
 }
-export function oldTownGround(x: number, z: number) {
+export function oldTownGround(x: number, z: number, deck = false) {
   if (!inSquare({ x, z })) {
     const q = streetAt(x, z);
     if (q) return q.district < 3 && q.width - q.lateral < 1.91 ? 0.175 : 0.075;
   }
   x -= squareX;
   z -= squareZ;
+  if (x < -282) return 0.075 + (deck ? upperLevel(x, z) : 0) + bridgeLevel(x, z, deck);
   const level = courtLevel(x, z) ?? northLevel(x, z);
   if (level !== undefined && level >= 0) return 0.075 + level;
   return 0.075 + terraceLevel(x, z);
 }
 export function oldTownLabel(p: Point) {
-  if (!inSquare(p)) return streetAt(p.x, p.z)?.name ?? (Math.abs(p.z - 118) < 9 ? 'Bishnumati' : 'Maru lane');
+  if (!inSquare(p)) return streetAt(p.x, p.z)?.name ?? 'Swayambhu Marg';
   const x = p.x - squareX,
     z = p.z - squareZ;
+  if (shortcut(x, z) || (x < -384 && (!onSpan(x, z) || underSpan(x)))) return lakeLabel(x, z);
+  if (z < -52 && x < 96) {
+    if (x < -282) return jamalLabel(x, z);
+    if (x <= -253) return asonStop.name;
+    if (Math.abs(x - balkumariStop.lookX) < 4) return balkumariStop.name;
+    if (x <= -136 && x >= -166) return 'Janbahal';
+    if (x < -63 && z < -63) return 'Yogbir Singh Marg';
+    return x < -40 ? 'Indra Chowk' : 'Sukra Path';
+  }
   if (terraceLevel(x, z) > 0) return crafts.name;
   let best = x >= 104 && z <= 113 ? 'Ganga Path' : 'Basantapur Durbar Square',
     distance = 10;
@@ -161,4 +203,30 @@ export function oldTownLabel(p: Point) {
     }
   }
   return best;
+}
+
+// Resolve one horizontal substep. A deck has a different floor and rail
+// boundary from the street directly below it. Only a stair foot changes floors.
+export function bridgeStep(
+  p: Point & { deck: boolean },
+  nextX: number,
+  nextZ: number,
+  clear: (x: number, z: number) => boolean,
+): boolean | undefined {
+  const x = nextX - squareX,
+    z = nextZ - squareZ;
+  if (x < -370 && x > -418) {
+    const was = upperLevel(p.x - squareX, p.z - squareZ);
+    const next = upperLevel(x, z);
+    if (p.deck && was) {
+      if (next) return Math.abs(next - was) < 0.18 ? true : undefined;
+      if (was > 0.17) return;
+    }
+    if (next > 0 && next <= 0.17) return true;
+    if (onSpan(x, z) && x < foot) {
+      if (p.deck || p.x >= squareX + foot) return true;
+      if (!underSpan(x)) return;
+    } else if (p.deck && onSpan(p.x - squareX, p.z - squareZ) && x < foot) return;
+  }
+  return clear(nextX, nextZ) ? false : undefined;
 }

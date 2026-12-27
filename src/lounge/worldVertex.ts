@@ -27,6 +27,9 @@ varying vec3 world;
 varying vec3 col;
 varying float distanceFog;
 mat2 rotate(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
+#ifdef ROSIE
+void clubPose(inout vec3 p, inout vec3 n);
+#endif
 void main(){
  vec3 p=pos,n=normal;
 #ifdef SOLTINI
@@ -144,6 +147,9 @@ void main(){
    p.yz=vec2(1.5,0.)+rotate(.75*bend)*(p.yz-vec2(1.5,0.));
    p.y-=.55*bend;
  }
+#endif
+#ifdef ROSIE
+ if(tablePose.x<-.5)clubPose(p,n);
 #endif
  p.xy=rotate(motion.w)*p.xy;
  p.xz=rotate(-yaw)*p.xz; n.xz=rotate(-yaw)*n.xz;

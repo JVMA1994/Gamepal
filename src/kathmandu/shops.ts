@@ -134,7 +134,7 @@ export function sneaker(m: VillageMesh, x: number, y: number, z: number, color: 
   m.box(x - 0.31, y + 0.389, z, 0.24, 0.036, 0.24, slate);
 }
 
-function showcase(m: VillageMesh, sign: string, x: number, i: number) {
+export function showcase(m: VillageMesh, sign: string, x: number, i: number) {
   const z = -0.93,
     hue = ['#a63537', '#4183bc', '#ffe2ca', '#227766'][i];
   m.box(x, 0.101, z, 1.38, 0.155, 1.18, slate);
@@ -147,6 +147,15 @@ function showcase(m: VillageMesh, sign: string, x: number, i: number) {
       m.box(x, y, z, 1.39, 0.059, 0.57, slate);
       m.box(x, y, z + 0.29, 1.39, 0.028, 0.021, cream);
       sneaker(m, x, y + 0.06, z, ['#d64936', '#268991', '#604789', '#343849', '#f49128'][(i + 2 * j) % 5]);
+    }
+  } else if (sign === 'HATS') {
+    for (let j = 0; j < 3; j++) {
+      const y = 0.39 + j * 0.87;
+      m.box(x, y, z, 1.33, 0.08, 0.94, brass);
+      m.branch([x, y + 0.08, z], [x, y + 0.14, z], 0.56, 0.55, hue);
+      m.branch([x, y + 0.14, z], [x, y + 0.47, z], 0.37, 0.31, hue);
+      m.branch([x, y + 0.47, z], [x, y + 0.5, z], 0.31, 0.005, hue);
+      m.branch([x, y + 0.15, z], [x, y + 0.24, z], 0.38, 0.37, j % 2 ? cream : ink);
     }
   } else if (sign === 'JEWELLERY') {
     m.box(x, 0.26, z, 0.97, 0.58, 0.83, '#c89556');
@@ -182,7 +191,7 @@ export function storefront({ color, sign }: (typeof shops)[number]) {
     shoes = sign === 'SHOES',
     jewel = sign === 'JEWELLERY';
   const wall = jewel ? '#d5b783' : clothing ? '#ddc5b0' : '#516270';
-  const trim = shoes ? '#1661ae' : clothing ? '#98263a' : jewel ? '#136358' : ink;
+  const trim = shoes ? '#1661ae' : clothing ? '#98263a' : jewel ? '#136358' : color;
   const height = clothing ? 13.3 : jewel ? 9.55 : shoes ? 10.7 : 12;
   m.box(0, 0, -8, 20, height, 8, wall);
   // A deep, lit showroom, with a second row of displays behind the glazing.

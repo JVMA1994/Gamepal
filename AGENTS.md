@@ -49,8 +49,9 @@ Game-rule claims need a link in `docs/GAME_RULES.md`. Prefer established rules a
 
 ## Continuing from another Codex/Claude account
 
+- [Rosie Snooker & Pool](docs/ROSIE.md) is a walkable club at Jamal’s arched gateway. Ten cue tables and six dartboards sit outside the stadium catalog. `app/rosie.tsx` opens `app/play/cue.tsx` or `app/play/darts.tsx`. Darts rules and flight are in `src/games/darts`. Keep the single-frame house presets in `src/games/cue` separate from Carrom.
 - The [README](README.md#play-in-a-local-browser) documents local setup and play. Run `npm run web -- --localhost --port 8104` for the browser walkthroughs. The White Durbar entry opens Market walk and the Basantapur entry opens Temple walk and Bhairav walk.
-- Read the [Kathmandu handoff](docs/KATHMANDU_HANDOFF.md) for the Kal Bhairav and Market walks, local coordinates, working copy recovery and Durbar Square sightlines. Track deferred walkthroughs in [docs/MAPS.md](docs/MAPS.md).
+- Read the [Kathmandu handoff](docs/KATHMANDU_HANDOFF.md) for both Ason exits, the Jamal bridges, Rani Pokhari and the Durbar Marg turn at Mayalu, local coordinates, working copy recovery and earlier Durbar Square walks. Track deferred walkthroughs in [docs/MAPS.md](docs/MAPS.md).
 - Chautari is the opening screen. Game list opens the stadium catalog at /catalog with a menu for each of the seventeen games with Play, Shop, Stats and How to play. Home and game menus share `src/arcade/ShopModal.tsx`. The Games tab and each game menu open `GameShop.tsx`. Volleyball powers in `src/games/volleyball/spikes.ts` are all unlocked. Card game settings also offer the free table picker. `WalletProvider.tsx` saves play balances, inventory and active skins together under `gamepal.wallet.v1`. Prices are in `src/arcade/shop.ts`. Keep this wallet independent of match ledgers and real money. The device stores completed results through `src/arcade/ProgressProvider.tsx`. Local games count as plays. Wins and play-money totals are solo only. Daily quests reset at local midnight and weekly quests on Mondays. Progress stores cumulative quest cash. The wallet applies new earnings since the last purchase via withRewards. The mode parameter initializes Solo or Local through `src/hooks/useInitialSolo.ts`. `src/components/GamePanels.tsx` provides shared turn and results UI. See `docs/VISUAL_ASSETS.md` for asset locations and generation prompts.
 - `src/components/TableResult.tsx` overlays results on the live table or board in all fourteen games. It plays a one-time star burst after settlement and honors Reduce Motion. View table or View board dismisses the overlay until Show results. `TableShowdown` keeps card reveals and chip transfers over the same table before settlement. The overlay uses existing seat icons and preserves game-specific scores and replay controls.
 - `TableSeatAvatar.tsx` uses the saved studio character for the profile seat (0). `AvatarProfile.tsx` supplies studio presets for other players. Map selectable sides to the profile seat in turn and result panels.
@@ -85,6 +86,76 @@ Game-rule claims need a link in `docs/GAME_RULES.md`. Prefer established rules a
 
 ## Handoff log
 
+### 2026-12-27T18:22:40-05:00 — Codex
+
+- [Rosie](docs/ROSIE.md) now models cloth slip, rolling, draw, follow, throw and cushion spin on each ball. Spin offers three cue elevations with a curved aiming guide. Dart orientation follows the flight velocity including jitter.
+- Typecheck, 900 tests and web export passed. Tested elevated right spin, drag release and turn handoff in the browser. Equipment losses and swipe response remain provisional. Next, compare soft cuts, long draw and dart accuracy on physical phones.
+
+### 2026-12-27T18:04:18-05:00 — Codex
+
+- Widened Rosie for six dartboards, animated throwers and groups of two to four at occupied cue tables. Added [Darts](docs/ROSIE.md#darts) with swipe throws, three dart sets, nine-dart high score and 501 against a computer or for two to four local players.
+- Typecheck, 885 tests and web export passed. Browser checks covered a full computer match, return to the same board and a four-player 501 handoff at 740 × 360. The quick format and dart tuning are house choices. Next, check touch sensitivity and club frame rate on physical phones.
+
+### 2026-12-27T17:51:05-05:00 — Codex
+
+- Rosie follows the saved avatar through a club with working exit doors, six animated players, eight bar guests and a bartender. Pull and release the cue or slider to shoot. Added visible ball rotation, textured rails and felt, and 20% smaller snooker pockets. See [Rosie](docs/ROSIE.md).
+- Typecheck, 877 tests and web export passed. Verified the Jamal round trip, bar, pool break and computer reply, snooker power meter and local handoff in the browser. The house presets await owner review. Next, check cue pulls near rails and frame pacing on physical phones.
+
+### 2026-12-27T17:23:05-05:00 — Codex
+
+- Added Rosie at the Jamal arch. Five pool and five snooker tables open 8-ball or 15-red snooker against the computer or a second local player. Added Planck shots, spin, placement, guides, rules, results and replay.
+- Typecheck, 871 tests and web export passed. Checked offline GL and SVG renders, routes, computer frames and simulated controls. Next, test live browser and phone input, frame pacing and the house rules in docs/ROSIE.md.
+
+### 2026-12-27T16:36:33-05:00 — Codex
+
+- The straight road from Swayambhu leads through Dallu to Basantapur. Durbar Marg turns left at Mayalu and runs past the statue, new shops and cafés, the shared Soltini hotel and casino entrance, Durbar Mall and Traffic Police to Narayanhiti. Updated Places, guides and traffic.
+- Typecheck, 856 tests and web export passed. Checked offline renders, guided trips and casino entry on foot and with all five rentals. Distances follow the references by eye. Vehicle displays are scenery. Next, test camera clearance and frame rate on phones.
+
+### 2026-12-27T15:32:53-05:00 — Codex
+
+- Jamal Skybridge now has six sidewalk stairs, open landings and a raised follow camera shared by both bridges. Added direct Jamal turn buses and moved the Swayambhu stop across from the steps to a two-bay park beside the big tree. Durbar Marg remains unchanged.
+- Typecheck, 855 tests and web export passed. Offline replays checked both travel modes, all six stairs, the east climb and descent, bus transfers and 380 street rides. Layout is estimated from the references. Next, check the boarding menu and camera turns on phones.
+
+### 2026-12-27T13:11:17-05:00 — Codex
+
+- The Mayalu ride exposed riverbank houses and rails crossing the fork. Extended Yatkha by 90 m, moved the square origin to (838, 90), adjusted the map and skyline, split long paving panels and kept pedestrians and traffic clear of the follow camera.
+- Typecheck, 853 tests and web export passed. Ran 600 guided legs and separate keyboard, joystick and bridge checks through the screen’s frame loop offline. Reviewed walk and motorbike renders with approximate lighting. Live touch input and frame rate remain unverified. Next, check the turns and traffic on a phone.
+
+### 2026-12-27T11:04:35-05:00 — Codex
+
+- Extended Jamal under the first skybridge past Durbar High School and Rani Pokhari. The other Ason lane meets the climbable three-way bridge. The guide turns right past Bishwo Jyoti Mall and Mayalu Center, then left at the planted fork. Added Pond view and nine Places stops. Yatkha grew by 234 m for clearance.
+- Typecheck, 809 tests and web export passed. Checked 272 routes, nine local links and ten fixed renders. Browser access was unavailable. The shortcut and distances are estimates. Next, test the ride on phones and continue from the merge toward the existing statue with new views.
+
+### 2026-12-27T10:20:37-05:00 — Codex
+
+- Opened the right fork at Ason through Chittadhar Marg and Bhotahity to the Jamal turn. Added the police post, clothing and brass shops, white shrine, bookstores, climbable skybridge and one-way traffic. Yatkha grew by 144 m to fit the junction.
+- Typecheck, 803 tests and web export passed. Reviewed ten fixed renders and checked six local links. Browser access was unavailable. Spacing and the divider bust are estimates. Next, check the ride and bridge on phones and continue left from the junction with new references.
+
+### 2026-12-27T01:05:10-05:00 — Codex
+
+- Extended Yogbir Singh Marg from the pink house through Balkumari to Ason Chowk. Walking, riding and Places reach both sides of the square and the front of Annapurna. The lane ends at local x −282. Yatkha grew by 126 m to clear the new market. See [Kathmandu handoff](docs/KATHMANDU_HANDOFF.md) for recovery and coordinates.
+- Typecheck, 799 tests and web export passed. Reviewed ten fixed mesh renders and confirmed the three local links returned HTTP 200. Browser access was unavailable. Spacing follows the references by eye. Next, check night lighting and phone controls, confirm the timber building and smaller temple names, and get references for the next exit.
+
+### 2026-12-27T00:24:53-05:00 — Codex
+
+- Opened Yogbir Singh Marg across the paving change at x −101 for walking and riding through Janbahal to x −184. Added Janbahal and Daura Suruwal stops in Places and the eye-level Janbahal link. The temple gate remains locked and the Ason junction is deferred.
+- Typecheck, 797 tests and web export passed. The local link returned HTTP 200. Browser access was unavailable. Next, check the map pins and camera near the rickshaw on a phone.
+
+### 2026-12-27T00:15:57-05:00 — Codex
+
+- Extended the Yogbir Singh Marg scenery through Janbahal with copperware and textile stalls, timber galleries, the recessed temple, a three-tier Machindranath pagoda with a locked gate, and a pink house with Daura Suruwal and brass shops beside the lane toward Ason. Spacing follows the supplied views by eye.
+- Typecheck, three scenery tests and web export passed. Reviewed fixed mesh renders. Movement was unchanged and untested by request. The playable lane still ends at local x −101. Next, review the art before extending the route.
+
+### 2026-12-26T23:55:13-05:00 — Codex
+
+- Cleared the backdrop hills from Sukra Path and Indra Chowk. Rebuilt the fork around the red pavilion, rickshaw rank and dark stone temple. Places now guides walkers and riders to Indra Chowk and the copperware shops past the scarves and shoes on Yogbir Singh Marg.
+- Typecheck, 794 tests and web export passed. Walked from Basantapur in Chrome, rode through the fork and checked the eye-level view and 740 × 360 map. Dimensions are estimates from the photos. Next, continue toward Ason and check frame pacing on a physical phone.
+
+### 2026-12-26T23:35:39-05:00 — Codex
+
+- Extended the left turn at Juddha Shamsher along Sukra Path past New Road Mall, Bishal Bazar and two rows of ten shop houses. Added Indra Chowk, Akash Bhairav and the fork toward Ason. Dimensions and shop order are estimated from the supplied views. The raised footpaths and parking entrance are scenery.
+- Typecheck and four focused geometry checks passed. Reviewed eight static renders with simplified lighting. In-game and movement checks remain on the [batch review checklist](docs/MAPS.md). Next, continue along the right lane toward Ason from the owner’s next references.
+
 ### 2026-12-26T22:16:49-05:00 — Codex
 
 - Built the right side of Ganga Path with 26 shop bays, metalware, a garlanded pottery arcade, tea cart, overhead wires and lodge balconies. Infill and dimensions are estimated from the supplied views.
@@ -114,73 +185,3 @@ Game-rule claims need a link in `docs/GAME_RULES.md`. Prefer established rules a
 
 - Extended Basantapur to Kal Bhairav with a sculpted relief, lamps, guardians, Great Bell, royal pillar, climbable octagonal temple, Kasthamandap, shrines, market and white palace frontage. Bhairav walk and the bilingual map connect the courts.
 - Typecheck, 783 tests and web export passed. Checked the walk, day and night views, Places and 740 × 360 controls in Chrome. Next, align the main Durbar Square using the owner’s next references. Spacing and some names remain provisional. Phone performance still needs playtesting.
-
-### 2026-12-26T18:59:25-05:00 — Codex
-
-- Basantapur’s Yatkha entrance now has five modeled temples and shrines, market stalls, rickshaws, pilgrims and pigeons. Temple walk climbs Maju Dega to the eye-level gallery. The map, steps and route share src/kathmandu/maruCourt.ts. Layout and descriptive labels follow the supplied views by eye. The white Durbar and further temple groups are deferred.
-- Typecheck, 778 tests and web export passed. Checked the guided walk, return via Places, gallery sightlines and 740 × 360 controls in Chrome. Next, playtest frame pacing and camera transitions on physical phones.
-
-### 2026-12-26T18:21:52-05:00 — Codex
-
-- The Basantapur guide from Swayambhu follows Dallu, Bishnumati, Tengal, Damai Tol and Pyaphal to Yatkha Road. Walking, riding, the map and street labels share src/kathmandu/dallu.ts. Added bilingual pasals, overhead wiring, traffic and pedestrians. The route is compressed by eye with an inferred river crossing. The existing square moved as a unit to fit the approach. Durbar Marg stays in place.
-- Typecheck, 775 tests and web export passed. Walked to Basantapur, rode to Hanuman Dhoka and checked the return to the bus at 740 × 360 in Chrome. Next, detail Basantapur from the owner's references and check frame rate and camera clearance on phones.
-
-### 2026-12-26T13:22:59-05:00 — Codex
-
-- Swayambhu’s Full court walk links the left courtyard, rear shrine garden, market and stair landing. Added the gold shrines, eight covered galleries with 96 spinning wheels, saffron dome markings, gilded spire, round vajra pedestal and pilgrims. View → Stupa view orbits the landmark. Layout and proportions follow the supplied screenshots by eye.
-- Typecheck, 772 tests and web export passed. Checked the court route, clockwise lap, orbit and 740 × 360 controls in desktop Chrome. Next, playtest frame rate and camera clearance on physical phones.
-
-### 2026-12-26T12:39:50-05:00 — Codex
-
-- Expanded Swayambhu’s left courtyard with 18 shrine groups, a two-tier pagoda, fluted towers, lattice halls, 34 spinning pavilion wheels, flags, bells, benches and shop displays. The Left courtyard walk uses the footprints in src/kathmandu/summit.ts. Placement follows the screenshots by eye. The main stupa model is unchanged.
-- Typecheck, 764 tests and web export passed. Checked the landing, shops, bell alley, clockwise circuit and return to the stairs in desktop Chrome. Next, check camera clearance and performance on phones. The owner will supply the main stupa references separately.
-
-### 2026-12-26T12:06:47-05:00 — Codex
-
-- Rebuilt Swayambhu’s east stairs as 33 flights with 365 steps, two lanes around the shrine, a wooded hillside, paired guardians, prayer flags and macaques. src/kathmandu/ascent.ts supplies the layout for rendering, movement, guided walks and the map. Dimensions follow the owner's screenshots by eye.
-- Typecheck, 761 tests and web export passed. Checked the climb and descent in desktop Chrome, including a manual walk and resuming the guide near the shrine. Next, check frame pacing and camera clearance on phones.
-
-### 2026-12-26T09:21:54-05:00 — Codex
-
-- Kathmandu adds a searchable Places map (M on web), the Bishnumati crossing and a connected Basantapur square. src/kathmandu/oldTown.ts defines the compressed layout. The shrine models are interpretations based on public references including the [Nepal Tourism Board](https://ntb.gov.np/kathmandu-durbar-square). Soltini adds an illuminated hotel and water show, crystal chandelier, patterned floor and a guarded display car. No prize is awarded.
-- Typecheck, 760 tests and web export passed. Checked the map, Nepali search, walk from the bus to Basantapur, return climb, aerial view, hotel at night and casino displays in Chrome. Next, compare temple details against measured references and test frame rates and map taps on physical phones.
-
-### 2026-12-26T01:03:40-05:00 — Codex
-
-- Soltini uses a nested stack in app/casino for full-screen games and a per-visit practice balance. Five slot themes have illustrated reels, a draggable lever, Spin, payouts and winning-line highlights. Tables use full-screen felt, chips and game-specific controls. The walkable floor adds a fountain, glass flowers, arched galleries, curved slot banks, side salons and a floor plan on larger screens.
-- Typecheck, 757 tests and web export passed. Verified all 128 destinations by path search. Checked short and full pulls, payout carryover, table games, Marriage return and landscape layouts in Chrome. House payouts remain provisional. Next, test lever feel and GL performance on phones.
-
-### 2026-12-26T00:39:47-05:00 — Codex
-
-- Chautari buses offer a Soltini stop. Kathmandu links both bus stops, guides walkers and riders to Soltini, and opens the floor at the door or through Enter casino. Chautari, Kathmandu and the casino share the profile, coin and cash balances and header shortcuts. Kathmandu reuses the six-hour rentals and excludes riding from walking totals. Stairs and casino entry dismount the rider.
-- Verified typecheck, 755 tests and web export. Checked both bus routes, manual door entry, Royal Enfield travel, exiting and remounting without a second charge, and a small landscape layout in Chrome. Next, check riding and touch controls on phones.
-
-### 2026-12-26T00:20:16-05:00 — Codex
-
-- Soltini Casino on Durbar Marg opens a separate walkable floor with 30 slots, six terminals, 91 numbered tables, roaming servers and Sky Bar. Each Gamepal card game has five tables that open existing solo play. The new arcade games share 500 local practice chips per visit, separate from the wallet. See src/casino and docs/GAME_RULES.md.
-- Typecheck, 753 tests and web export passed. Checked hotel entry and exit, slot spin, roulette, blackjack, Marriage return, drinks and a narrow landscape layout in Chrome. House payouts remain provisional. Next, check crowd performance and touch targets on physical phones.
-
-### 2026-12-25T23:55:41-05:00 — Codex
-
-- Extended Durbar Marg to 160 m between King Mahendra’s roundabout and the palace gate. Eight new destinations in src/kathmandu/retail.ts have display exteriors. The shopping street has black marble paving and tree boxes, arched median fencing, and open zebra crossings.
-- Typecheck, 744 tests and web export passed. Checked guided walks, both malls, the café guitar, day and night lighting, and the scrolling directory at phone width in Chrome. Next, check frame pacing on physical phones. Store interiors and purchases remain deferred.
-
-### 2026-12-25T23:38:46-05:00 — Codex
-
-- Kathmandu now connects Swayambhu to King Mahendra’s roundabout, Durbar Marg, Narayanhiti gardens and Soltini’s pool courtyard. Walking routes and collision boundaries live in `src/kathmandu/avenue.ts`. The four Gamepal boutiques and casino are display exteriors. Purchases and casino gameplay remain deferred.
-- Typecheck, 742 tests and web export passed. Checked the guided run, statue, night lighting, clothing and shoe displays, hotel courtyard and palace garden in desktop Chrome. Next, verify rendering speed and touch navigation on phones.
-
-### 2026-12-25T19:34:09-05:00 — Codex
-
-- Kathmandu opens by bus from Chautari and Nepville. Swayambhunath has a walkable eastern approach with 365 steps, an optional guided climb and descent, a clockwise path with proximity-driven wheels, and a rotating hilltop view. The surrounding skyline is scenery. Site references include the [Nepal Tourism Board](https://ntb.gov.np/swayambhunath) and [eastern stair guide](https://www.thelongestwayhome.com/travel-guides/nepal/swayambhunath-monkey-temple.html).
-- Typecheck, 737 tests and web export passed. Checked both bus connections, the stairs, hilltop view and wheel circuit in Chrome. Next, test frame pacing and joystick control on physical phones.
-
-### 2026-12-25T18:53:00-05:00 — Codex
-
-- Starting a race at the stables opens the separate two-lap Highland Derby oval with three local opponents, inside jumps, outside bypasses, earned bursts and a device-local best ghost.
-- Verified typecheck, engine tests and Expo web export. Touch controls and difficulty need phone playtesting.
-
-### 2026-12-25T18:28:56-05:00 — Codex
-
-- The falls descend from a snowy mountain stream into the river. Three horses idle in separate roofed stalls beside the starting gate.
-- Checked both scenes in Chrome. Typecheck, 733 tests and web export passed. The circuit design awaits owner feedback.

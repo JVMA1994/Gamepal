@@ -1,5 +1,6 @@
 import { villageMesh, type V, type VillageMesh } from '../lounge/mesh';
-import { palaceZ } from './avenue';
+import { squareX } from './oldTown';
+import { margX, palaceZ } from './avenue';
 import { center, tau, top } from './hill';
 import { flags, polar } from './temple';
 import { leftRim, rightRim, rearRim, poles, redHalls, pagoda } from './summit';
@@ -114,12 +115,14 @@ export function courtyard() {
 
 export function approach() {
   const m = villageMesh(true);
-  m.box(0, -0.6, 7, 34, 0.6, 14, stone, '#b8afa1');
+  // Tessellate the forecourt for low camera angles at the bottom step.
+  for (let x = -17; x < 17; x++)
+    for (let z = 0; z < 8; z++) m.quad([x, 0, z + 1], [x + 1, 0, z + 1], [x + 1, 0, z], [x, 0, z], '#b8afa1');
   m.box(0, -0.54, 11, 87, 0.56, 6, '#5d5860');
   for (let i = -10; i <= 10; i++) m.box(i * 4, 0.023, 11, 2, 0.008, 0.1, cream);
   for (const s of [-1, 1]) {
     for (let i = 0; i < 3; i++) house(m, s * (18 + 9 * i), 3, 8.9, 8, i + (s > 0 ? 2 : 0));
-    if (s < 0) house(m, s * 29, 20, 9, 8, 3);
+    if (s < 0) for (const x of [-38, -29]) house(m, x, 37.5, 8.95, 8, 3);
     for (let i = 0; i < 4; i++) {
       const x = s * (8.9 + 1.49 * i);
       m.box(x, 0, 2, 1.41, 1.04, 1.25, wood, '#cc8742');
@@ -134,34 +137,36 @@ export function approach() {
 
 export function landscape() {
   const m = villageMesh(true);
-  m.box(0, -5, 90, 980, 4, 840, '#a7a16d');
+  m.box(0, -5, 160, 2 * (squareX + 242), 4, 990, '#a7a16d');
+  const ridgeRadius = 62;
   for (let i = 0; i < 80; i++) {
     const a = (i * tau) / 80,
       p = polar(a, 0, 229 + seed(i) * 16);
     const x = p[0],
       z = p[2] - 95,
       h = 28 + seed(i * 3) * 27;
-    if (z > 0 && Math.abs(x) < (x > 0 ? 296 : 110)) continue;
-    m.branch([x, -4, z], [x, h, z], 62, 2, '#597e84');
+    // Keep the entire foot of the eastern ridge behind the old town.
+    if (x > 0 ? z + ridgeRadius > -48 : z > 0 && x > -110) continue;
+    m.branch([x, -4, z], [x, h, z], ridgeRadius, 2, '#597e84');
     if (h > 52) m.branch([x, h - 18, z], [x, h + 1, z], 10, 0.14, '#fffcf3');
   }
   for (let j = -8; j <= 8; j++) {
     const h = 39 + seed(j + 45) * 47,
-      x = j * 27;
-    m.branch([x, -7, palaceZ + 101], [x, h, palaceZ + 101], 66, 1, '#56768a');
-    if (h > 65) m.branch([x, h - 23, palaceZ + 101], [x, h + 1, palaceZ + 101], 19, 0.3, '#ecf8ff');
+      x = margX + j * 27;
+    m.branch([x, -7, palaceZ + 151], [x, h, palaceZ + 151], 66, 1, '#56768a');
+    if (h > 65) m.branch([x, h - 23, palaceZ + 151], [x, h + 1, palaceZ + 151], 19, 0.3, '#ecf8ff');
   }
   for (const s of [-1, 1]) {
     for (let i = 0; i < 18; i++) {
       const z = 124 + 23 * i,
-        x = s * ((s > 0 ? 465 : 155) + 22 * seed(i));
+        x = s * ((s > 0 ? squareX + 212 : 155) + 22 * seed(i));
       m.branch([x, -5, z], [x, 38 + 42 * seed(i + 8), z], 65, 0.4, '#55767c');
     }
     for (let j = 0; j < 190; j++) {
       const x = s * (56 + seed(j) * 65),
         z = 180 + seed(j + 481) * (palaceZ - 140),
         h = 6 + seed(j + 437) * 13;
-      if (x > 0 && z < 233) continue;
+      if (x > 0 && z > 224) continue;
       m.box(x, -1, z, 8, h, 7, walls[j % 6]);
       for (let y = 2; y < h - 2; y += 3) m.box(x, y, z, 8.09, 0.91, 7.08, '#6c6260');
     }
@@ -169,7 +174,8 @@ export function landscape() {
   for (let i = 0; i < 2080; i++) {
     const x = seed(i + 12) * 368 - 184,
       z = seed(i + 2004) * 380 - 265;
-    if (x > 0 && z > 13) continue;
+    // Leave room for the shop houses behind Annapurna and the Janbahal lane.
+    if (x > 0 && z + 3.04 > (x > 66 ? -48 : 13)) continue;
     if (Math.abs(x) < 46 && z > center - 43) continue;
     const h = 5 + seed(i + 802) * 15;
     m.box(x, -1, z, 6, h, 6, walls[i % walls.length], i % 3 ? '#c26b51' : '#f0dcb8');

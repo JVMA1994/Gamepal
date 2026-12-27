@@ -1,6 +1,7 @@
+import { dalluOffset, bridge } from './dallu';
 import { villageMesh, type VillageMesh, type V } from '../lounge/mesh';
 import { roof, house } from './district';
-import { streetBlocks, squareX, squareZ, otherMonuments, buildings, stalls } from './oldTown';
+import { pavedBlocks, squareX, squareZ, otherMonuments, buildings, stalls } from './oldTown';
 import { letters } from './shops';
 
 const beam = '#48201c',
@@ -191,16 +192,7 @@ function palace(m: VillageMesh, [x, z, width, depth]: number[]) {
           b = z + (side ? (k * depth) / n : -depth / 2);
         const door = !j && !k && !side;
         if (x === 35 && z === 134 && !j && !side) continue;
-        lattice(
-          m,
-          a,
-          y + (door ? 0.24 : 0.53),
-          b,
-          -1,
-          door ? 2.52 : 1.91,
-          door ? 2.62 : 1.52,
-          side,
-        );
+        lattice(m, a, y + (door ? 0.24 : 0.53), b, -1, door ? 2.52 : 1.91, door ? 2.62 : 1.52, side);
         if (door) {
           for (const s of sides) {
             m.box(
@@ -282,21 +274,14 @@ function row(x: number, z: number, n: number, angle: number) {
     });
   }
 }
-// Connections from Durbar Marg to the old river crossing and Tengal.
-row(24, 80, 4, 0);
-row(28, 100, 1, Math.PI);
-row(55, 89, 3, -Math.PI / 2);
-for (const x of [35, 55]) row(x, 134, 3, x === 35 ? Math.PI / 2 : -Math.PI / 2);
-row(25, 161, 2, 0);
-row(58, 161, 10, 0);
-row(25, 179, 14, Math.PI);
-// Homes face the water on either side of the two crossings.
+// Riverfront houses follow the Dallu crossing.
 row(65, 103, 2, 0);
 row(119, 104, 3, 0);
 row(165, 102, 6, 0);
 row(65, 135, 9, Math.PI);
 row(166, 135, 6, Math.PI);
 row(170, 145, 6, Math.PI);
+for (const h of houses) h.z += dalluOffset;
 const firstSquareHouse = houses.length;
 // A continuous shop row opposite the puppet temple. The break at z 170
 // on the north edge is the original entrance from Yatkha Road.
@@ -316,57 +301,39 @@ for (const h of houses.slice(firstSquareHouse)) {
 }
 export function laneMesh() {
   const m = villageMesh(true);
-  for (const [x, z, u, v] of streetBlocks) {
+  for (const [x, z, u, v] of pavedBlocks) {
     m.box((x + u) / 2, -0.94, (v + z) / 2, u - x, 1.015, v - z, '#a26956');
   }
   // Sunken river and stone embankments under the timber-railed crossing.
-  m.box(141, -1, 165, 257, 0.91, 320, '#937962');
-  m.box(119, -0.9, 118, 186, 0.859, 17, '#238b93');
+  m.box(141, -1, 165 + dalluOffset, 257, 0.91, 320, '#937962');
+  m.box(119, -0.9, bridge.z, 186, 0.859, 17, '#238b93');
   for (let i = 0; i < 177; i++) {
     const x = 26 + i * 1.04,
-      z = 118 + 7.6 * Math.sin(i * 41.65);
+      z = bridge.z + 7.6 * Math.sin(i * 41.65);
     m.box(x, -0.04, z, 1.83, 0.012, 0.085, i % 2 ? '#41bcc0' : '#328798');
   }
   for (let i = 0; i < 35; i++) {
     const x = 51.5 + 4.61 * i;
     if (Math.abs(x - 151) < 5) continue;
-    for (const s of sides) m.crown(x, 0.106, 118 + s * 7.79, 0.66, '#767065');
+    for (const s of sides) m.crown(x, 0.106, bridge.z + s * 7.79, 0.66, '#767065');
   }
   for (const s of sides) {
-    m.box(119, -1, 118 + 8.5 * s, 186, 1, 1, slate);
+    m.box(119, -1, bridge.z + 8.5 * s, 186, 1, 1, slate);
     for (const [x, w] of [
       [104, 84],
       [185, 56],
     ]) {
-      m.box(x, -0.45, 118 + 10.5 * s, w, 0.51, 3.24, '#748947');
-      m.box(x, -0.11, 118 + 8.87 * s, w, 0.69, 0.24, '#865348');
-      m.box(x, 0.58, 118 + 8.87 * s, w, 0.107, 0.33, '#c89875');
+      m.box(x, -0.45, bridge.z + 10.5 * s, w, 0.51, 3.24, '#748947');
+      m.box(x, -0.11, bridge.z + 8.87 * s, w, 0.69, 0.24, '#865348');
+      m.box(x, 0.58, bridge.z + 8.87 * s, w, 0.107, 0.33, '#c89875');
       for (let j = 1; j < w; j += 3) {
         const u = x - w * 0.5 + j;
-        m.box(u, 0.12, 118 + 8.87 * s, 0.31, 0.71, 0.35, beam);
-        m.box(u, 0.83, 118 + 8.87 * s, 0.39, 0.082, 0.44, slate);
-        m.crown(u, 0.31, 118 + s * 9.62, 0.604, j % 2 ? '#658043' : '#395832');
+        m.box(u, 0.12, bridge.z + 8.87 * s, 0.31, 0.71, 0.35, beam);
+        m.box(u, 0.83, bridge.z + 8.87 * s, 0.39, 0.082, 0.44, slate);
+        m.crown(u, 0.31, bridge.z + s * 9.62, 0.604, j % 2 ? '#658043' : '#395832');
       }
     }
-    for (let j = 0; j < 3; j++) m.box(45 + 4.6 * s, 0.29 + j * 0.33, 118, 0.11, 0.085, 18, beam);
-    for (let j = 0; j <= 12; j++) {
-      const x = 45 + 4.6 * s,
-        z = 109 + 1.5 * j;
-      m.box(x, 0.075, z, 0.19, 1.09, 0.19, red);
-      m.box(x, 1.16, z, 0.27, 0.124, 0.27, gilt);
-    }
-    for (const z of [109, 127]) {
-      m.box(45 + 4.6 * s, 0.07, z, 0.24, 3.46, 0.24, beam);
-      m.box(45 + 4.6 * s, 3, z, 0.55, 0.59, 0.55, light);
-      roof(m, 45 + 4.6 * s, 3.59, z, 0.92, 0.92, 0.46, slate);
-    }
   }
-  for (let i = 0; i < 54; i++)
-    m.box(45, 0.075, 109 + i / 3, 9.99, 0.008, 0.312, i % 3 ? '#a57253' : '#8b5845');
-
-  letters(m, 'TENGAL', 3.12, 85.38, 0.57, light, 30);
-  for (const x of [27, 33]) m.box(x, 0, 84.92, 0.16, 3, 0.16, beam);
-  m.box(30, 2.88, 85, 6.6, 1, 0.63, '#8b2a24');
   return m.vertices();
 }
 

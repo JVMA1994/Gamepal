@@ -1,6 +1,16 @@
 import { letters } from './shops';
 import { villageMesh, type V } from '../lounge/mesh';
-import { circleZ, crossings, fenceSpans, gateZ, lamps, trees, treeX } from './avenue';
+import {
+  margStart,
+  dividerWidth,
+  circleZ,
+  crossings,
+  fenceSpans,
+  gateZ,
+  lamps,
+  trees,
+  treeX,
+} from './avenue';
 import { house } from './district';
 
 const iron = '#34424a',
@@ -31,33 +41,40 @@ export function homes(id: number) {
 
 export function street() {
   const m = villageMesh(true),
-    mid = (14 + gateZ) / 2,
-    d = gateZ - 14;
-  m.box(0, -0.45, mid, 28, 0.45, d, '#514e58');
+    d = gateZ - margStart;
+  // Keep vertices on both sides of the viewer on the long straight.
+  // A single full-length face can drop out when viewed across the street.
+  for (let z = margStart; z < gateZ; z++) {
+    for (let x = -10; x < 10; x++)
+      m.quad([x, 0, z + 1], [x + 1, 0, z + 1], [x + 1, 0, z], [x, 0, z], '#514e58');
+  }
   const blackMarble = '#232737';
   for (const s of [-1, 1]) {
     // The cross street closes the retail axis at the monument.
     for (const [start, end] of [
-      [14, 246],
-      [254, gateZ],
+      [margStart, circleZ - 4],
+      [circleZ + 4, gateZ],
     ]) {
-      m.box(
-        s * 11.5,
-        0,
-        (start + end) / 2,
-        5,
-        0.075,
-        end - start,
-        '#b4a499',
-        start > circleZ ? blackMarble : '#cdbca7',
-      );
+      for (let z = start; z < end; z += 4) {
+        const length = Math.min(end - z, 4);
+        m.box(
+          s * 11.5,
+          0,
+          z + length / 2,
+          5,
+          0.075,
+          length,
+          '#b4a499',
+          start > circleZ ? blackMarble : '#cdbca7',
+        );
+      }
     }
-    m.box(s * 28, -0.22, circleZ, 28, 0.22, 8, '#514e58');
+    m.box(s * 26, -0.22, circleZ, 32, 0.22, 8, '#514e58');
     for (let i = 0; i < 6; i++) m.box(s * (12 + i * 4), 0.008, circleZ, 2, 0.012, 0.12, '#fff2d3');
     for (let j = -3; j <= 3; j++) m.box(s * 10, 0.011, circleZ + j, 2.1, 0.011, 0.47, '#fff2d3');
     for (let i = 0; i < 6; i++) {
-      m.box(s * 32.7, 0, 246.58 + i * 1.35, 0.33, 0.85, 0.38, iron);
-      m.box(s * 32.7, 0.76, 246.58 + i * 1.35, 0.36, 0.12, 0.41, amber);
+      m.box(s * 32.7, 0, circleZ - 3.42 + i * 1.35, 0.33, 0.85, 0.38, iron);
+      m.box(s * 32.7, 0.76, circleZ - 3.42 + i * 1.35, 0.36, 0.12, 0.41, amber);
     }
     for (const outside of [-1, 1]) {
       m.box(s * 30, -0.24, circleZ + outside * 10, 32, 0.28, 12, '#cbb493');
@@ -66,14 +83,14 @@ export function street() {
         m.box(s * 40, 1.2 + k * 3, circleZ + outside * 9, 12.08, 1.44, 9.09, '#394458');
     }
     for (const [start, end] of [
-      [14, 246],
-      [254, gateZ],
+      [margStart, circleZ - 4],
+      [circleZ + 4, gateZ],
     ])
       m.box(s * 8.69, 0.002, (start + end) / 2, 0.12, 0.009, end - start, '#ffd483');
     for (let i = 0; i < d / 2; i++)
-      if (Math.abs(15 + 2 * i - circleZ) > 4)
-        m.box(s * 9, 0.012, 15 + 2 * i, 0.19, 0.12, 2, i % 2 ? '#f3e9d3' : '#3c404b');
-    for (let z = 21; z < gateZ - 5; z += 5) {
+      if (Math.abs(margStart + 1 + 2 * i - circleZ) > 4)
+        m.box(s * 9, 0.012, margStart + 1 + 2 * i, 0.19, 0.12, 2, i % 2 ? '#f3e9d3' : '#3c404b');
+    for (let z = margStart + 4; z < gateZ - 5; z += 5) {
       if (Math.abs(z - circleZ) < 13 || crossings.some((c) => Math.abs(z - c) < 3)) continue;
       m.box(4.45 * s, 0.004, z, 0.11, 0.008, 2.14, '#fff4dc');
       if (z % 25 === 21) {
@@ -103,9 +120,43 @@ export function street() {
   }
   for (const z of crossings)
     for (let j = -9; j <= 9; j++) m.box(j * 0.9, 0.005, z, 0.46, 0.01, 2.35, '#edeae0');
-  for (let z = 19; z <= circleZ; z++) {
-    if (Math.abs(z - circleZ) < 12 || crossings.some((c) => Math.abs(z - c) < 2)) continue;
-    m.box(0, 0.002, z, 0.29, 0.13, 0.998, z % 2 ? '#f4d593' : iron);
+  // A second, tapered brick splitter with a fan palm before the roundabout.
+  for (let i = 0; i < 16; i++) {
+    const z = 166 + i;
+    const p = (s: number, d: number, y: number): V => [s * dividerWidth(z + d), y, z + d];
+    m.quad(p(-1, 0, 0.52), p(1, 0, 0.52), p(1, 1, 0.52), p(-1, 1, 0.52), '#59693d');
+    for (const side of [-1, 1]) {
+      for (const [y, h, c] of [
+        [0, 0.16, i % 2 ? iron : '#ffc358'],
+        [0.16, 0.33, '#985037'],
+        [0.49, 0.08, marble],
+      ] as const)
+        m.quad(p(side, 0, y), p(side, 1, y), p(side, 1, y + h), p(side, 0, y + h), c);
+      if (i % 2) m.crown(side * dividerWidth(z) * 0.52, 0.62, z, 0.29, i % 4 === 1 ? '#82974c' : '#3f7548');
+    }
+  }
+  for (const z of [166, 182]) m.box(0, 0, z, 2 * dividerWidth(z), 0.53, 0.11, '#8c4736');
+  m.branch([0, 0.47, 178], [0, 3.09, 178], 0.21, 0.137, '#795532');
+  for (let i = 0; i < 14; i++) {
+    const a = i * 2.4;
+    const leaf = (r: number, y: number, d = 0): V => [r * Math.cos(a + d), y, 178 + r * Math.sin(a + d)];
+    const tip = leaf(1.35, 2.65 + (i % 4) * 0.38);
+    for (const s of [-1, 1])
+      m.quad(leaf(0, 3.09), leaf(0.78, 3.73, s * 0.32), tip, leaf(0.78, 3.86), s > 0 ? '#398046' : '#839740');
+  }
+  for (const side of [-1, 1]) {
+    for (let z = margStart + 3; z < circleZ - 7; z += 16) {
+      const x = side * 10.3;
+      m.box(x, 0.07, z, 0.17, 7.9, 0.17, '#655e56');
+      for (let k = 0; k < 6; k++) {
+        const pt = (i: number): V => [
+          x + k * 0.084,
+          6.33 + k * 0.24 - (0.51 + k * 0.064) * Math.sin((i * Math.PI) / 6),
+          z + (16 * i) / 6,
+        ];
+        for (let i = 0; i < 6; i++) m.branch(pt(i), pt(i + 1), 0.024, 0.024, '#292633');
+      }
+    }
   }
   // Each stainless-steel hoop stands on the same kerb segment as its collision.
   for (const z of fenceSpans) {
@@ -152,7 +203,7 @@ export function street() {
         [3.07 * s, 7.81, z + 0.18],
         white,
       );
-      if (z > 260) {
+      if (z > circleZ) {
         m.box(s * 0.49, 3.61, z, 0.94, 1.57, 0.048, s > 0 ? '#227a8d' : '#d26147');
         m.box(s * 0.49, 3.7, z, 0.82, 0.056, 0.061, amber);
         m.box(s * 0.49, 5.02, z, 0.82, 0.056, 0.061, amber);
@@ -175,6 +226,23 @@ export function monument() {
     dark = '#252f2b',
     light = '#626963',
     gold = '#d9a540';
+  // Sandstone courses and clipped hedges around the pedestal.
+  for (let j = 0; j < 4; j++) {
+    for (let i = 0; i < 44; i++) {
+      const point = (k: number, h: number): V => {
+        const a = ((i + j * 0.5 + k) * Math.PI) / 22;
+        return [5.52 * Math.sin(a), 0.15 * j + h, 5.52 * Math.cos(a)];
+      };
+      m.quad(
+        point(0, 0),
+        point(0.99, 0),
+        point(0.99, 0.142),
+        point(0, 0.142),
+        ['#bdaf9c', '#d0bfab', '#dbccba'][(i + 2 * j) % 3],
+      );
+      m.quad(point(0, 0.142), point(0.99, 0.142), point(0.99, 0.15), point(0, 0.15), '#847569');
+    }
+  }
   // Open the hedge at either end, keeping the bronze visible above the stairs.
   for (let i = 0; i < 48; i++) {
     const p = (r: number, y: number, j = i): V => [
@@ -182,8 +250,8 @@ export function monument() {
       y,
       r * Math.cos((j * Math.PI) / 24),
     ];
-    m.tri([0, 0.34, 0], p(5.46, 0.34), p(5.46, 0.34, i + 1), marble);
-    m.quad(p(5.46, 0), p(5.46, 0.34), p(5.46, 0.34, i + 1), p(5.46, 0, i + 1), '#94887d');
+    m.tri([0, 0.34, 0], p(5.53, 0.6), p(5.53, 0.6, i + 1), marble);
+    m.quad(p(5.46, 0), p(5.53, 0.6), p(5.53, 0.6, i + 1), p(5.46, 0, i + 1), '#94887d');
     m.quad(p(5.47, 0.22), p(5.47, 0.29), p(5.47, 0.29, i + 1), p(5.47, 0.22, i + 1), amber);
     if (Math.abs(p(4.6, 0)[0]) > 1.93) {
       m.crown(...p(4.57, 0.77), 0.85, i % 2 ? '#477633' : '#356834');
@@ -215,6 +283,13 @@ export function monument() {
   m.box(0, 3.62, -1.14, 1.38, 0.81, 0.11, bronze);
   for (let j = 0; j < 4; j++) m.box(0, 3.75 + j * 0.145, -1.21, 1.03 - (j % 2) * 0.21, 0.026, 0.03, gold);
   m.box(0, 5.12, 0, 1.71, 0.14, 1.35, dark);
+  // The double pennant sits above the cloak, clear of the skyline.
+  m.branch([-0.51, 6.82, -0.51], [-0.51, 11.63, -0.51], 0.05, 0.036, gold);
+  for (const y of [10.16, 11.36]) {
+    m.tri([-0.53, y, -0.53], [-0.53, y - 1.36, -0.53], [-2.31, y - 1.36, -0.53], '#1e3d73');
+    m.tri([-0.61, y - 0.2, -0.53], [-0.61, y - 1.29, -0.53], [-2.08, y - 1.29, -0.53], '#d41f3b');
+    m.crown(-0.95, y - 0.93, -0.54, 0.182, '#fff4dc');
+  }
   // Long royal cloak, boots, sash, garlands and the arched plume.
   for (const s of [-1, 1]) {
     const foot = s > 0 ? -0.21 : 0.04;

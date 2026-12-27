@@ -375,24 +375,7 @@ function utilities(m: VillageMesh) {
 }
 
 function junctionBackdrop(m: VillageMesh) {
-  // Low tiled arcade across the cross street, then the pale corner and a receding shop row.
-  m.box(87, 0, -77.5, 20, 8.1, 9, brick);
-  roof(m, 87, 8.1, -77.5, 21.7, 10.82, 2.1, '#704339');
-  for (let i = 0; i < 6; i++) {
-    const x = 78.7 + i * 3.31;
-    for (const h of [3.46, 6.05]) niche(m, 0, x, h, -73, 1.236, true);
-    m.box(x, 0.36, -72.972, 2.92, 2.12, 0.22, dark);
-    for (let k = -4; k <= 4; k++)
-      m.box(
-        x + 0.298 * k,
-        1.54,
-        -72.798,
-        0.163,
-        0.88 - 0.217 * Math.cos(k),
-        0.13,
-        [ivory, green, '#c35c2a', '#d29730'][(k + 4) & 3],
-      );
-  }
+  // The cafe and mall on the Sukra Path corners are drawn separately.
   house(m, 74, 80.8, 3, '#ddd9cf', 'mint', 102.04);
   house(m, 80.8, 94.4, 3, '#d9b481', 'glass', 102.04);
   for (const h of [3.31, 5.89, 8.47, 11.05]) {
@@ -419,7 +402,6 @@ function junctionBackdrop(m: VillageMesh) {
       for (const s of signs) m.box(101.94, k, z + s * 1.89, 0.128, 1.395, 2.27, '#494046');
   }
   m.box(110, -0.61, -108, 22, 0.59, 70, '#7e7470');
-  m.box(82, -0.61, -63, 28, 0.59, 20, '#7e7470');
   for (const [x, z] of cornerTrees) {
     turn(
       m,
