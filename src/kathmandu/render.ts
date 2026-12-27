@@ -1,6 +1,22 @@
-import { palaceSide, kumariGhar, schoolRow } from './gangaBuildings';
+import { rightMarket, rightLodge, rightShops } from './gangaRight';
+import { juddhaShamsher } from './juddha';
+import { newRoadShops, potteryRow, newRoadBazaar, newRoadJunction, shopScale, shopWidth } from './newRoad';
+import { marketHouses, marketEnd } from './marketHouses';
+import { nautalleDurbar } from './nautalle';
+import { palaceSide, kumariGhar } from './gangaBuildings';
 import { marketBase, canopy, craftDisplay } from './craftMarket';
-import { pathShops, wares as crafts, displays as booths, carriageRow, kumari, terrace } from './gangaPath';
+import {
+  pathShops,
+  junction,
+  cornerTrees,
+  endShops,
+  wares as crafts,
+  displays as booths,
+  carriageRow,
+  kumari,
+  terrace,
+  tower as nautalle,
+} from './gangaPath';
 import { timberHall, ashoka, southMarket } from './maruSouth';
 import { greatBell, octagonalTemple, royalCourt } from './northTemples';
 import { durbarFront, pennants } from './durbarFront';
@@ -290,7 +306,13 @@ void main(){
     vec2 wall=vec2(world.x+world.z,world.y);
     if(dist<45.&&world.y>.1)c*=.83+.17*mottling(wall*2.4)+.098*noise(floor(wall*95.));
 
-    if(abs(world.y-.075)<.001){
+    vec2 road=world.xz-vec2(${squareX.toFixed(1)},${squareZ.toFixed(1)});
+    bool paving=abs(world.y-.075)<.001;
+    bool newRoad=paving && road.y<38. && road.x>=96. && road.x<=124.;
+    if(newRoad && road.y< -52.39){
+      c=vec3(.439,.423,.415)*(.9+.14*mottling(road*1.8)+.09*noise(floor(road*49.)));
+      c*=.62+.38*smoothstep(4.8,5.65,length(road-vec2(${junction.x.toFixed(1)},${junction.z.toFixed(1)})));
+    }else if(paving && !newRoad){
       bool ganga=world.x>=${(squareX + 104).toFixed(1)} && world.z>=${(squareZ + 38).toFixed(1)} && world.z<=${(squareZ + 154).toFixed(1)};
       bool square=ganga||(world.x>=${(squareX + plaza[0]).toFixed(1)}&&world.z>=${(squareZ + plaza[1]).toFixed(1)})||
         (world.x>=${(squareX + northBounds[0]).toFixed(1)}&&world.x<=${(squareX + northBounds[2]).toFixed(1)}&&world.z>=${(squareZ + northBounds[1]).toFixed(1)}&&world.z<=${(squareZ + northBounds[3]).toFixed(1)});
@@ -322,10 +344,10 @@ void main(){
       if(fract(t.y)<(square?.041:.067)||fract(t.x)<(square?.026:.05))c*=.72;
       if(dist<25.)c+=.05*noise(floor(world.xz*62.));
       c*=.59+.41*smoothstep(.13,.53,distance(world.xz,walker.xz));
-    }else if(abs(world.y-${(0.075 + terrace.height).toFixed(3)})<.001 && world.x>=${(squareX + terrace.left).toFixed(1)} && world.z<=${(squareZ + terrace.end).toFixed(1)}){
+    }else if(newRoad || (abs(world.y-${(0.075 + terrace.height).toFixed(3)})<.001 && world.x>=${(squareX + terrace.left).toFixed(1)} && world.z<=${(squareZ + terrace.end).toFixed(1)})){
       // One 2:1 herringbone pair per four cells on the diagonal.
       vec2 p=world.xz-vec2(${squareX.toFixed(1)},${squareZ.toFixed(1)});
-      vec2 grid=p*5.;
+      vec2 grid=p*(newRoad?6.:5.);
       vec2 cell=floor(grid);
       float t=mod(cell.x-cell.y,4.);
       vec2 id=cell-(t==1.?vec2(1.,0.):t==2.?vec2(0.,1.):vec2(0.));
@@ -333,11 +355,27 @@ void main(){
       vec2 seam=min(grid-id,size-grid+id);
       c=vec3(.74,.355,.225)*(.75+.29*noise(id)+.12*mottling(p*3.)+.09*noise(floor(p*68.)));
       if(min(seam.x,seam.y)<.035)c*=.68;
-      float row=clamp(floor((p.x-122.)/7.+.5),0.,2.);
-      vec2 aisle=vec2(p.x-122.-7.*row,p.y-94.+(row==1.?1.3:0.));
-      aisle.y+=6.*clamp(floor(-aisle.y/6.+.5),0.,7.);
-      c*=.62+.38*smoothstep(.0,.65,length(max(abs(aisle-vec2(.22,-.18))-vec2(.65,1.65),vec2(0.))));
+      if(newRoad){
+        float strip=abs(abs(p.x-110.)-3.87);
+        c=mix(c,vec3(.78,.618,.47),strip<.19?.74:.32);
+        if(strip<.19){
+          if(fract(p.y*1.65)<.04)c*=.63;
+          if(mod(p.y,6.)<.4)c*=.37+.17*step(.5,fract(road.y*22.));
+        }
+        c*=.68+.32*smoothstep(104.,106.7,p.x);
+        float shadeEdge=113.7+.37*sin(p.y*.29)+.23*floor(2.*sin(p.y*.77));
+        c*=1.-.24*smoothstep(shadeEdge,shadeEdge+.12,p.x)*(1.-night);
+        float pole=length(vec2(p.x-105.7,mod(p.y-1.,12.)-6.));
+        if(p.y<7.5 && p.y> -47.)c*=.61+.39*smoothstep(.23,.65,pole);
+      }else{
+        float row=clamp(floor((p.x-122.)/7.+.5),0.,2.);
+        vec2 aisle=vec2(p.x-122.-7.*row,p.y-94.+(row==1.?1.3:0.));
+        aisle.y+=6.*clamp(floor(-aisle.y/6.+.5),0.,7.);
+        c*=.62+.38*smoothstep(.0,.65,length(max(abs(aisle-vec2(.22,-.18))-vec2(.65,1.65),vec2(0.))));
+      }
       c*=.59+.41*smoothstep(.13,.53,distance(world.xz,walker.xz));
+    }else if(road.y<38. && ((road.x>90. && road.x<105.) || (road.x>115. && road.x<125.)) && world.y>2.4 && col.r>.48 && abs(col.r-col.g)<.21){
+      c*=.8+.18*mottling(wall*vec2(6.,.44))+.09*noise(floor(wall*vec2(26.,.65)));
     }else if(world.x>${(squareX + northBounds[0]).toFixed(1)} && world.z>${(squareZ + northBounds[1]).toFixed(1)} && col.r<.52 && col.g<.32 && col.r>1.5*col.g){
       float grain=mottling(wall*vec2(42.,2.7));
       c*=.82+.32*grain;
@@ -406,6 +444,12 @@ void main(){
       if(world.z>260.&&world.x<50.)light+=vec3(.76,.57,.42)*smoothstep(8.,14.,abs(world.x))*(1.-smoothstep(3.,9.,world.y));
     }
     if(world.x>14.&&world.z>14.&&world.z<320.)light+=vec3(.63,.48,.32);
+    vec2 shalik=world.xz-vec2(${(squareX+junction.x).toFixed(1)},${(squareZ+junction.z).toFixed(1)});
+    if(dot(shalik,shalik)<121.){
+      float lamp=length(vec3(abs(shalik.x)-5.26,world.y-2.8,shalik.y));
+      light+=vec3(.96,.74,.47)*(1.-smoothstep(0.,6.,lamp));
+      light+=vec3(.69,.54,.42)*smoothstep(5.,6.4,world.y)*(1.-smoothstep(.4,2.5,length(shalik)));
+    }
     if(world.z>=gate)light+=vec3(.71,.48,.26)*smoothstep(gate+31.,gate+52.,world.z);
     if(world.z>239.&&world.z<gate&&abs(world.x)>13.&&world.x<50.){
       if(world.x< -14.&&world.z>280.&&world.z<320.)light+=vec3(.44,.36,.26);
@@ -485,17 +529,30 @@ export function cityRenderer(gl: GL, look: Look) {
     asphalt = upload(paving.asphalt),
     fixtures = upload(paving.fixtures);
   const facades = Array.from({ length: 12 }, (_, i) => upload(facade(i)));
-  const pasals = new Map(
-    [...new Set([...fronts.map((f) => f.kind), ...pathShops])].map((k) => [k, upload(pasal(k))]),
-  );
+  const shopKinds = new Set([
+    ...fronts.map((f) => f.kind),
+    ...pathShops,
+    ...rightShops.map((s) => s.kind),
+    ...newRoadShops.map((s) => s.kind),
+    ...endShops.map(([, kind]) => kind),
+  ]);
+  const pasals = new Map([...shopKinds].map((k) => [k, upload(pasal(k))]));
   const maru = upload(laneMesh()),
     durbar = upload(squareMesh());
   const hall = upload(timberHall()),
     brassShrine = upload(ashoka()),
     south = upload(southMarket());
+  const metalcraft = upload(rightMarket()),
+    lodges = upload(rightLodge());
+  const pottery = upload(potteryRow()),
+    bazaar = upload(newRoadBazaar()),
+    crossroads = upload(newRoadJunction()),
+    shalik = upload(juddhaShamsher());
   const galleryWing = upload(palaceSide()),
+    palaceTower = upload(nautalleDurbar()),
     kumariHouse = upload(kumariGhar()),
-    school = upload(schoolRow()),
+    shopHouses = upload(marketHouses()),
+    ticketCourt = upload(marketEnd()),
     platform = upload(marketBase());
   const canopies = [upload(canopy(false)), upload(canopy(true))];
   const craftTables = new Map(crafts.map((k) => [k, upload(craftDisplay(k))]));
@@ -717,15 +774,70 @@ export function cityRenderer(gl: GL, look: Look) {
       }
       if (p.z > -60 && p.z < 345 && cam.x > -90) {
         draw(maru, 0, 0, 0);
+        const dx = cam.x - squareX - junction.x, dz = cam.z - squareZ;
+        if (Math.abs(dx) < 120 && dz < 140) {
+          if (Math.abs(dz - 24) < 118 && facing(squareX + 100, squareZ + 24, 21))
+            draw(pottery, squareX, 0.075, squareZ);
+          if (Math.abs(dz + 21) < 137 && facing(squareX + 101, squareZ - 21, 42)) {
+            draw(bazaar, squareX, 0.075, squareZ);
+            draw(jacaranda, squareX + 92, 0.075, squareZ - 16.4, 0.77);
+          }
+          if (dz < 94 && facing(squareX + 102, squareZ - 78, 65)) {
+            draw(crossroads, squareX, 0.075, squareZ);
+            draw(shalik, squareX + junction.x, 0.075, squareZ + junction.z, 1, Math.PI);
+            cornerTrees.forEach(([x, z], i) =>
+              draw(i ? jacaranda : woodland[1].near, squareX + x, 0.238, squareZ + z, i ? 0.87 : 0.79),
+            );
+          }
+          if (facing(squareX + 119, squareZ + 4, 39)) {
+            draw(metalcraft, squareX, 0.075, squareZ);
+            if (Math.abs(dz - 3) < 40) draw(bikeMesh('city'), squareX + 115.12, 0.075, squareZ + 3, 0.91);
+          }
+          if (facing(squareX + 120, squareZ - 47, 67)) {
+            draw(lodges, squareX, 0.075, squareZ);
+            for (let i = 0; i < 7; i++) {
+              draw(i % 3 === 1 ? jacaranda : woodland[i % 3].near,
+                squareX + 123 + 2 * (i % 2), 0.075, squareZ - 69 - i * 6.6, 0.83 + 0.07 * (i % 3), i);
+            }
+          }
+          gl.uniform1f(u.frontage, shopWidth);
+          for (const shop of rightShops) {
+            const x = squareX + shop.x, z = squareZ + shop.z;
+            if (facing(x, z, 5) && Math.hypot(x - cam.x, z - cam.z) < 52)
+              draw(pasals.get(shop.kind)!, x, 0.075, z, shopScale, -Math.PI / 2);
+          }
+          for (const shop of newRoadShops) {
+            const x = squareX + shop.x, z = squareZ + shop.z;
+            if (facing(x, z, 5) && Math.hypot(x - cam.x, z - cam.z) < 52)
+              draw(pasals.get(shop.kind)!, x, 0.075, z, shopScale, Math.PI / 2);
+          }
+          gl.uniform1f(u.frontage, 0);
+        }
         if (facing(squareX + 56, squareZ + 115, 124)) {
           if (
             facing(squareX + 114, squareZ + 92, 67) &&
             Math.hypot(cam.x - squareX - 114, cam.z - squareZ - 92) < 150
           ) {
             if (facing(squareX + 99, squareZ + 77, 43)) draw(galleryWing, squareX, 0.075, squareZ);
+            if (facing(squareX + nautalle.lookX, squareZ + nautalle.lookZ, 17))
+              draw(palaceTower, squareX + nautalle.lookX, 0.075, squareZ + nautalle.lookZ);
             if (facing(squareX + kumari.lookX, squareZ + kumari.lookZ, 19))
               draw(kumariHouse, squareX + kumari.lookX, 0.075, squareZ + kumari.lookZ);
-            draw(school, squareX, 0.075, squareZ);
+            if (facing(squareX + 149, squareZ + 96, 61)) draw(shopHouses, squareX, 0.075, squareZ);
+            if (facing(squareX + 124, squareZ + 27, 34)) {
+              draw(ticketCourt, squareX, 0.075, squareZ);
+              endShops.forEach(([offset, kind]) => {
+                const x = squareX + offset, z = squareZ + 37.38;
+                if (facing(x, z, 5) && Math.hypot(cam.x - x, cam.z - z) < 58)
+                  draw(pasals.get(kind)!, x, 0.075, z);
+              });
+              for (let i = 0; i < 6; i++) {
+                const x = squareX + 125 + Math.sin(i * 9.6) * 2, z = squareZ + 44 + Math.cos(i * 4.2) * 2.55;
+                const distance = Math.hypot(x - p.x, z - p.z);
+                if (distance < 32 && distance > 0.45)
+                  draw(pigeons[i === 2 ? 1 : 0][Math.sin(i + time * 2) > 0 ? 1 : 0], x, 0.075, z, 0.91, i * 3.64);
+              }
+            }
             draw(platform, squareX, 0.075, squareZ);
             pathShops.forEach((kind, i) => {
               const x = squareX + 144.6,

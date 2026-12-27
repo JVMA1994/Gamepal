@@ -93,7 +93,6 @@ export const monuments = [...templeFootprints, ...otherMonuments, ...shrineFootp
 export const buildings = [
   // Keep the older brick range and its roof inside the white return wall.
   [89, 106, 26, 10],
-  [98, 64, 12, 12],
   [29, 100, 20, 10],
   [35, 158.75, 4, 7.5],
   [106, 162, 6, 16],

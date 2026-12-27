@@ -178,20 +178,16 @@ function talejuTemple(m: VillageMesh, [x, z, width, , tiers, steps, rise]: numbe
   }
   pinnacle(m, x, y, z, 1.62);
 }
-function palace(m: VillageMesh, [x, z, w, d]: number[]) {
-  const tower = x === 98 && z === 64,
-    levels = tower ? 9 : 3;
+function palace(m: VillageMesh, [x, z, width, depth]: number[]) {
   let y = 0.075;
-  for (let j = 0; j < levels; j++) {
-    const h = tower ? 2.44 : 3.12;
-    const width = tower ? w - (j > 6 ? 3 : j > 3 ? 1.67 : 0) : w,
-      depth = tower ? width : d;
+  const h = 3.12;
+  for (let j = 0; j < 3; j++) {
     m.box(x, y, z, width, h, depth, brick);
     m.box(x, y, z, width + 0.18, 0.24, depth + 0.18, beam);
     for (const side of [false, true]) {
       const n = Math.floor((side ? depth : width) / 3) | 1;
       for (let k = -Math.floor(n / 2); k <= Math.floor(n / 2); k++) {
-        const a = x + (side ? (tower ? width : -width) / 2 : (k * width) / n),
+        const a = x + (side ? -width / 2 : (k * width) / n),
           b = z + (side ? (k * depth) / n : -depth / 2);
         const door = !j && !k && !side;
         if (x === 35 && z === 134 && !j && !side) continue;
@@ -200,7 +196,7 @@ function palace(m: VillageMesh, [x, z, w, d]: number[]) {
           a,
           y + (door ? 0.24 : 0.53),
           b,
-          tower && side ? 1 : -1,
+          -1,
           door ? 2.52 : 1.91,
           door ? 2.62 : 1.52,
           side,
@@ -223,15 +219,8 @@ function palace(m: VillageMesh, [x, z, w, d]: number[]) {
       }
     }
     y += h;
-    if (tower && j === levels - 1) {
-      pagodaRoof(m, x, y, z, width * 0.79, 2.51, '#9c4830');
-      y += 2.14;
-    } else if (j === levels - 1 || (tower && (j === 3 || j === 6))) {
-      roof(m, x, y, z, width + 2.68, depth + 2.68, 1.86, tower ? '#984226' : slate);
-      y += 1.47;
-    }
   }
-  if (tower) pinnacle(m, x, y + 0.37, z, 0.95);
+  roof(m, x, y, z, width + 2.68, depth + 2.68, 1.86, slate);
 }
 export function squareMesh() {
   const m = villageMesh(true);
@@ -317,7 +306,6 @@ row(113.5, 158.5, 4, -Math.PI / 2);
 row(122.5, 158.5, 3, -Math.PI / 2);
 row(131.5, 158.5, 2, -Math.PI / 2);
 row(140.5, 158.5, 1, -Math.PI / 2);
-row(108.5, 33.5, 5, 0);
 row(48.5, 108.5, 1, 0);
 row(-41, 99.5, 7, Math.PI / 2);
 row(-31.5, 159.5, 7, Math.PI);

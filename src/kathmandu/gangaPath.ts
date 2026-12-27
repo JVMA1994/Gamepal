@@ -1,10 +1,18 @@
 import type { WalkPoint } from './courtWalk';
 
 // Square-local metres. The path runs towards +X, then turns towards -Z.
+export const junction = { x: 110, z: -63, radius: 5.12 };
+export const polePositions = [7, -5, -17, -29, -41, -52];
+export const cornerTrees = [
+  [100, -55],
+  [101, -70],
+];
 // Each rectangle is [minX, minZ, maxX, maxZ] and meets the previous paving flush.
 export const gangaBounds = [
   [109, 113, 145, 154],
   [104, 38, 145, 113],
+  [104, -52.4, 115.8, 38],
+  [96, -73, 124, -52.4],
 ];
 export const durbar = { name: 'White Durbar', local: 'सेतो दरबार', x: 68, z: 126, lookX: 91, lookZ: 113 };
 export const kumari = { name: 'Kumari Ghar', local: 'कुमारी घर', x: 102, z: 128, lookX: 122, lookZ: 129 };
@@ -20,12 +28,21 @@ export const tower = { name: 'Basantapur Tower', local: 'नौतले दर�
 export const terrace = { left: 120, right: 138, start: 48, end: 97, height: 0.27, lip: 0.32 };
 export const returnWing = [96, 92.5, 16, 39];
 export const towerWings = [
-  [98, 72, 12, 4],
+  [98, 71.5, 12, 3],
   [98, 48, 12, 20],
 ];
+export const ticketHouse = [131.4, 43.1, 4.12, 3.32];
+export const endShops = [
+  [119, 'tea'],
+  [125, 'fruit'],
+  [137, 'shutter'],
+  [143, 'fabric'],
+] as const;
 export const wallBlocks = [
+  ticketHouse,
   [kumari.lookX, kumari.lookZ, 16, 26],
   returnWing,
+  [tower.lookX, tower.lookZ, 12, 12],
   ...towerWings,
   [117, 144.5, 6, 5],
   [132.5, 132, 5, 36],
@@ -75,6 +92,7 @@ export const pathShops = [
   'flower',
 ] as const;
 const fixtures = [
+  [ticketHouse[0] - 2.78, ticketHouse[1] - 0.69, 0.52, 0.52],
   [105, 92, 1.2, 15.4],
   [105, 110, 1, 2.5],
   [105, 76, 1, 3.2],
@@ -83,6 +101,8 @@ const fixtures = [
     [113.25, 129 + s * 2.4, 0.88, 0.9],
     [113.15, 129 + s * 4.1, 0.55, 0.55],
   ]),
+  ...cornerTrees.map(([x, z]) => [x, z, 0.55, 0.55]),
+  ...polePositions.map((z) => [105.7, z, 0.42, 0.42]),
   ...cornerPosts.map(([x, z]) => [x, z, 0.34, 0.34]),
   ...carriageRow.map(([x, z]) => [x, z, 1.49, 1.16]),
   [118.8, 99, 0.61, 0.61],
@@ -90,8 +110,9 @@ const fixtures = [
   ...displays.map((d) => [d.x, d.z, 0.97, 1.98]),
 ];
 export function pathBlocked(x: number, z: number) {
+  if (Math.hypot(x - junction.x, z - junction.z) < junction.radius + 0.32) return true;
   return (
-    x > 103 && (x >= 144.1 || fixtures.some(([a, b, w, d]) => Math.abs(x - a) < w && Math.abs(z - b) < d))
+    x > 99 && (x >= 144.1 || fixtures.some(([a, b, w, d]) => Math.abs(x - a) < w && Math.abs(z - b) < d))
   );
 }
 export function terraceLevel(x: number, z: number) {

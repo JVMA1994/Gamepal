@@ -1,3 +1,9 @@
+import { rightMarket, rightLodge, rightShops } from './gangaRight';
+import { juddhaShamsher } from './juddha';
+import { newRoadShops, potteryRow, newRoadBazaar, newRoadJunction } from './newRoad';
+import { pasal } from './pasal';
+import { marketHouses, marketEnd } from './marketHouses';
+import { nautalleDurbar } from './nautalle';
 import { describe, expect, it } from 'vitest';
 import { canWalk, ground } from './hill';
 import { streetRoute } from './avenue';
@@ -6,7 +12,7 @@ import { garuda, kastha } from './northCourt';
 import { temples } from './maruCourt';
 import { marketWalk, displays, terrace, wares, kumari, tower } from './gangaPath';
 import { marketBase, canopy, craftDisplay } from './craftMarket';
-import { palaceSide, schoolRow, kumariGhar } from './gangaBuildings';
+import { palaceSide, kumariGhar } from './gangaBuildings';
 
 describe('White Durbar and Ganga Path', () => {
   it('aligns Garuda with the stepped temple and the hall beyond it', () => {
@@ -49,11 +55,30 @@ describe('White Durbar and Ganga Path', () => {
       expect(ground(squareZ + terrace.end + 0.4, squareX + x)).toBeCloseTo(0.075);
     }
   });
-  it('builds finite triangles for both facades, the school row and every craft', () => {
+  it('builds finite triangles for the New Road frontage, shalik and shop displays', () => {
+    const kinds = new Set([...rightShops, ...newRoadShops].map((shop) => shop.kind));
+    for (const build of [
+      rightMarket,
+      rightLodge,
+      potteryRow,
+      newRoadBazaar,
+      newRoadJunction,
+      juddhaShamsher,
+      ...Array.from(kinds, (kind) => () => pasal(kind)),
+    ]) {
+      const mesh = build();
+      expect(mesh.length).toBeGreaterThan(0);
+      expect(mesh.length % 33).toBe(0);
+      expect(mesh.every(Number.isFinite)).toBe(true);
+    }
+  });
+  it('builds finite triangles for the palace, tower, market houses and every craft', () => {
     for (const mesh of [
       palaceSide,
+      nautalleDurbar,
       kumariGhar,
-      schoolRow,
+      marketHouses,
+      marketEnd,
       marketBase,
       () => canopy(true),
       ...wares.map((k) => () => craftDisplay(k)),

@@ -86,7 +86,7 @@ function resort(m: VillageMesh) {
   }
   m.crown(0, 30.89, -23.5, 0.57, brass);
 }
-function palm(m: VillageMesh, x: number, z: number, h: number) {
+export function palm(m: VillageMesh, x: number, z: number, h: number) {
   m.branch([x, 0, z], [x + 0.23, h, z], 0.26, 0.14, '#7a5846');
   for (let i = 0; i < 11; i++) {
     const a = i * 2.4;

@@ -2,6 +2,18 @@
 
 Older entries retained verbatim; current status is in `AGENTS.md`.
 
+### 2026-12-25T18:18:49-05:00 — Codex
+
+- Chungi uses single swipes through randomized concentric rings while the character juggles automatically. Targets shrink and expire sooner with each point. Typecheck, 733 tests and web export passed. Verified a mouse swipe, the next target, timeout and saved score in Chrome. Next, playtest touch difficulty on phones.
+
+### 2026-12-25T18:09:30-05:00 — Codex
+
+- The Nepville bus uses two lanes beyond the west fence and turns back toward the tunnel. Soil patches are 25% narrower and shorter. The bottom panels use model thumbnails for fences and two processing buildings. The grinder accepts wheat and rice. Fence purchases persist. Typecheck, 732 tests and web export passed. Checked the road, zoom, fence purchase and building panel in Chrome. Next, playtest on phones.
+
+### 2026-12-25T17:33:58-05:00 — Codex
+
+- Nepville soil patches join at the edges. Tapping soil opens planting. The farm has selectable fences, three processors, four storage house tiers and a bus stop. Profiles open farms and the local account pilot supports read-only visits between accepted friends. Checked planting, fences, mills, upgrading and the bus return in Chrome. Typecheck, 731 tests and web export passed. Next, exercise friend visits with two emulator accounts and playtest on phones.
+
 ### 2026-12-25T16:46:18-05:00 — Codex
 
 - Nepville stores individual bed sites, routes farmers through aisles, and opens more land at levels 5, 15 and 30. Level 10 opens the fishing bank. Existing saves retain their bed order. Typecheck, 731 tests and web export passed. Verified boarding and individual placement in Chrome. Next, playtest dragging on a phone.

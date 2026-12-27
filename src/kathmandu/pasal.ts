@@ -40,6 +40,11 @@ const signs = {
   lodge: ['लज', 'LODGE', '#3a486c'],
   art: ['थाङ्का', 'THANGKA', timber],
   phone: ['टेलिफोन', 'PCO', '#d68f12'],
+  metal: ['पसल', 'DHATUKALA METAL CRAFT', '#492d28'],
+  bowls: ['पसल', 'HOUSE OF SINGING BOWLS', '#59274e'],
+  photo: ['पसल', 'AINA PHOTO STUDIO', blue],
+  travel: ['पसल', 'CHARA TRAVELS', '#ca6225'],
+  shoes: ['पसल', 'EVEREST VIEW SHOES', '#a82d34'],
 };
 export type ShopKind = keyof typeof signs | 'gate' | 'home' | 'shutter';
 
@@ -329,7 +334,46 @@ export function pasal(kind: ShopKind) {
   sign(m, kind);
   const artwork = kind === 'art' || kind === 'lokta';
   const cloth = kind === 'dress' || kind === 'fabric';
-  if (kind === 'lodge' || kind === 'cycle') {
+  if (kind === 'metal') {
+    for (let j = 0; j < 2; j++) {
+      const y = 0.23 + j * 0.91;
+      m.box(0, y, -0.73, 5.39, 0.11, 1.22, timber);
+      for (let i = -3; i <= 3; i++) {
+        const c = (i + j) % 2 ? brass : steel,
+          x = i * 0.74;
+        vessel(m, x, y + 0.12, -0.51, 0.255, c);
+        m.branch([x, y + 0.51, -0.51], [x, y + 0.69, -0.51], 0.105, 0.184, c);
+        m.branch([x, y + 0.69, -0.51], [x, y + 0.71, -0.51], 0.19, 0.193, milk);
+      }
+    }
+    for (let i = -4; i <= 4; i++) {
+      const x = i * 0.576,
+        y = 2.12 + Math.sin(i * 4) * 0.233;
+      m.box(x, y, 0.08, 0.018, 2.94 - y, 0.018, brass);
+      m.branch([x, y, 0.08], [x, y - 0.25, 0.08], 0.052, 0.179, i % 2 ? steel : brass);
+      m.crown(x, y - 0.27, 0.08, 0.048, brass);
+    }
+  } else if (kind === 'bowls') {
+    for (let i = -4; i <= 4; i++) {
+      const x = i * 0.54,
+        y = 1.55 + 0.31 * Math.cos(i * 2.4);
+      m.box(x, y, -0.14, 0.021, 2.85 - y, 0.022, brass);
+      m.branch([x, y, -0.14], [x, y - 0.31, -0.14], 0.056, 0.206, brass);
+      m.crown(x, y - 0.33, -0.14, 0.05, milk);
+      for (const h of [0.31, 0.86]) {
+        m.branch([x, h, 0.08], [x, h + 0.19, 0.08], 0.131, 0.24, brass);
+        m.branch([x, h + 0.19, 0.08], [x, h + 0.22, 0.08], 0.24, 0.243, milk);
+      }
+    }
+    for (const h of [0.2, 0.75]) m.box(0, h, 0, 5.34, 0.11, 0.63, timber);
+  } else if (kind === 'photo') {
+    for (const s of [-1, 1]) {
+      m.box(1.77 * s, 0.19, -0.13, 1.41, 2.59, 0.12, milk);
+      for (let i = -3; i <= 3; i++) m.box(1.77 * s + i * 0.15, 2.18, -0.054, 0.094, 0.43, 0.04, ink);
+      m.box(1.39 * s, 1.18, 0, 0.08, 0.22, 0.1, brass);
+    }
+    paintings(m, 0, 1.49, -0.48, 2);
+  } else if (kind === 'lodge' || kind === 'cycle' || kind === 'travel') {
     for (const s of [-1, 1]) {
       m.box(s * 1.32, 0.23, -1.31, 2.51, 2.51, 0.071, '#385567');
       for (const i of [0, 1, 2, 3]) m.box(s * (0.24 + i * 0.73), 0.23, -1.252, 0.062, 2.54, 0.06, steel);
@@ -377,6 +421,12 @@ export function pasal(kind: ShopKind) {
         if (kind === 'clay' || kind === 'spices') {
           if (i % 2 === 0)
             vessel(m, x, v + 0.09, -1.08, 0.156 + 0.032 * ((i + j) % 3), j % 2 ? '#a2442a' : '#bf6339');
+        } else if (kind === 'shoes') {
+          if (i % 2) {
+            m.box(x, v + 0.09, -1, 0.437, 0.047, 0.19, milk);
+            m.box(x, v + 0.137, -1, 0.433, 0.092, 0.19, c);
+            m.box(x - 0.085, v + 0.21, -1, 0.251, 0.097, 0.18, c);
+          }
         } else if (books || cloth) {
           for (const s of [-1, 1])
             m.box(
@@ -421,9 +471,22 @@ export function pasal(kind: ShopKind) {
     } else counter(m, kind);
   }
   if (
-    ['fruit', 'tea', 'cycle', 'fabric', 'bakery', 'momo', 'mobile', 'paint', 'flower', 'dress'].includes(kind)
+    [
+      'fruit',
+      'tea',
+      'cycle',
+      'bowls',
+      'fabric',
+      'bakery',
+      'momo',
+      'mobile',
+      'paint',
+      'flower',
+      'dress',
+    ].includes(kind)
   ) {
-    const c = kind === 'cycle' ? '#efad24' : kind === 'tea' ? blue : signs[kind][2];
+    const c =
+      kind === 'bowls' ? green : kind === 'cycle' ? '#efad24' : kind === 'tea' ? blue : signs[kind][2];
     for (let i = 0; i < 18; i++) {
       const x = -2.88 + i * 0.32,
         d = i % 2 ? c : kind === 'cycle' ? ink : milk;

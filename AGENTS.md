@@ -50,7 +50,7 @@ Game-rule claims need a link in `docs/GAME_RULES.md`. Prefer established rules a
 ## Continuing from another Codex/Claude account
 
 - The [README](README.md#play-in-a-local-browser) documents local setup and play. Run `npm run web -- --localhost --port 8104` for the browser walkthroughs. The White Durbar entry opens Market walk and the Basantapur entry opens Temple walk and Bhairav walk.
-- Read the [Kathmandu handoff](docs/KATHMANDU_HANDOFF.md) for the Kal Bhairav and Market walks, local coordinates, working copy recovery and Durbar Square sightlines.
+- Read the [Kathmandu handoff](docs/KATHMANDU_HANDOFF.md) for the Kal Bhairav and Market walks, local coordinates, working copy recovery and Durbar Square sightlines. Track deferred walkthroughs in [docs/MAPS.md](docs/MAPS.md).
 - Chautari is the opening screen. Game list opens the stadium catalog at /catalog with a menu for each of the seventeen games with Play, Shop, Stats and How to play. Home and game menus share `src/arcade/ShopModal.tsx`. The Games tab and each game menu open `GameShop.tsx`. Volleyball powers in `src/games/volleyball/spikes.ts` are all unlocked. Card game settings also offer the free table picker. `WalletProvider.tsx` saves play balances, inventory and active skins together under `gamepal.wallet.v1`. Prices are in `src/arcade/shop.ts`. Keep this wallet independent of match ledgers and real money. The device stores completed results through `src/arcade/ProgressProvider.tsx`. Local games count as plays. Wins and play-money totals are solo only. Daily quests reset at local midnight and weekly quests on Mondays. Progress stores cumulative quest cash. The wallet applies new earnings since the last purchase via withRewards. The mode parameter initializes Solo or Local through `src/hooks/useInitialSolo.ts`. `src/components/GamePanels.tsx` provides shared turn and results UI. See `docs/VISUAL_ASSETS.md` for asset locations and generation prompts.
 - `src/components/TableResult.tsx` overlays results on the live table or board in all fourteen games. It plays a one-time star burst after settlement and honors Reduce Motion. View table or View board dismisses the overlay until Show results. `TableShowdown` keeps card reveals and chip transfers over the same table before settlement. The overlay uses existing seat icons and preserves game-specific scores and replay controls.
 - `TableSeatAvatar.tsx` uses the saved studio character for the profile seat (0). `AvatarProfile.tsx` supplies studio presets for other players. Map selectable sides to the profile seat in turn and result panels.
@@ -84,6 +84,21 @@ Game-rule claims need a link in `docs/GAME_RULES.md`. Prefer established rules a
 - Older handoff entries are in `docs/AGENT_HISTORY.md`. Preserve the owner’s Git identity above and inspect diffs before committing.
 
 ## Handoff log
+
+### 2026-12-26T22:16:49-05:00 — Codex
+
+- Built the right side of Ganga Path with 26 shop bays, metalware, a garlanded pottery arcade, tea cart, overhead wires and lodge balconies. Infill and dimensions are estimated from the supplied views.
+- Typecheck and two focused geometry tests passed. Inspected four static renders with simplified lighting. Movement was left untouched and untested. Next, review the in-game views in [MAPS.md](docs/MAPS.md).
+
+### 2026-12-26T21:54:31-05:00 — Codex
+
+- Extended Ganga Path’s left frontage to Juddha Shamsher with pottery stalls, shop houses, cables, a snack cart and the stepped stone monument. Positions and proportions follow the supplied views by eye. The plaque uses decorative strokes.
+- Typecheck and two focused geometry tests passed. Inspected static renders only. The right side awaits references. Movement and in-game checks remain on the [batch review checklist](docs/MAPS.md).
+
+### 2026-12-26T21:28:44-05:00 — Codex
+
+- Rebuilt the market-facing colonnade, nine-storey Nautalle Durbar, brick wings and shop houses. Added a ticket booth and framed the forward-left opening. Dimensions follow the supplied photos and views by eye.
+- Typecheck and 41 Kathmandu tests passed. The owner deferred the visual walkthrough. Use [docs/MAPS.md](docs/MAPS.md) for the batch review. The road beyond z 38 and statue await further references.
 
 ### 2026-12-26T20:56:48-05:00 — Codex
 
@@ -169,15 +184,3 @@ Game-rule claims need a link in `docs/GAME_RULES.md`. Prefer established rules a
 
 - The falls descend from a snowy mountain stream into the river. Three horses idle in separate roofed stalls beside the starting gate.
 - Checked both scenes in Chrome. Typecheck, 733 tests and web export passed. The circuit design awaits owner feedback.
-
-### 2026-12-25T18:18:49-05:00 — Codex
-
-- Chungi uses single swipes through randomized concentric rings while the character juggles automatically. Targets shrink and expire sooner with each point. Typecheck, 733 tests and web export passed. Verified a mouse swipe, the next target, timeout and saved score in Chrome. Next, playtest touch difficulty on phones.
-
-### 2026-12-25T18:09:30-05:00 — Codex
-
-- The Nepville bus uses two lanes beyond the west fence and turns back toward the tunnel. Soil patches are 25% narrower and shorter. The bottom panels use model thumbnails for fences and two processing buildings. The grinder accepts wheat and rice. Fence purchases persist. Typecheck, 732 tests and web export passed. Checked the road, zoom, fence purchase and building panel in Chrome. Next, playtest on phones.
-
-### 2026-12-25T17:33:58-05:00 — Codex
-
-- Nepville soil patches join at the edges. Tapping soil opens planting. The farm has selectable fences, three processors, four storage house tiers and a bus stop. Profiles open farms and the local account pilot supports read-only visits between accepted friends. Checked planting, fences, mills, upgrading and the bus return in Chrome. Typecheck, 731 tests and web export passed. Next, exercise friend visits with two emulator accounts and playtest on phones.
