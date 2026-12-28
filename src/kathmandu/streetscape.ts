@@ -256,6 +256,7 @@ function cables(m: VillageMesh, a: V, b: V, n: number) {
 }
 export function streetscape() {
   const m = villageMesh(true),
+    paint = villageMesh(true),
     asphalt = villageMesh(true),
     stone = villageMesh(true);
   let previous: V | undefined;
@@ -330,7 +331,7 @@ export function streetscape() {
       for (let j = 0; j < n; j++) {
         const t = ((j + 0.23) * r.span) / n,
           u = ((j + 0.65) * r.span) / n;
-        m.quad(dash(-1, t), dash(-1, u), dash(1, u), dash(1, t), '#eee8d8');
+        paint.quad(dash(-1, t), dash(-1, u), dash(1, u), dash(1, t), '#eee8d8');
       }
     }
     const side = district >= 4 ? -1 : 1;
@@ -375,7 +376,7 @@ export function streetscape() {
         );
       }
     }
-  return { fixtures: m.vertices(), asphalt: asphalt.vertices(), stone: stone.vertices() };
+  return { paint: paint.vertices(), fixtures: m.vertices(), asphalt: asphalt.vertices(), stone: stone.vertices() };
 }
 
 // A curled dog at the end of the shop row, with the muzzle resting on a paw.

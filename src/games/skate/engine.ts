@@ -13,7 +13,7 @@ import { airMoves, darkslide, handstand, meter, type AirMove } from './specials'
 import { height, pitch, rails, court, miniRamp } from './park';
 
 export const rules = {
-  id: 'monkey-jam-v3',
+  id: 'monkey-jam-v4',
   duration: 60,
   target: 2500,
   gravity: 15,
@@ -185,9 +185,9 @@ function startManual(r: Rider, kind: NonNullable<Rider['manual']>) {
 
 export function setDirection(r: Rider, steer: number, push: number) {
   if (r.remaining <= 0 || r.mode === 'bail') return;
-  const previous = r.input.held;
+  const previous = r.input.motion;
   const manual = sample(r.input, r.elapsed, steer, push);
-  if (r.hot && r.input.held !== previous && r.input.held && r.input.motion === handstand.motion) {
+  if (r.hot && r.input.motion !== previous && r.input.motion === handstand.motion) {
     if (r.mode === 'roll' && canHandstand(r)) {
       startManual(r, handstand.name);
       return;

@@ -108,7 +108,11 @@ export function valleyTerrain(m: VillageMesh, rand: () => number) {
   function ridge(length: number, point: (u: number, v: number) => V) {
     let last: V[] = [];
     for (let i = 0; i <= length; i++) {
-      const section = Array.from({ length: 6 }, (_, j) => point(i, j / 5));
+      const section = Array.from({ length: 6 }, (_, j) => {
+        const [x,y,z] = point(i, j / 5);
+        const ripple = Math.sin(i * 1.72 + j * 2.5) + .6 * Math.cos(i * .51 - j);
+        return [x + .58 * ripple, y + .83 * ripple, z - .73 * ripple] as V;
+      });
       if (i)
         for (let j = 0; j < 5; j++) {
           const a = last[j],
@@ -127,8 +131,8 @@ export function valleyTerrain(m: VillageMesh, rand: () => number) {
     -2 + v * (20 + wave(u) + 7 * Math.sin(u * 0.154)),
     -55 - 22 * v + Math.sin(u) * 2,
   ]);
-  ridge(65, (u, v) => [-61 - 17 * v + Math.sin(u), -2 + v * (19 + wave(u)), 2 * u - 75]);
-  ridge(72, (u, v) => [89 + 18 * v, -2 + v * (23 + wave(u)), 2 * u - 75]);
+  ridge(85, (u, v) => [-61 - 17 * v + Math.sin(u), -2 + v * (19 + wave(u)), 2 * u - 75]);
+  ridge(85, (u, v) => [89 + 18 * v, -2 + v * (23 + wave(u)), 2 * u - 75]);
   ridge(95, (u, v) => [
     2 * u - 82,
     -2 + v * (16 + wave(u) + 8 * Math.abs(Math.sin((u - 44) * 0.064))),

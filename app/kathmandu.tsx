@@ -1,3 +1,7 @@
+import { Speedometer, useSpeed } from '@/src/lounge/Speedometer';
+import { RunHud } from '@/src/components/RunHud';
+import { runner, input, step as runStep, keys as runKeys, type Runner } from '@/src/games/run/engine';
+import { route as runRoute } from '@/src/games/run/route';
 import { SkateHud } from '@/src/components/SkateHud';
 import { buttons } from '@/src/games/skate/controls';
 import {
@@ -50,6 +54,7 @@ import {
   Image,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   useWindowDimensions,
@@ -59,6 +64,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSaveStore } from '@/src/account/AccountProvider';
 import { useProgress } from '@/src/arcade/ProgressProvider';
 import { characterKey, readLook } from '@/src/character/catalog';
+import { WorldZoom } from '@/src/components/WorldZoom';
 import { CameraLock, useCameraLock } from '@/src/components/CameraLock';
 import { follow, steer } from '@/src/games/followCamera';
 import { Stick } from '@/src/components/sports/Stick';
@@ -96,6 +102,7 @@ import {
   casinoDoor,
   canRide,
   enteringCasino,
+  enteringMall, mallDoor, mallApproach,
   destinations,
   shops,
   streetRoute,
@@ -185,6 +192,7 @@ function route(mode: Guide, p: Point, returnToPark = true): WalkPoint[] {
 // Use the same framing for direct links and arrivals through Places.
 const margViews = [
   { key: 'statue', site: { ...statue, lookX: margX, lookZ: statue.z + 11 }, tilt: -0.36 },
+  { key: 'garden', site: { ...hotelGate, name: 'Soltini garden', local: 'सोल्टिनी बगैँचा', x: margX + 24, z: hotelZ - 7.5, lookX: margX + 24, lookZ: hotelZ - 0.5 }, tilt: -0.15 },
   { key: 'hotel', site: { ...hotelGate, lookX: margX + 38, lookZ: hotelZ + 8 }, tilt: -0.23 },
   ...shops.map((q) => ({
     key:
@@ -193,9 +201,11 @@ const margViews = [
         : q.sign === 'TRAFFIC POLICE'
           ? 'police'
           : q.sign.toLowerCase().replaceAll(' ', '-'),
-    site: { ...q, lookX: margX + 14 * q.side, lookZ: q.z },
+    site: q.sign === 'DURBAR MALL'
+      ? { ...q, ...mallApproach, lookX: mallDoor.x, lookZ: mallDoor.z }
+      : { ...q, lookX: margX + 14 * q.side, lookZ: q.z },
     tilt:
-      q.sign === 'TRAFFIC POLICE'
+      q.sign === 'DURBAR MALL' ? -0.23 : q.sign === 'TRAFFIC POLICE'
         ? -0.279
         : q.sign === 'SOFT TUNES'
           ? -0.388
@@ -220,6 +230,7 @@ const marketViews = [
     tilt: [-0.22, -0.1, -0.14, -0.11, -0.18, 0][i],
   })),
   ...margViews,
+  { key: 'sukra', site: heritageStops.find((s) => s.name === 'Sukra Path')!, tilt: 0 },
   { key: 'janbahal', site: janbahal, tilt: -0.23 },
   { key: 'balkumari', site: balkumariView, tilt: -0.055 },
   { key: 'ason', site: ason, tilt: -0.18 },
@@ -245,9 +256,22 @@ export default function Kathmandu() {
     arrivalPoint =
       marketLane?.site ??
       (marketStart ? market : durbarStart ? whiteDurbar : shrineStart ? kalBhairav : maru);
-  const [eyeLevel, setEyeLevel] = useState(shrineStart || (laneStart && arrival !== 'jamal'));
+  const [eyeLevel, setEyeLevel] = useState(shrineStart || (laneStart && arrival !== 'jamal' && arrival !== 'sukra'));
   const eye = useRef(eyeLevel);
   eye.current = eyeLevel;
+  const [rideNotice, setRideNotice] = useState('');
+  const noticeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const warnMotorbike = useCallback((bicyclesAllowed: boolean) => {
+    if (noticeTimer.current !== undefined) return;
+    setRideNotice(bicyclesAllowed
+      ? 'Can’t ride a motorbike here. Walk or use a bicycle.'
+      : 'Can’t ride a motorbike here. Continue on foot.');
+    noticeTimer.current = setTimeout(() => {
+      noticeTimer.current = undefined;
+      setRideNotice('');
+    }, 2600);
+  }, []);
+  useEffect(() => () => clearTimeout(noticeTimer.current), []);
   const [shop, showShop] = useState(false);
   const [renting, showRentals] = useState(false);
   const [emotes, showEmotes] = useState(false);
@@ -256,6 +280,7 @@ export default function Kathmandu() {
   const [photo, setPhoto] = useState('');
   const [views, showViews] = useState(false);
   const [mounted, mount] = useState(false);
+  const sampleSpeed = useSpeed();
   const { rental, remaining } = useRental();
   const bike = mounted ? rental?.model : undefined;
   const riding = useRef(bike);
@@ -285,6 +310,7 @@ export default function Kathmandu() {
     road: express || squareStart,
     soltini: express,
     rideable: true,
+    footpath: true,
   });
   const [directory, showDirectory] = useState(false);
   const [light, setLight] = useState<number>();
@@ -336,25 +362,36 @@ export default function Kathmandu() {
     dragX: 0,
     dragY: 0,
   });
+  const zoom = useRef(1);
+  const [distancePercent, setDistancePercent] = useState(100);
+  function cameraDistance(percent: number) {
+    const distance = clamp(percent, 55, 190);
+    zoom.current = distance / 100;
+    setDistancePercent(distance);
+    setEyeLevel(false);
+    setOverview(false);
+  }
   const lock = useCameraLock();
   const axis = useRef({ x: 0, z: 0, fast: false });
   const path = useRef<WalkPoint[]>([]);
   const paused = useRef(false);
   const entering = useRef(false);
   const modalOpen = boarding || directory || renting || shop || views || emotes || !!photo;
+  const [running, setRunning] = useState<Runner | null>(() => arrival === 'run' ? runner(Date.now()) : null);
+  const dash = useRef(running);
   const skate = useRef<Rider | null>(null);
   const [skating, setSkating] = useState<Rider | null>(null);
   const [breakTime, setBreakTime] = useState(false);
   paused.current = modalOpen || breakTime;
   const enterVenue = useCallback(
-    (venue: '/casino' | '/rosie') => {
+    (venue: '/casino' | '/rosie' | '/showroom') => {
       if (entering.current) return;
       entering.current = true;
       path.current = [];
       setGuide(undefined);
       mount(false);
       setOverview(false);
-      const outside = venue === '/rosie' ? rosieDoorstep : doorstep;
+      const outside = venue === '/showroom' ? mallDoor : venue === '/rosie' ? rosieDoorstep : doorstep;
       Object.assign(player.current, outside, { deck: false, stride: 0 });
       Object.assign(view.current, { angle: outside.yaw - Math.PI, tilt: -0.078 });
       router.push(venue);
@@ -378,6 +415,15 @@ export default function Kathmandu() {
     [stop],
   );
 
+  function changeRun(start: boolean) {
+    stop();
+    move(0, 0);
+    mount(false);
+    riding.current = undefined;
+    setOverview(false);
+    dash.current = start ? runner(Date.now()) : null;
+    setRunning(dash.current);
+  }
   function changeSkate(mode: 'free' | 'jam' | 'walk') {
     stop();
     move(0, 0);
@@ -423,7 +469,8 @@ export default function Kathmandu() {
     const p = player.current;
     const descent = p.z < 0 && !inside(p.x, p.z) ? route('Descend', p, false) : [];
     const start = descent.at(-1) ?? p;
-    path.current = [...descent, ...streetRoute(start, destination, canWalk)];
+    const end = destination.name === 'Durbar Mall' ? mallApproach : destination;
+    path.current = [...descent, ...streetRoute(start, end, canWalk)];
     view.current.angle = destination.z > p.z ? Math.PI : 0;
     view.current.tilt = 0;
     if (path.current.length) setGuide(destination.name);
@@ -471,6 +518,7 @@ export default function Kathmandu() {
     }
     function clear() {
       keys.clear();
+      if (dash.current?.phase === 'playing') dash.current.phase = 'paused';
       if (skate.current) {
         resetInput(skate.current);
         if (skate.current.remaining > 0) setBreakTime(true);
@@ -486,6 +534,14 @@ export default function Kathmandu() {
     }
     function key(e: KeyboardEvent) {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (dash.current) {
+        const action = runKeys[e.code];
+        if (action) {
+          e.preventDefault();
+          if (!e.repeat && e.type === 'keydown') input(dash.current, action);
+        }
+        return;
+      }
       const r = skate.current;
       if (r) {
         const button = buttons[e.code as keyof typeof buttons];
@@ -539,6 +595,19 @@ export default function Kathmandu() {
       const held = (a: string, b: string) => Number(keys.has(a) || keys.has(b));
       const stick = axis.current,
         goal = path.current[0];
+      const race = dash.current;
+      if (race) {
+        keys.clear();
+        runStep(race, dt);
+        const pos = runRoute(race.d, race.dir, race.offset);
+        const back = runRoute(race.d - race.dir * 3.55, race.dir);
+        const ahead = runRoute(race.d + race.dir * 3, race.dir);
+        const cam = { x: back.x, z: back.z, y: ground(pos.z, pos.x) + 2.65,
+          angle: Math.atan2(back.x - ahead.x, back.z - ahead.z), tilt: 0.33 };
+        scene.draw(cam, { ...p, ...pos, race, deck: false, stride: Math.sin(race.total * 3) }, angles, time, lighting.current);
+        frame = requestAnimationFrame(tick);
+        return;
+      }
       const r = skate.current;
       if (r) {
         advance(r, dt, ...skateAxes());
@@ -708,27 +777,41 @@ export default function Kathmandu() {
       // Slow guided walks at occupied waypoints so a crowded entrance cannot strand the guide.
       if (goal && !scene.contact.allows(p,p.x+dx*travel,p.z+dz*travel)) travel*=.32;
       // Short steps keep motorbikes from skipping the median or narrow obstacles.
+      const motor = model && vehicles[model].motor;
+      // Manual riders stay mounted at the boundary. Guided routes continue on foot.
+      function permitsMotor(a: number, b: number, deck: boolean) {
+        if (!motor || goal || canRide(b, a, deck, true)) return true;
+        warnMotorbike(canRide(b, a, deck));
+        return false;
+      }
+      const nudge = scene.contact.yieldStep(p, !goal && !dx && !dz && !skate.current,
+        (a,b)=>bridgeStep(p,a,b,canWalk) === p.deck && (!motor || canRide(b, a, p.deck, true)));
+      if (nudge) Object.assign(p,nudge);
       const count = Math.ceil(travel / 0.25);
       for (let i = 0; i < count; i++) {
         const nextX = p.x + (dx * travel) / count;
         const xLevel = bridgeStep(p, nextX, p.z, canWalk);
-        if (xLevel !== undefined && (goal || scene.contact.allows(p,nextX,p.z))) {
+        if (xLevel !== undefined && permitsMotor(nextX, p.z, xLevel) && (goal || scene.contact.allows(p,nextX,p.z))) {
           p.deck = xLevel;
           p.x = nextX;
         }
         const nextZ = p.z + (dz * travel) / count;
         // Follow a bending parapet when pushing forward against it.
         const zLevel = bridgeStep(p, p.x, nextZ, canWalk);
-        if (zLevel !== undefined && (goal || scene.contact.allows(p,p.x,nextZ))) {
+        if (zLevel !== undefined && permitsMotor(p.x, nextZ, zLevel) && (goal || scene.contact.allows(p,p.x,nextZ))) {
           p.deck = zLevel;
           p.z = nextZ;
         } else if (zLevel === undefined && !inside(p.x, p.z) && nextZ < 0 && nextZ > -run) {
           const aligned = p.x + stairAt(-nextZ).x - stairAt(-p.z).x;
-          if (canWalk(aligned, nextZ)) {
+          if (canWalk(aligned, nextZ) && permitsMotor(aligned, nextZ, false)) {
             p.x = aligned;
             p.z = nextZ;
           }
         }
+      }
+      if (!goal && enteringMall(p, dx)) {
+        enterVenue('/showroom');
+        return;
       }
       if (!goal && enteringCasino(p, dx)) {
         enterVenue('/casino');
@@ -738,11 +821,13 @@ export default function Kathmandu() {
         enterVenue('/rosie');
         return;
       }
-      if (model && !canRide(p.z, p.x, p.deck)) {
+      if (model && !canRide(p.z, p.x, p.deck, vehicles[model].motor)) {
+        if (motor) warnMotorbike(canRide(p.z, p.x, p.deck));
         riding.current = undefined;
         mount(false);
       }
       const moved = Math.hypot(p.x - x, p.z - z);
+      sampleSpeed(model && (goal || dx || dz) ? moved : 0, dt);
       if (moved) {
         if (!following && (!goal || path.current.length)) p.yaw = Math.atan2(dx, dz);
         if (model) p.travel += moved;
@@ -774,9 +859,10 @@ export default function Kathmandu() {
               : '';
       const soltini = atSoltini(p);
       const rideable = canRide(p.z, p.x, p.deck);
-      const key = [step, bus, spun, road, place, soltini, rideable].join('/');
+      const footpath = !canRide(p.z,p.x,p.deck,true);
+      const key = [step, bus, spun, road, place, soltini, rideable, footpath].join('/');
       if (previousStatus !== key) {
-        setStatus({ step, bus, spun, road, place, soltini, rideable });
+        setStatus({ step, bus, spun, road, place, soltini, rideable, footpath });
         previousStatus = key;
       }
       cameraY += (ground(p.z, p.x, p.deck) - cameraY) * (1 - Math.exp(-dt * 28));
@@ -784,7 +870,8 @@ export default function Kathmandu() {
         cos = Math.cos(v.angle);
       // Pull back as the camera turns toward the taller mall facades.
       const storefrontView = inMarg(p) && p.z < gateZ ? clamp((-(p.x - margX) * sin) / 3, 0, 1) : 0;
-      let range = p.deck ? 4.6 : 5.9 + 4.05 * storefrontView;
+      const scale = zoom.current;
+      let range = scale * (p.deck ? 4.6 : 5.9 + 4.05 * storefrontView);
       // Shorten the boom when a shrine, wall or the dome would hide the avatar.
       {
         for (let r = 0.6; r < range; r += 0.25) {
@@ -792,7 +879,7 @@ export default function Kathmandu() {
           const cx = p.x + r * sin;
           const blocked = p.deck
             ? bridgeCameraBlocked(cx - squareX, cz - squareZ)
-            : cz >= 14 && !inside(cx, cz) && !onApron(cx, cz)
+            : (cz >= 14 || inSquare({ x: cx, z: cz })) && !inside(cx, cz) && !onApron(cx, cz)
               ? cameraBlocked(cx, cz)
               : cz <= -run
                 ? !summitClear(cx, cz, true)
@@ -817,19 +904,23 @@ export default function Kathmandu() {
         ground(p.z + range * cos, p.x + range * sin) + 0.61,
         cameraY + 1.0 + 1.05 * storefrontView + range * (0.13 + Math.tan(tilt + 0.185) * 0.72),
       );
+      // As the boom shortens beside a stall, lift it and aim at the torso.
+      const tight = road ? clamp((3.5 - range) / 2.4, 0, 1) : 0;
+      const followHeight = height + tight * Math.max(0, cameraY + 2.65 - height);
+      const followTilt = tilt + 0.144 * storefrontView;
       const deckTilt = clamp(v.tilt, -0.25, 0.55);
-      const deckHeight = 3.94 + 1.8 * deckTilt;
+      const deckHeight = 1.48 + scale * (2.46 + 1.8 * deckTilt);
       const onSukra = aerial.current && onSukraPath(p);
       const camera =
         atSkate && aerial.current
           ? { x: 38 + sin * 32, z: -6 + cos * 32, y: 42, angle: v.angle, tilt: 0.91 }
           : inside(p.x, p.z)
             ? {
-                x: p.x + sin * 5,
-                z: p.z + cos * 5,
-                y: Math.max(1.8, cameraY + 3.1),
+                x: p.x + sin * 5 * scale,
+                z: p.z + cos * 5 * scale,
+                y: Math.max(1.8, cameraY + 1.45 + 1.65 * scale),
                 angle: v.angle,
-                tilt: Math.atan2(Math.max(1.8, cameraY + 3.1) - cameraY - 1.45, 5) + v.tilt - 0.21,
+                tilt: Math.atan2(Math.max(1.8, cameraY + 1.45 + 1.65 * scale) - cameraY - 1.45, 5 * scale) + v.tilt - 0.21,
               }
             : aerial.current === 'stupa'
               ? stupaCamera(orbit.current.angle, orbit.current.elevation)
@@ -893,14 +984,14 @@ export default function Kathmandu() {
                         angle: v.angle,
                         tilt: Math.atan2(deckHeight - 1.48, range) + 0.24 * deckTilt,
                       }
-                    : (inSquare(p) || inMarg(p)) && !model && (eye.current || cameraY > 5.02 || range < 1.42)
+                    : (inSquare(p) || inMarg(p)) && !model && (eye.current || (scale === 1 && cameraY > 5.02))
                       ? { x: p.x, z: p.z, y: cameraY + 1.47, angle: v.angle, tilt }
                       : {
                           x: p.x + sin * range,
                           z: p.z + cos * range,
-                          y: height,
+                          y: followHeight,
                           angle: v.angle,
-                          tilt: tilt + 0.144 * storefrontView,
+                          tilt: followTilt + tight * (Math.atan2(followHeight - cameraY - 1.05, range) - followTilt),
                         };
       const pose = gesture.current;
       if (pose) pose.start ??= time;
@@ -964,7 +1055,7 @@ export default function Kathmandu() {
       cancelAnimationFrame(frame);
       scene?.dispose();
     };
-  }, [focused, gl, move, stop, store, walk, enterVenue]);
+  }, [focused, gl, move, stop, store, walk, enterVenue, sampleSpeed, warnMotorbike]);
 
   const button = (label: string, press: () => void, bright = false) => (
     <Pressable accessibilityRole="button" style={[styles.button, bright && styles.gold]} onPress={press}>
@@ -988,11 +1079,16 @@ export default function Kathmandu() {
     stop();
     showDirectory(true);
   };
-  const toggleRide = (on: boolean) => {
-    mount(on);
+  const toggleRide = (on: boolean, model = rental?.model) => {
+    const p = player.current;
+    const motor = !!model && vehicles[model].motor;
+    const allowed = canRide(p.z, p.x, p.deck, motor);
+    if (on && motor && !allowed) warnMotorbike(canRide(p.z, p.x, p.deck));
+    mount(on && allowed);
     setOverview(false);
     showRentals(false);
   };
+  const motorRestricted = rental && vehicles[rental.model].motor && status.footpath;
   const location = (
     <View
       pointerEvents="none"
@@ -1046,7 +1142,7 @@ export default function Kathmandu() {
       >
         <View
           style={StyleSheet.absoluteFill}
-          pointerEvents={skating ? 'none' : 'auto'}
+          pointerEvents={running || skating ? 'none' : 'auto'}
           accessibilityLabel="Drag to look around Kathmandu"
           onStartShouldSetResponder={() => true}
           onResponderGrant={(e) => {
@@ -1070,7 +1166,7 @@ export default function Kathmandu() {
             v.dragY = pageY;
           }}
         />
-        {skating ? (
+        {running ? <RunHud r={running} exit={() => changeRun(false)} /> : skating ? (
           <SkateHud
             r={skating}
             left={left}
@@ -1097,16 +1193,31 @@ export default function Kathmandu() {
               <WorldHeader width={room} openShop={() => showShop(true)}>
                 {location}
               </WorldHeader>
+              {bike && vehicles[bike].motor && <Speedometer sample={sampleSpeed} />}
             </View>
             <View
               style={[styles.row, { position: 'absolute', top: inset.top + 72, right: inset.right + 10 }]}
             >
-              {ready && button('View', () => showViews(true))}
+              {ready && button('View', () => { setDistancePercent(Math.round(zoom.current * 100)); showViews(true); })}
               {(failed || (!guide && (status.bus || status.place === casinoDoor.name))) &&
                 button('Board bus', () => board(true))}
             </View>
+            {rideNotice && !modalOpen && (
+              <View
+                pointerEvents="none"
+                style={[styles.label, styles.notice, { top: inset.top + (room < 740 ? 117 : 74) }]}
+              >
+                <Text accessibilityLiveRegion="polite" style={[styles.copy, { textAlign: 'center' }]}>
+                  {rideNotice}
+                </Text>
+              </View>
+            )}
             {ready && (
               <>
+                {!overview && <WorldZoom zoom={zoom} onZoom={()=>setEyeLevel(false)} reset={() => {
+                  setEyeLevel(false);
+                  Object.assign(view.current, {angle: player.current.yaw - Math.PI, tilt: 0});
+                }} />}
                 <View
                   style={[
                     styles.stick,
@@ -1165,6 +1276,8 @@ export default function Kathmandu() {
                             true,
                           )}
                         {status.soltini && button('Enter casino', () => enterVenue('/casino'), true)}
+                        {!status.step && (!status.road || status.place.startsWith('Swayambhu Marg')) &&
+                          button('Kathmandu Dash', () => changeRun(true), true)}
                         {!status.step && !status.road && button('Skate park', () => goTo(skateStop))}
                         {!summit && !status.road && button('Climb stairs', () => guideWalk('Climb'))}
                         {status.place.startsWith('Mayalu') && button('Durbar Marg', () => goTo(statue), true)}
@@ -1179,11 +1292,11 @@ export default function Kathmandu() {
                   <View style={[styles.row, { maxWidth: room - 133 }]}>
                     <Shortcut icon="map" label="Places" onPress={places} />
                     <Shortcut
-                      icon="cycle"
+                      icon="cycle" onLongPress={() => showRentals(true)}
                       label={
                         bike ? 'Dismount' : rental ? 'Ride ' + vehicles[rental.model].name : 'Cycle rental'
                       }
-                      onPress={() => (rental && status.rideable ? toggleRide(!bike) : showRentals(true))}
+                      onPress={() => (rental && status.rideable && !motorRestricted ? toggleRide(!bike) : showRentals(true))}
                     />
                     <Shortcut
                       icon="emote"
@@ -1207,9 +1320,11 @@ export default function Kathmandu() {
                     {!guide &&
                       status.place !== skateStop.name &&
                       status.place !== lakeViews[5].name &&
+                      status.place !== 'Durbar Mall' &&
                       !status.soltini &&
                       !status.step &&
                       button('Soltini Casino', () => goTo(casinoDoor), true)}
+                    {!guide && status.place === 'Durbar Mall' && button('Enter showroom', () => enterVenue('/showroom'), true)}
                     {status.road && !guide && room > 700 && button(bike ? 'Ride to…' : 'Walk to…', places)}
                   </View>
                 </View>
@@ -1256,7 +1371,21 @@ export default function Kathmandu() {
       {views && (
         <View accessibilityViewIsModal style={styles.modal}>
           <View style={[styles.card, { maxHeight: '95%' }]}>
+            <ScrollView contentContainerStyle={{gap:10}}>
             <Text style={styles.title}>Camera & lighting</Text>
+            <View style={styles.row}>
+              <Text style={styles.copy}>Follow distance</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel="Decrease camera distance"
+                disabled={distancePercent===55} style={styles.button} onPress={()=>cameraDistance(distancePercent-5)}>
+                <Text style={styles.copy}>−</Text>
+              </Pressable>
+              <Text accessibilityLiveRegion="polite" style={[styles.copy,{width:46,textAlign:'center'}]}>{distancePercent}%</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel="Increase camera distance"
+                disabled={distancePercent===190} style={styles.button} onPress={()=>cameraDistance(distancePercent+5)}>
+                <Text style={styles.copy}>+</Text>
+              </Pressable>
+              {button('Reset distance',()=>cameraDistance(100))}
+            </View>
             <View style={styles.row}>
               {summit &&
                 button('Stupa view', () => {
@@ -1325,6 +1454,7 @@ export default function Kathmandu() {
                 },
               )}
             </View>
+            </ScrollView>
             {button('Close', () => showViews(false))}
           </View>
         </View>
@@ -1338,7 +1468,7 @@ export default function Kathmandu() {
               {button('Close', () => showRentals(false))}
             </View>
             {status.rideable ? (
-              <RentalPanel scroll rental={rental} remaining={remaining} riding={!!bike} mount={toggleRide} />
+              <RentalPanel scroll footpath={status.footpath || !canRide(player.current.z,player.current.x,player.current.deck,true)} rental={rental} remaining={remaining} riding={!!bike} mount={toggleRide} />
             ) : (
               <Text style={styles.copy}>Walk back to the street to rent or ride a bike.</Text>
             )}
@@ -1388,6 +1518,7 @@ export default function Kathmandu() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: dusk.ink, alignItems: 'center' },
+  notice: { position: 'absolute', alignSelf: 'center', maxWidth: '68%' },
   label: {
     backgroundColor: '#171534df',
     borderRadius: 16,

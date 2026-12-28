@@ -12,7 +12,7 @@ import {
   squareX,
   squareZ,
 } from './oldTown';
-import { lakeBounds, flights, landings, pier, pond, flyoverHeight } from './lakesidePath';
+import { schoolFenceX, schoolPathEdge, lakeBounds, flights, landings, pier, pond, flyoverHeight } from './lakesidePath';
 import { houses, laneMesh } from './basantapur';
 import { inCameraPath, lakeTraffic, trafficLengths } from './jamalPath';
 
@@ -190,4 +190,37 @@ describe('Rani Pokhari and the two Jamal bridges', () => {
       }
     }
   });
+});
+
+it('fits overtaking bicycles between the school steps and the rail, reserving the road for motors', () => {
+  for (let z = -57; z <= 1; z += 0.25) {
+    for (const x of [-386, -384.1]) {
+      const p = w(x, z);
+      expect(canWalk(p.x, p.z), [x, z].join()).toBe(true);
+      expect(canRide(p.z, p.x, false, false)).toBe(true);
+      expect(canRide(p.z, p.x, false, true)).toBe(false);
+    }
+    const lane = w(-390, z);
+    expect(canRide(lane.z, lane.x, false, true)).toBe(true);
+  }
+});
+
+it('allows the gap at the Ason brass shop without crossing the parked bike', () => {
+  for (let z = -72; z >= -75; z -= 0.1) {
+    const p = w(-254.78, z);
+    expect(canWalk(p.x, p.z)).toBe(true);
+  }
+  const bike = w(-256, -73.45);
+  expect(canWalk(bike.x, bike.z)).toBe(false);
+});
+
+it('keeps the entire pavement outside both school fences, including the old Jamal rail line', () => {
+  for (let z = -66; z <= 6; z += .5) {
+    for (const x of [-385.13, schoolPathEdge - .05]) {
+      const p = w(x, z);
+      expect(canWalk(p.x, p.z)).toBe(true);
+    }
+    const fence = w(schoolFenceX, z);
+    expect(canWalk(fence.x, fence.z)).toBe(false);
+  }
 });

@@ -1,3 +1,4 @@
+import { parkedBikeBlocks } from '../games/streetContact';
 import { jamalShelter } from './transit';
 // Street coordinates relative to Durbar Square. Looking out of Ason, right is -Z.
 export const police = { x: -283.6, z: -71.8 };
@@ -71,15 +72,9 @@ const fixtures = [
   [-372, -72.3, 1.57, 1.3],
   [-382, -77.36, 0.8, 0.76],
   [jamalShelter.x, jamalShelter.z - 0.26, 1.86, 0.76],
-  ...jamalBikes.map(([x, z, a]) => [
-    x,
-    z,
-    0.52 + 0.61 * Math.abs(Math.sin(a)),
-    0.52 + 0.61 * Math.abs(Math.cos(a)),
-  ]),
 ];
-export function jamalBlocked(x: number, z: number) {
-  return fixtures.some(([u, v, w, d]) => Math.abs(x - u) < w && Math.abs(z - v) < d);
+export function jamalBlocked(x: number, z: number, camera = false) {
+  return (!camera && parkedBikeBlocks(jamalBikes, x, z)) || fixtures.some(([u, v, w, d]) => Math.abs(x - u) < w && Math.abs(z - v) < d);
 }
 export const onSpan = (x: number, z: number) =>
   Math.abs(z - bridgeZ) <= 1.25 && x <= foot && x >= farFoot - 2;

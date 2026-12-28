@@ -86,6 +86,46 @@ Game-rule claims need a link in `docs/GAME_RULES.md`. Prefer established rules a
 
 ## Handoff log
 
+### 2026-12-28T09:52:33-05:00 — Codex
+
+- Added [Kathmandu Dash](docs/KATHMANDU_HANDOFF.md) between Swayambhu and Jamal with seven obstacle types and two or three lanes. Reopened the motorbike cross street by Paila Cycles, added close vehicle details, doubled the skate charge requirement and added stick sweeps and a direct Walk button.
+- Typecheck, 1,018 tests and web export passed. Simulated three full legs, checked route views and Walk in Chrome, and cleared the opening three obstacles with emulated touch. Pacing is provisional. Next, playtest turns, gestures and traffic frame times on physical phones.
+
+### 2026-12-28T00:54:54-05:00 — Codex
+
+- Durbar Mall now opens on Fashion with ten free temporary fittings. The lift serves Cars with driver views, Motorcycles and Watches with eight designs under glass. Sales staff can start previews. Prices and model names are fictional. Durbar Marg keeps close trees visible, adds nearby car details and blocks footpath motorbike rentals at Soltini. Slots charge per active line and roulette supports individual stakes. See [house rules](docs/GAME_RULES.md).
+- Typecheck, 1,012 tests and web export passed. Checked the stores, sellers, elevator, vehicle views, street access, rental warning and mixed-stake spins in Chrome. Real brand use remains undecided. Next, profile the galleries and street traffic on physical phones.
+
+### 2026-12-28T00:05:34-05:00 — Codex
+
+- Soltini exchanges 1 coin for 1 chip or 1 cash for 10,000 chips. Returns keep the 1% fee and carry fractional credits separately. The yellow walkway splits around the colour-changing waterfall. The grand chandelier hangs by Sky Bar. Durbar Mall has a VISIT sign and an entrance lift connecting the street, ground-floor cars and upstairs motorcycles. Both interiors share bicycle, photo, emote and camera controls.
+- Typecheck, 1,009 tests and web export passed. Checked both currencies, coin returns, floor navigation, rental reuse, the lift and vehicle inspection in Chrome. Indoor riding is bicycle-only. Next, test touch steering, left-handed controls and rendering performance on phones.
+
+### 2026-12-27T23:53:55-05:00 — Codex
+
+- Parked market bikes stay visible and solid. Tight spaces raise the third-person camera. Shoppers turn and step around players in front of them. Added walking routes in Janbahal, Yogbir Singh Marg, Sukra Path and New Road, plus marked asphalt and a Sukra Path stop. Manual motorbike riders get a brief notice at restricted paths. Guides still continue on foot.
+- Typecheck, 1,002 tests and web export passed. Checked Bhotahity bike approaches, street crowds, crossings and both Swayambhu warnings in Chrome. Next, check the camera and passing space on a phone.
+
+### 2026-12-27T23:42:22-05:00 — Codex
+
+- Added motorbike speed and independent rental cancellation with no refund. Replaced the Soltini monuments and left wing with a garden and cascading fountain. The Durbar Mall crossing leads into a walkable gallery with staff, six cars, six motorcycles, orbit and zoom. Cash prices are provisional labels only.
+- Typecheck, 997 tests and web export passed. Checked the walk in and out at 740 × 360, inspection, rental replacement, speed and courtyard lighting in Chrome. Next, profile gallery loading and reflections on physical phones and review prices before enabling purchases.
+
+### 2026-12-27T23:10:25-05:00 — Codex
+
+- Hold cycle to manage a bicycle and motorbike. Blocked traffic nudges idle players. Soltini adds a lit entrance, landmarks, fountains, reception and chip exchange. Removed duplicate Chautari tables from the casino. Solo chips persist locally with a provisional 100 chips per in-game cash and 1% return fee. Online play remains disabled.
+- Typecheck, 993 tests and web export passed. Checked rentals, day and night frontage, reception, empty-stack entry, blackjack, reload and chip returns in Chrome. Next, playtest traffic nudges and lobby performance on phones.
+
+### 2026-12-27T22:50:18-05:00 — Codex
+
+- Aligned both sections of the school fence outside the pavement, restricted yellow night lighting to glass, and added fine follow distance controls to View. Game List returns to the originating world and adds six World shortcuts.
+- Typecheck, 988 tests and web export passed. Checked school lighting, camera controls, both return paths and all six shortcuts in Chrome. Next, check the catalog layout and camera distances on phones.
+
+### 2026-12-27T22:40:58-05:00 — Codex
+
+- Added zoom and reset to Kathmandu and Chautari, revised the ridges and mountain shader, widened the school pavement and restricted motorbikes on footpaths. Jamal and lakeside crowds walk, shoppers sidestep, and Ason and Jamal use tighter parked bike collisions.
+- Typecheck, 987 tests and web export passed. Checked the three controls in Chrome at the school, Jamal and Chautari bus stop. Next, playtest high-speed passing and shoulder clearance on phones.
+
 ### 2026-12-27T22:24:35-05:00 — Codex
 
 - Added optional camera lock above the Kathmandu and Chautari sticks. Left and right steer while locked. Drag to look around and release to recenter. Trimmed hidden leg geometry under shorts and short dresses and closed the shorts at the hips.
@@ -146,43 +186,3 @@ Game-rule claims need a link in `docs/GAME_RULES.md`. Prefer established rules a
 
 - Soltini’s Sky Bar and Rosie share eight evening guests in src/lounge/barGuests.ts. Four pairs chat, toast and sip from four styles of glass. Both counters keep the center aisle open.
 - Typecheck, 906 tests and web export passed. Checked both bars in the browser. Next, check frame pacing and guest clearance on physical phones.
-
-### 2026-12-27T18:40:45-05:00 — Codex
-
-- Soltini reels cycle faster over 4.3 seconds. Pays toggles two diagonal lines, enabled by default. See [house multipliers](docs/GAME_RULES.md).
-- Typecheck, 903 tests and web export passed. Verified the selector at 740 × 360 and a complete three-reel spin in the browser. Next, check reel speed on devices and review the three-match diagonal minimum.
-
-### 2026-12-27T18:38:24-05:00 — Codex
-
-- Soltini slots have recessed controls, staggered 3.28-second spins, moving lights and a net-win coin effect. Ruby Seven and Golden Peak use gold cabinets. Practice payouts and odds are unchanged.
-- Typecheck, 900 tests and web export passed. Verified Golden Peak and Jade Star wins at 740 × 360 in the browser. Next, check five-reel performance, haptics and Reduce Motion on physical phones.
-
-### 2026-12-27T18:22:40-05:00 — Codex
-
-- [Rosie](docs/ROSIE.md) now models cloth slip, rolling, draw, follow, throw and cushion spin on each ball. Spin offers three cue elevations with a curved aiming guide. Dart orientation follows the flight velocity including jitter.
-- Typecheck, 900 tests and web export passed. Tested elevated right spin, drag release and turn handoff in the browser. Equipment losses and swipe response remain provisional. Next, compare soft cuts, long draw and dart accuracy on physical phones.
-
-### 2026-12-27T18:04:18-05:00 — Codex
-
-- Widened Rosie for six dartboards, animated throwers and groups of two to four at occupied cue tables. Added [Darts](docs/ROSIE.md#darts) with swipe throws, three dart sets, nine-dart high score and 501 against a computer or for two to four local players.
-- Typecheck, 885 tests and web export passed. Browser checks covered a full computer match, return to the same board and a four-player 501 handoff at 740 × 360. The quick format and dart tuning are house choices. Next, check touch sensitivity and club frame rate on physical phones.
-
-### 2026-12-27T17:51:05-05:00 — Codex
-
-- Rosie follows the saved avatar through a club with working exit doors, six animated players, eight bar guests and a bartender. Pull and release the cue or slider to shoot. Added visible ball rotation, textured rails and felt, and 20% smaller snooker pockets. See [Rosie](docs/ROSIE.md).
-- Typecheck, 877 tests and web export passed. Verified the Jamal round trip, bar, pool break and computer reply, snooker power meter and local handoff in the browser. The house presets await owner review. Next, check cue pulls near rails and frame pacing on physical phones.
-
-### 2026-12-27T17:23:05-05:00 — Codex
-
-- Added Rosie at the Jamal arch. Five pool and five snooker tables open 8-ball or 15-red snooker against the computer or a second local player. Added Planck shots, spin, placement, guides, rules, results and replay.
-- Typecheck, 871 tests and web export passed. Checked offline GL and SVG renders, routes, computer frames and simulated controls. Next, test live browser and phone input, frame pacing and the house rules in docs/ROSIE.md.
-
-### 2026-12-27T16:36:33-05:00 — Codex
-
-- The straight road from Swayambhu leads through Dallu to Basantapur. Durbar Marg turns left at Mayalu and runs past the statue, new shops and cafés, the shared Soltini hotel and casino entrance, Durbar Mall and Traffic Police to Narayanhiti. Updated Places, guides and traffic.
-- Typecheck, 856 tests and web export passed. Checked offline renders, guided trips and casino entry on foot and with all five rentals. Distances follow the references by eye. Vehicle displays are scenery. Next, test camera clearance and frame rate on phones.
-
-### 2026-12-27T15:32:53-05:00 — Codex
-
-- Jamal Skybridge now has six sidewalk stairs, open landings and a raised follow camera shared by both bridges. Added direct Jamal turn buses and moved the Swayambhu stop across from the steps to a two-bay park beside the big tree. Durbar Marg remains unchanged.
-- Typecheck, 855 tests and web export passed. Offline replays checked both travel modes, all six stairs, the east climb and descent, bus transfers and 380 street rides. Layout is estimated from the references. Next, check the boarding menu and camera turns on phones.

@@ -2,6 +2,46 @@
 
 Older entries retained verbatim; current status is in `AGENTS.md`.
 
+### 2026-12-27T18:40:45-05:00 — Codex
+
+- Soltini reels cycle faster over 4.3 seconds. Pays toggles two diagonal lines, enabled by default. See [house multipliers](docs/GAME_RULES.md).
+- Typecheck, 903 tests and web export passed. Verified the selector at 740 × 360 and a complete three-reel spin in the browser. Next, check reel speed on devices and review the three-match diagonal minimum.
+
+### 2026-12-27T18:38:24-05:00 — Codex
+
+- Soltini slots have recessed controls, staggered 3.28-second spins, moving lights and a net-win coin effect. Ruby Seven and Golden Peak use gold cabinets. Practice payouts and odds are unchanged.
+- Typecheck, 900 tests and web export passed. Verified Golden Peak and Jade Star wins at 740 × 360 in the browser. Next, check five-reel performance, haptics and Reduce Motion on physical phones.
+
+### 2026-12-27T18:22:40-05:00 — Codex
+
+- [Rosie](docs/ROSIE.md) now models cloth slip, rolling, draw, follow, throw and cushion spin on each ball. Spin offers three cue elevations with a curved aiming guide. Dart orientation follows the flight velocity including jitter.
+- Typecheck, 900 tests and web export passed. Tested elevated right spin, drag release and turn handoff in the browser. Equipment losses and swipe response remain provisional. Next, compare soft cuts, long draw and dart accuracy on physical phones.
+
+### 2026-12-27T18:04:18-05:00 — Codex
+
+- Widened Rosie for six dartboards, animated throwers and groups of two to four at occupied cue tables. Added [Darts](docs/ROSIE.md#darts) with swipe throws, three dart sets, nine-dart high score and 501 against a computer or for two to four local players.
+- Typecheck, 885 tests and web export passed. Browser checks covered a full computer match, return to the same board and a four-player 501 handoff at 740 × 360. The quick format and dart tuning are house choices. Next, check touch sensitivity and club frame rate on physical phones.
+
+### 2026-12-27T17:51:05-05:00 — Codex
+
+- Rosie follows the saved avatar through a club with working exit doors, six animated players, eight bar guests and a bartender. Pull and release the cue or slider to shoot. Added visible ball rotation, textured rails and felt, and 20% smaller snooker pockets. See [Rosie](docs/ROSIE.md).
+- Typecheck, 877 tests and web export passed. Verified the Jamal round trip, bar, pool break and computer reply, snooker power meter and local handoff in the browser. The house presets await owner review. Next, check cue pulls near rails and frame pacing on physical phones.
+
+### 2026-12-27T17:23:05-05:00 — Codex
+
+- Added Rosie at the Jamal arch. Five pool and five snooker tables open 8-ball or 15-red snooker against the computer or a second local player. Added Planck shots, spin, placement, guides, rules, results and replay.
+- Typecheck, 871 tests and web export passed. Checked offline GL and SVG renders, routes, computer frames and simulated controls. Next, test live browser and phone input, frame pacing and the house rules in docs/ROSIE.md.
+
+### 2026-12-27T16:36:33-05:00 — Codex
+
+- The straight road from Swayambhu leads through Dallu to Basantapur. Durbar Marg turns left at Mayalu and runs past the statue, new shops and cafés, the shared Soltini hotel and casino entrance, Durbar Mall and Traffic Police to Narayanhiti. Updated Places, guides and traffic.
+- Typecheck, 856 tests and web export passed. Checked offline renders, guided trips and casino entry on foot and with all five rentals. Distances follow the references by eye. Vehicle displays are scenery. Next, test camera clearance and frame rate on phones.
+
+### 2026-12-27T15:32:53-05:00 — Codex
+
+- Jamal Skybridge now has six sidewalk stairs, open landings and a raised follow camera shared by both bridges. Added direct Jamal turn buses and moved the Swayambhu stop across from the steps to a two-bay park beside the big tree. Durbar Marg remains unchanged.
+- Typecheck, 855 tests and web export passed. Offline replays checked both travel modes, all six stairs, the east climb and descent, bus transfers and 380 street rides. Layout is estimated from the references. Next, check the boarding menu and camera turns on phones.
+
 ### 2026-12-27T13:11:17-05:00 — Codex
 
 - The Mayalu ride exposed riverbank houses and rails crossing the fork. Extended Yatkha by 90 m, moved the square origin to (838, 90), adjusted the map and skyline, split long paving panels and kept pedestrians and traffic clear of the follow camera.

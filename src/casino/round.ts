@@ -2,7 +2,6 @@ import { slots, type GameId } from './floor';
 
 export const rules = {
   id: 'soltini-arcade-v1',
-  start: 500,
   stakes: [5, 10, 25, 50],
   returns: [0, 2, 3, 4, 5, 7, 10, 16, 30],
 } as const;
@@ -21,7 +20,7 @@ export const instructions: Record<GameId, string> = {
   video:
     'Hold any cards and draw once. From a pair to a straight flush, returns are 2, 3, 4, 5, 7, 10, 16 and 30×.',
   roulette:
-    'Tap to add or remove bets. Each costs one stake. Red, black, odd or even return 2×. A single number returns 36×. Zero wins only on a straight pick.',
+    'Select a chip and tap a pick to set its stake. Tap again with the same chip to remove it. Red, black, odd or even return 2×. A single number returns 36×. Zero wins only on a straight pick.',
   wheel:
     'Pick a multiplier. The wheel has 24 slices. 1, 2, 5, 10, 20 and 40 appear 12, 6, 3, 1, 1 and 1 times. Win the multiple plus your stake.',
   craps:
@@ -118,7 +117,7 @@ export type Round = {
   stake: number;
   wager: number;
   choice: string;
-  bets?: string[];
+  bets?: { pick: string; amount: number }[];
   history?: number[];
   selected: number[];
   phase: 'ready' | 'turn' | 'done';
@@ -139,7 +138,7 @@ export function initial(id: GameId, chips: number, bank = 0): Round {
     stake: 5,
     wager: 0,
     phase: 'ready',
-    choice: options[id]?.[0] ?? '',
+    choice: id === 'slot' ? centerLine : (options[id]?.[0] ?? ''),
     selected: [],
     deck: [],
     hand: [],
@@ -177,22 +176,36 @@ export const starting = (id: GameId) =>
       : id === 'keno'
         ? 'Draw'
         : 'Deal';
-export const picks = (s: Round) => s.bets ?? [s.choice];
-export const totalStake = (s: Round) => s.stake * (s.id === 'roulette' ? picks(s).length : 1);
+export const picks = (s: Round) => s.bets ?? [{ pick: s.choice, amount: s.stake }];
+export const stakeAt = (s: Round, pick: string) => picks(s).find((b) => b.pick === pick)?.amount;
+export function toggleBet(s: Round, pick: string): Round {
+  if (s.id !== 'roulette' || !options.roulette!.includes(pick) || s.phase === 'turn') return s;
+  const bets = picks(s).filter((b) => b.pick !== pick);
+  if (stakeAt(s, pick) !== s.stake) bets.push({ pick, amount: s.stake });
+  return { ...s, bets };
+}
+export const totalStake = (s: Round) =>
+  s.id === 'roulette'
+    ? picks(s).reduce((sum, b) => sum + b.amount, 0)
+    : s.id === 'slot'
+      ? s.stake * activeLines(s).length
+      : s.stake;
+export const minimumStack = (game: GameId) => rules.stakes[0] * (game === 'three' || game === 'stud' ? 2 : 1);
 export function canStart(s: Round) {
+  if (!rules.stakes.some((v) => v === s.stake)) return false;
   if (s.id === 'roulette') {
     const list = picks(s);
     return (
       s.phase !== 'turn' &&
       list.length > 0 &&
-      new Set(list).size === list.length &&
-      list.every((b) => options.roulette!.includes(b)) &&
+      new Set(list.map((b) => b.pick)).size === list.length &&
+      list.every((b) => options.roulette!.includes(b.pick) && rules.stakes.some((v) => v === b.amount)) &&
       totalStake(s) <= s.chips
     );
   }
   return (
     s.phase !== 'turn' &&
-    s.chips >= s.stake * (['three', 'stud'].includes(s.id) ? 2 : 1) &&
+    s.chips >= totalStake(s) * (['three', 'stud'].includes(s.id) ? 2 : 1) &&
     (s.id !== 'keno' || s.selected.length === 5)
   );
 }
@@ -207,7 +220,12 @@ export function linePay(line: number[], wild: boolean) {
 }
 // House option. A diagonal must reach the opposite edge before paying.
 // On wider cabinets the route then turns back toward its starting row.
-export const crossLines = 'soltini-cross-lines-v1';
+export const centerLine = 'center';
+export const crossLines = 'soltini-cross-lines-v2';
+export function activeLines({ bank, choice }: { bank: number; choice?: string }) {
+  const paths = paylines(bank, choice === crossLines);
+  return choice === centerLine ? paths.filter((path) => path.name === 'Middle') : paths;
+}
 type Grid = Pick<Round, 'bank' | 'numbers'>;
 export function paylines(bank: number, diagonals: boolean) {
   const { width, lines } = slots[bank];
@@ -228,7 +246,7 @@ export function paylines(bank: number, diagonals: boolean) {
 export function paidLines({ bank, numbers, choice }: Grid & { choice?: string }) {
   const { width, icons } = slots[bank];
   if (numbers.length !== width * 3) return [];
-  return paylines(bank, choice === crossLines).flatMap(({ name, rows, minimum }) => {
+  return activeLines({ bank, choice }).flatMap(({ name, rows, minimum }) => {
     const n = matchLength(
       rows.map((r, i) => numbers[r * width + i]),
       icons[0] === 'wild',
@@ -274,8 +292,8 @@ export function play(state: Round, action: string, rng: () => number): Round {
     ...s,
     phase: 'done',
     message,
-    net: s.wager * (multiple - 1),
-    chips: s.chips + s.wager * multiple,
+    net: (id === 'slot' ? stake : s.wager) * multiple - s.wager,
+    chips: s.chips + (id === 'slot' ? stake : s.wager) * multiple,
   });
   const pick = (n: number) => Math.floor(rng() * n);
   const dice = (n: number) => Array.from({ length: n }, () => pick(6) + 1);
@@ -294,9 +312,9 @@ export function play(state: Round, action: string, rng: () => number): Round {
     s.numbers = [n];
     if (id === 'wheel') return done(Number(choice) === n ? 1 + n : 0, 'Big Six · ' + n);
     const color = n === 0 ? 'Green' : reds.includes(n) ? 'Red' : 'Black';
-    const returns = picks(s).reduce((sum, bet) => {
+    const returns = picks(s).reduce((sum, { pick: bet, amount }) => {
       const outside = n > 0 && (bet === color || bet === (n % 2 ? 'Odd' : 'Even'));
-      return sum + stake * (outside ? 2 : bet === String(n) ? 36 : 0);
+      return sum + amount * (outside ? 2 : bet === String(n) ? 36 : 0);
     }, 0);
     return {
       ...done(0, color + ' ' + n),

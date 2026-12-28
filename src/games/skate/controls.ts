@@ -28,7 +28,7 @@ export const windows = {
   revert: 0.2,
   rail: 0.15,
   doubleTap: 0.26,
-  special: 0.35,
+  special: 0.65,
 };
 
 export function inputState() {
@@ -36,6 +36,7 @@ export function inputState() {
     held: '' as Direction,
     buffer: '' as Direction,
     until: 0,
+    axis: '',
     lastCardinal: '',
     cardinalAt: -1,
     motion: '',
@@ -58,6 +59,19 @@ export function sample(input: Input, time: number, x: number, y: number): Manual
   const horizontal = x > 0.33 ? '→' : x < -0.33 ? '←' : '';
   const next = (vertical + horizontal) as Direction;
   const old = input.held;
+  // Ignore the diagonal crossing during a sweep. Keep the eight-way
+  // held direction below for regular flips, grabs and grinds.
+  const axis = Math.abs(x) > Math.abs(y) * 1.1 ? horizontal : Math.abs(y) > Math.abs(x) * 1.1 ? vertical : '';
+  if (!next) input.axis = '';
+  if (axis && axis !== input.axis) {
+    input.motion =
+      time - input.cardinalAt <= windows.special && axis !== input.lastCardinal
+        ? input.lastCardinal + axis
+        : '';
+    input.motionUntil = input.cardinalAt + windows.special;
+    input.lastCardinal = input.axis = axis;
+    input.cardinalAt = time;
+  }
   if (old === next) return null;
   input.held = next;
   if (next && !old.includes(next)) {
@@ -65,22 +79,6 @@ export function sample(input: Input, time: number, x: number, y: number): Manual
   } else if (time >= input.until) {
     input.buffer = old;
     input.until = time + windows.direction;
-  }
-  // A single diagonal is always an ordinary trick. Only two distinct
-  // cardinal taps (including a stick sweep through neutral) make a motion.
-  if (next) {
-    input.motion = '';
-    if (next.length === 1 && old.length !== 2) {
-      if (time - input.cardinalAt <= windows.special && next !== input.lastCardinal) {
-        input.motion = input.lastCardinal + next;
-        input.motionUntil = input.cardinalAt + windows.special;
-      }
-      input.lastCardinal = next;
-      input.cardinalAt = time;
-    } else {
-      input.lastCardinal = '';
-      input.cardinalAt = -1;
-    }
   }
   if (!vertical || old.includes(vertical)) return null;
   const pair = input.lastY && input.lastY !== vertical && time - input.lastTap <= windows.manual;

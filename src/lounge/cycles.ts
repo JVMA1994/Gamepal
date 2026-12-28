@@ -119,3 +119,40 @@ export function rentalShop({box,branch,quad,tri}:VillageMesh){
     }
   }
 }
+
+// Shared by all nearby bikes of either class. Static fittings stay outside the wheel joints.
+export function cycleTrim(motor:boolean){
+  const {box,branch,crown,vertices}=villageMesh(true);
+  for(const s of [-1,1]){
+    const z=s===1?.61:-.49;
+    const edge=motor?.093:.049;
+    branch([edge,.32,z],[edge+.013,.32,z],motor?.146:.094,.04,chrome);
+    box(edge+.01,.305,z+.077,.036,.084,.053,'#d03525');
+    if(motor){
+      box(.19*s,.72,-.434,.069,.044,.06,'#ffbe54');
+      box(.16*s,.823,.51,.072,.06,.053,'#ffbe54');
+      crown(.38*s,1.17,.38,.042,chrome);
+      branch([s*.17,.47,-.448],[s*.17,.47,-.49],.039,.028,tyre);
+      for(let i=0;i<5;i++){
+        const y=.4+i*.045;
+        branch([s*.118,y,-.42+i*.026],[s*.118,y+.019,-.409+i*.026],.032,.032,'#edb040');
+      }
+      box(.134*s,.61,-.22,.011,.032,.3,chrome);
+    }else{
+      branch([s*.295,.985,.39],[s*.3,.93,.46],.011,.009,chrome);
+      branch([.105,.32,-.49],[.105,.47,.06],.008,.008,steel);
+    }
+  }
+  if(motor){
+    box(0,.568,-.492,.204,.098,.02,'#b02433');
+    box(0,.6,-.505,.132,.016,.007,'#fff4bf');
+    branch([0,.87,.23],[0,.904,.23],.054,.047,chrome);
+    branch([0,.835,.632],[0,.835,.635],.089,.001,'#fff4bf');
+  }else{
+    box(0,.67,-.135,.094,.051,.03,'#f32740');
+    box(0,.869,.494,.082,.06,.043,'#fff4bf');
+    branch([.087,.422,.06],[.087,.61,.236],.039,.039,chrome);
+    branch([.087,.61,.236],[.087,.643,.267],.026,.026,'#207187');
+  }
+  return vertices();
+}

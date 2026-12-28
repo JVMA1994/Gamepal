@@ -1,6 +1,6 @@
 import { inside, onApron } from '../games/skate/park';
 import { busPark, parkWalk } from './transit';
-import { shortcut, lakeLine, guideIndex, upperLevel, flyoverExit } from './lakesidePath';
+import { schoolFenceX, shortcut, lakeLine, guideIndex, upperLevel, flyoverExit } from './lakesidePath';
 import { bridgeLevel, forkLine, onSpan, underSpan, foot, bridgeZ } from './jamalPath';
 import {
   lakeViews,
@@ -28,6 +28,11 @@ export const palaceZ = gateZ + 52;
 export const fountainZ = gateZ + 22.5;
 export const hotelZ = 284;
 export const mallZ = 354;
+// The entrance is four metres left of the facade centre, on the crossing.
+export const mallDoor = { x: margX + 12, z: mallZ - 4, yaw: Math.PI/2 };
+export const mallApproach = {x:margX + 8.85, z:mallDoor.z};
+export const enteringMall = (p: Point, dx: number) =>
+  dx > .25 && p.x >= margX + 12.65 && p.x <= margX + 13.35 && Math.abs(p.z - mallDoor.z) < 2.6;
 export const inMarg = ({ x, z }: Point) => Math.abs(x - margX) <= 50 && z >= margStart && z <= palaceZ;
 export const crossings = [158, 186, 210, 230, 250, 270, 290, 310, 330, 350, 370, gateZ - 4];
 export const lamps = [154, 174, ...Array.from({ length: 8 }, (_, i) => 220 + 20 * i)];
@@ -209,6 +214,8 @@ export const parking = [-1, 1].flatMap((side) =>
 export const trees = [
   150, 163, 181, 192, 207, 218, 226, 237, 245, 257, 265, 277, 285, 301, 307, 325, 335, 345, 365, 373,
 ];
+// Preserve a clear line of sight across the hotel’s garden.
+export const avenueTree = (side:number,z:number) => side < 0 || z < hotelZ-16 || z > hotelZ+5;
 export const treeX = (z: number) => (z > circleZ ? 9.97 : 9.4);
 export const policeVans = [340, 366];
 export const policeBikes = [346, 347.4, 348.8, 357, 358.4, 359.8];
@@ -217,7 +224,28 @@ export const beds = [-1, 1].flatMap((side) =>
 );
 export const fountains = [-17, 17];
 export const stairStart = palaceZ - 8;
-export const canRide = (z: number, x = 0, deck = false) =>
+export function onFootpath(x: number, z: number) {
+  if (inMarg({ x, z })) {
+    const offset = Math.abs(x - margX);
+    // The hotel carpet crosses the paving and continues through the gate into the forecourt.
+    return z < gateZ && offset > 9 && (offset <= 13.35 || (x > margX && Math.abs(z - hotelZ) < 21));
+  }
+  // The bus park road crosses the end of Swayambhu Marg.
+  if (z >= 0 && z < 14 && x >= -42.3 && x <= 13) return z < 8 || x > 4;
+  if (!inSquare({ x, z })) {
+    const road = streetAt(x, z);
+    return !!road && road.district < 3 && road.width - road.lateral < 1.91;
+  }
+  x -= squareX;
+  z -= squareZ;
+  if (x >= -403 && x <= schoolFenceX && ((z >= -70 && z < 18) || (z >= 46 && z <= 60)))
+    return Math.abs(x + 393) > 6.35;
+  if (x >= -519 && x < -403 && z >= 20 && z <= 43) return Math.abs(z - 32) > 6.22;
+  return x >= -38 && x <= 80 && Math.abs(z + 63) > 5.14 && Math.abs(z + 63) < 10;
+}
+
+export const canRide = (z: number, x = 0, deck = false, motor = false) =>
+  (!motor || !onFootpath(x,z)) &&
   !deck &&
   !inside(x, z) &&
   z >= 0 &&
@@ -230,7 +258,7 @@ export function palaceHeight(x: number, z: number) {
 
 // Hotel local +Z faces the main road, local X runs towards the palace.
 export const palms = [
-  { x: 5.33, z: -3.43 },
+  { x: 4.37, z: -3.43 },
   { x: -5.29, z: -3.43 },
   { x: 6.49, z: -15.83 },
   { x: -8.65, z: -17.13 },
@@ -238,14 +266,16 @@ export const palms = [
 export function hotelWalk(x: number, z: number, camera = false) {
   const u = z - hotelZ,
     v = 14 - x;
-  if (u < -11.42 || u > 11.66 || v < -24.03 || v > 0.651) return false;
-  if (u < -5.68 && v > -9.64) return false;
-  if (u < 7.48 && v > -1.68) return false;
+  if (u < -19.5 || u > 11.66 || v < -24.03 || v > 0.651) return false;
+  if (!camera && u < -8.58 && Math.abs(v + 11) > 1.58 && v > -20.42) return false;
+  if (u < 6.41 && v > -1.68) return false;
   if (u < -0.1 && v < -23.68) return false;
   if (camera) return true;
-  if (Math.abs(u - 8) < 4.53 && Math.abs(u - 8) > 3.35 && Math.abs(v + 22) < 0.56) return false;
+  if (Math.abs(u - 8) > 3.15 && Math.abs(u - 8) < 4.47 && v < -20.36) return false;
   if (palms.some((p) => Math.abs(u - p.x) < 1.21 && Math.abs(v - p.z) < 1.21)) return false;
-  if (v < -4.46 && v > -15.54 && u < 6.52 && (u < -2.68 || u > -0.68)) return false;
+  if (Math.hypot(u+.5,v+10)<5.08) return false;
+  if (v > -3.75 && u < 6.41 && u > 5.1) return false;
+
   if (Math.abs(Math.abs(u) - 5.09) < 0.91 && v < -15.61 && v > -21.65) return false;
   return true;
 }
@@ -264,7 +294,7 @@ export function avenueLocation(p: Point) {
   return 'Durbar Marg';
 }
 export function cameraBlocked(x: number, z: number) {
-  if (!inMarg({ x, z })) return x < -13 && z < 34 ? !parkWalk(x, z) : !oldTownWalk(x, z);
+  if (!inMarg({ x, z })) return x < -13 && z < 34 ? !parkWalk(x, z) : !oldTownWalk(x, z, true);
   x -= margX;
   if (Math.abs(z - circleZ) < 4) return Math.hypot(x, z - circleZ) < 3.28;
   if (x > 13.35 && z < gateZ) return !hotelWalk(x, z, true);
@@ -294,7 +324,7 @@ export function onAvenue(x: number, z: number) {
     if (
       trees.some(
         (t) =>
-          Math.abs(z - t) < (t > circleZ ? 1.34 : 0.92) &&
+          avenueTree(x,t) && Math.abs(z - t) < (t > circleZ ? 1.34 : 0.92) &&
           Math.abs(width - treeX(t)) < (t > circleZ ? 1.16 : 0.9),
       )
     )

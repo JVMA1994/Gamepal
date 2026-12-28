@@ -76,6 +76,7 @@ const sites = [
   annapurnaStop,
   ...jamalStops,
   ...lakeStops,
+  { name: 'Sukra Path', local: 'शुक्रपथ', x: 63, z: -63, lookX: 20, lookZ: -63 },
 ];
 // The existing square keeps its own coordinates for its models and steps.
 export const squareX = yatkhaEnd - 34,
@@ -153,15 +154,15 @@ export const stalls = [
 ];
 
 const solidWalls = [...buildings, ...palaceWings, ...wallBlocks];
-export function oldTownWalk(x: number, z: number) {
+export function oldTownWalk(x: number, z: number, camera=false) {
   if (onStreet(x, z)) return true;
   if (!inSquare({ x, z })) return false;
   x -= squareX;
   z -= squareZ;
   for (const [u, v, w, d] of solidWalls)
     if (Math.abs(x - u) < w / 2 + 0.42 && Math.abs(z - v) < d / 2 + 0.42) return false;
-  if (x < -282) return !jamalBlocked(x, z) && !lakeBlocked(x, z);
-  if (x < -184) return !asonBlocked(x, z);
+  if (x < -282) return !jamalBlocked(x, z, camera) && !lakeBlocked(x, z, camera);
+  if (x < -184) return !asonBlocked(x, z, camera);
   if (x < -101) return !janbahalBlocked(x, z);
   if (pathBlocked(x, z)) return false;
   if (courtLevel(x, z) === -1 || northLevel(x, z) === -1) return false;

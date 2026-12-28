@@ -38,11 +38,15 @@ describe('Monkey Jam specials', () => {
     double();
     expect(r.specialMeter).toBe(0);
     advance(r, 0.31, 0, 0);
-    expect(r.specialMeter).toBe(44);
+    expect(r.specialMeter).toBe(22);
     double();
     advance(r, 0.31, 0, 0);
     double();
     advance(r, 0.31, 0, 0);
+    for (let i = 0; i < 2; i++) {
+      double();
+      advance(r, 0.31, 0, 0);
+    }
     expect(r.specialMeter).toBe(100);
     advance(r, 5, 0, 0);
     expect(r.specialMeter).toBeLessThan(100);
@@ -51,7 +55,7 @@ describe('Monkey Jam specials', () => {
     expect(r.hot).toBe(false);
     double();
     advance(r, 0.31, 0, 0);
-    expect(r.specialMeter).toBe(44);
+    expect(r.specialMeter).toBe(22);
   });
   for (const move of airMoves) {
     it('animates and lands ' + move.name + ' with two taps and the action key', () => {
@@ -93,6 +97,15 @@ describe('Monkey Jam specials', () => {
       expect(r.flip ?? r.grab).toBeTruthy();
     });
   }
+  it('accepts a curved thumbstick sweep ending past right', () => {
+    const r = highAir();
+    setDirection(r, 0.18, -0.94);
+    setDirection(r, 0.7, -0.7);
+    setDirection(r, 0.81, -0.51);
+    setDirection(r, 0.84, 0.43);
+    press(r, 'Grab');
+    expect(r.stunt?.name).toBe('McTwist');
+  });
   it('preserves regular diagonal tricks and rejects stale or cold motions', () => {
     const r = highAir();
     setDirection(r, -1, -1);
@@ -105,7 +118,7 @@ describe('Monkey Jam specials', () => {
       flick(v, '→');
       advance(v, 0.2, 0, 0);
       flick(v, '↓');
-      if (reason === 'expired') advance(v, 0.16, 0, 0);
+      if (reason === 'expired') advance(v, 0.46, 0, 0);
       press(v, 'Grab');
       expect(v.stunt).toBeNull();
       expect(v.grab).toBeTruthy();

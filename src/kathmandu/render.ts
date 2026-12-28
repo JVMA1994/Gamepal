@@ -1,3 +1,7 @@
+import { dashProp } from './dashProps';
+import { type Runner, lanes, actions } from '../games/run/engine';
+import { route, length as dashLength } from '../games/run/route';
+import { shopWalk } from './shopWalk';
 import { concrete, skateboard, skatePark } from './skateMesh';
 import { court, skateStop, height as skateHeight, pitch as skatePitch } from '../games/skate/park';
 import type { Rider } from '../games/skate/engine';
@@ -5,8 +9,8 @@ import { skatePose } from '../games/skate/pose';
 import { playSigns, playSignMesh } from './playSigns';
 import { parkGate, parkGround, platformSigns, routeBoard } from './busPark';
 import { bays as busBays, gateX } from './transit';
-import { pond, pier } from './lakesidePath';
-import { inCameraPath, lakeTraffic, trafficLengths, van } from './jamalPath';
+import { pond, pier, upperLevel } from './lakesidePath';
+import { bridgeLevel, bridgeZ, inCameraPath, lakeTraffic, trafficLengths, van } from './jamalPath';
 import { annapurna, smallTemple } from './asonPath';
 import { janbahalPagoda } from './janbahalPath';
 import { sukraScene, sukraVisitors, sukraVehicles, sukraRicks, sukraBikes } from './sukraPath';
@@ -66,7 +70,7 @@ import { pasal } from './pasal';
 import { bridge, trafficAt, trafficLength, yatkhaTree, yatkhaDog, along, roadPose, roadLength } from './dallu';
 import { squareX, squareZ, inSquare, plaza } from './oldTown';
 import { houses as newarRow, laneMesh, squareMesh, newarHouse } from './basantapur';
-import { cycleMesh } from '../lounge/cycles';
+import { cycleMesh, cycleTrim } from '../lounge/cycles';
 import { vehicles, type Vehicle } from '../lounge/rentals';
 import { weather } from '../lounge/life';
 import {
@@ -84,7 +88,7 @@ import {
   parking,
   shops,
   trees,
-  treeX,
+  treeX, avenueTree,
 } from './avenue';
 import { homes, monument, street, saloon } from './boulevard';
 import { garden, palace, parterre } from './palace';
@@ -124,6 +128,7 @@ import {
   votiveSizes,
 } from './summit';
 import {
+  canWalk,
   galleries,
   sanctuaries,
   summitClear,
@@ -150,7 +155,7 @@ precision highp float;
 varying vec3 world, col;
 varying float distanceFog;
 uniform float surface,night,showTime;
-varying float luminous, verticalFace;
+varying float luminous, verticalFace, windowGlass;
 uniform vec3 camera, origin, walker;
 uniform vec4 bowlRiders,streetRiders;
 float noise(vec2 p){
@@ -190,9 +195,9 @@ void main(){
   if(surface==11.){gl_FragColor=vec4(col*(1.08-.23*night),1.);return;}
   if((surface==-3.||surface==2.)&&world.x>=14.&&world.x<=62.&&world.z>=-42.&&world.z<=${court.front.toFixed(1)}&&origin.x==0.&&origin.z==0.)discard;
   if(surface>3.5){
-    float wave=.5+.5*sin(10.*world.y-12.*showTime+world.z*21.);
-    vec3 water=mix(vec3(.32,.82,1.),vec3(1.,.69,.24),night);
-    gl_FragColor=vec4(mix(water,vec3(1.,.98,.88),.33*wave+.36*luminous),1.);
+    float wave=.5+.5*sin(17.*world.y+12.*showTime+world.z*21.);
+    vec3 water=mix(vec3(.55,.75,.8),vec3(.88,.64,.38),night);
+    gl_FragColor=vec4(mix(water,vec3(1.,.98,.88),.58*wave),1.);
     return;
   }
   if(surface>2.5){
@@ -205,6 +210,15 @@ void main(){
   // East stair materials use world coordinates so the stone joints and
   // canopy shadows continue across flights, plinths and flat landings.
   if(surface< -4.5 && surface> -5.5 && dist<38.){
+    // Keep avenue trees rooted. Thin only fragments directly between camera and avatar.
+    if(boulevard){
+      vec3 ray=walker+vec3(0.,1.,0.)-camera;
+      float u=dot(world-camera,ray)/max(.01,dot(ray,ray));
+      if(u>0. && u<1.){
+        float mask=length((world-camera-u*ray)*vec3(1.,.55,1.));
+        if(noise(floor(gl_FragCoord.xy))>.12+.88*smoothstep(.25,.75,mask))discard;
+      }
+    }
     vec2 bark=vec2(world.x+world.z,world.y);
     if(col.g>col.r){
       vec2 foliage=world.xz+vec2(.44,.78)*world.y;
@@ -396,10 +410,22 @@ void main(){
         c*=.69+.31*smoothstep(.17,.69,distance(world.xz,walker.xz));
       }else if(road.x> -401.)c*=.56+.44*smoothstep(1.6,2.,abs(road.y+75.));
     }else if(sukra || (newRoad && road.y< -52.39)){
-      c=vec3(.439,.423,.415)*(.9+.14*mottling(road*1.8)+.09*noise(floor(road*49.)));
+      c=vec3(.337,.335,.354)*(.83+.19*mottling(road*1.8)+.15*noise(floor(road*49.)));
       c*=.62+.38*smoothstep(4.8,5.65,length(road-vec2(${junction.x.toFixed(1)},${junction.z.toFixed(1)})));
       if(sukra){
         float edge=abs(road.y+63.);
+        // Leave the taxi entrance open and align crossings with the railing gaps.
+        float crossDist=min(abs(road.x+8.75),abs(road.x-51.25));
+        float feather=clamp(dist*.0018,.012,.085);
+        float paint=1.-smoothstep(.073-feather,.073+feather,edge);
+        paint*=step(mod(road.x+1.,5.),2.6)*smoothstep(1.8,2.,crossDist);
+        if(crossDist<1.3 && edge<4.55)
+          paint=1.-smoothstep(.21-feather,.21+feather,abs(mod(road.y+63.4,.8)-.4));
+        float kerb=1.-smoothstep(.068-feather,.068+feather,abs(edge-4.71));
+        if(road.y< -63. && abs(road.x-22.5)<2.55) kerb=0.;
+        float wear=(.86+.13*noise(floor(road*31.)))*(1.-smoothstep(43.,91.,dist));
+        c=mix(c,vec3(.99,.95,.83),paint*wear);
+        c=mix(c,vec3(1.,.78,.34),kerb*wear);
         c*=1.-.21*smoothstep(4.47,5.,edge);
         float shadow=road.y+63.-1.64-.31*floor(2.*sin(road.x*.47));
         c*=1.-.23*smoothstep(-.1,.07,shadow)*(1.-night);
@@ -556,7 +582,16 @@ void main(){
         t.x+=.5*mod(floor(t.y),2.);
         if(fract(t.y)<.07||fract(t.x)<.05)c=mix(c,vec3(.89,.72,.56),.32);
       }
-      if(col.b>col.r*5.&&world.y<.27)c+=.048*sin(world.z*6.+sin(world.x*4.))*sin(world.x*6.+cos(world.z*9.));
+      vec2 basin=vec2(mx-24.,world.z-${(hotelZ-.5).toFixed(1)});
+      float radius=length(basin);
+      if(radius<4.33&&abs(world.y-.56)<.005){
+        float angle=atan(basin.y,basin.x);
+        float waves=sin(32.*radius-3.*showTime+sin(angle*24.));
+        float splash=exp(-5.*abs(radius-3.22));
+        c*=.58+.36*smoothstep(1.3,2.7,radius);
+        c+=vec3(.19,.24,.22)*(.45+.55*waves)*(.3+splash);
+        c+=vec3(1.,.68,.31)*night*splash*(.65+.33*sin(24.*angle));
+      }
     }
   }
   if(night>0.){
@@ -602,8 +637,9 @@ void main(){
       if(col.b>.59&&col.r>.37&&col.b>col.g*1.45)light+=vec3(.71,.45,.86);
     }
     c=mix(c,c*light,night);
-    if(!boulevard&&world.z>14.&&world.z<510.&&world.y>.7&&col.r<.15&&col.b>.14){
-      float window=step(.52,noise(vec2(floor(world.z*.3),floor(world.y*.38))));
+    if(!boulevard&&world.z>14.&&world.z<510.&&world.y>.7&&windowGlass>.99&&verticalFace>.9){
+      // Choose a whole bay at once. The school has a separate mesh per bay.
+      float window=step(.52,noise(vec2(floor(origin.z+origin.x),floor((world.y-origin.y)/3.68))));
       c=mix(c,vec3(1.,.74,.39),night*window*.92);
     }
     c=mix(c,col*1.48,night*luminous);
@@ -618,6 +654,7 @@ void main(){
 
 type Player = Point & {
   skate?: Rider;
+  race?: Runner;
   emote?: string;
   yaw: number;
   stride: number;
@@ -644,6 +681,7 @@ export function cityRenderer(gl: GL, look: Look) {
     [
       'origin',
       'skating',
+      'dashPose',
       'skateGrab',
       'skateFeet',
       'skateStunt',
@@ -676,10 +714,11 @@ export function cityRenderer(gl: GL, look: Look) {
     parts.push(part);
     return part;
   }
+  const props = new Map<string, Part>();
   const skateProps = upload(skatePark()),
     slab = upload(concrete()),
     boardMesh = upload(skateboard());
-  const playSign = upload(playSignMesh());
+  const playSign = upload(playSignMesh()), visitSign = upload(playSignMesh(true));
   const sukra = sukraScene();
   const streetMeshes = new Map<(typeof sukra)[number]['build'], Part>();
   const paving = streetscape();
@@ -688,6 +727,7 @@ export function cityRenderer(gl: GL, look: Look) {
     minivan = upload(microbus()),
     taxi = upload(saloon('#fbf6e4', true));
   const stone = upload(paving.stone),
+    centerLines = upload(paving.paint),
     asphalt = upload(paving.asphalt),
     fixtures = upload(paving.fixtures);
   const facades = Array.from({ length: 12 }, (_, i) => upload(facade(i)));
@@ -802,7 +842,9 @@ export function cityRenderer(gl: GL, look: Look) {
     palaceMesh = upload(palace()),
     park = upload(garden()),
     flowers = upload(parterre());
-  const cars = ['#f7eee0', '#3a7184', '#c74434', '#4a515b'].map((c) => upload(saloon(c)));
+  const paints = ['#f7eee0', '#3a7184', '#c74434', '#4a515b'];
+  const cars = paints.map((c) => upload(saloon(c)));
+  const closeCars = paints.map((c) => upload(saloon(c,false,true)));
   const houses = Array.from({ length: 6 }, (_, i) => upload(homes(i)));
   // Build the more detailed window displays only as their block comes into view.
   const boutiques = shops.map((shop) => ({ ...shop, mesh: undefined as Part | undefined }));
@@ -814,6 +856,14 @@ export function cityRenderer(gl: GL, look: Look) {
     jets = upload(waterShow()),
     arcades = ['DURBAR MARG', 'KINGS WAY'].map((name) => upload(arcade(name))),
     glass = upload(glazing());
+  let closeTaxi: Part | undefined;
+  const taxiAt = (distance: number) => distance < 19
+    ? (closeTaxi ??= upload(saloon('#fbf6e4', true, true))) : taxi;
+  const trims = new Map<boolean,Part>();
+  function trim(motor:boolean,x:number,y:number,z:number,size:number,yaw:number) {
+    if (!trims.has(motor)) trims.set(motor,upload(cycleTrim(motor)));
+    draw(trims.get(motor)!,x,y,z,size,yaw);
+  }
   const bikes = new Map<Vehicle, Part>();
   const bikeMesh = (kind: Vehicle) => {
     if (!bikes.has(kind)) bikes.set(kind, upload(cycleMesh(kind)));
@@ -837,18 +887,19 @@ export function cityRenderer(gl: GL, look: Look) {
   parts.push(...uniforms,player, ...people, ...pilgrims, ...locals);
   const residents = [...people, ...locals];
   const contact=new StreetContact();
+  const routes = new Map<number, ReturnType<typeof shopWalk>>();
   const bodies=new Set<Part>([...residents,...pilgrims,...uniforms]);
   let playerY=0;
   function promenade(id:string,person:Part,x:number,z:number,dx:number,dz:number,phase:number,speed:number,size:number,y=.075){
-    const q=contact.follow(id,t=>{
+    const q=contact.walker(id,t=>{
       const a=t*speed+phase;
       const yaw=Math.atan2(dx,dz)+(Math.cos(a)>0?0:Math.PI);
       return {x:x+dx*Math.sin(a),z:z+dz*Math.sin(a),yaw};
-    });
-    draw(person,q.x,y,q.z,size,q.yaw,q.waiting?0:.62*Math.sin(q.clock*6+phase));
+    },Math.abs(dz)>Math.abs(dx),canWalk);
+    draw(person,q.x,y,q.z,size,q.yaw,.62*q.stride,true);
   }
-  function draw(part: Part, x: number, y: number, z: number, size = 1, yaw = 0, stride = 0) {
-    if (bodies.has(part) && Math.abs(y-playerY)<1) contact.add({x,z});
+  function draw(part: Part, x: number, y: number, z: number, size = 1, yaw = 0, stride = 0, tracked = false) {
+    if (!tracked && bodies.has(part) && Math.abs(y-playerY)<1) contact.add({x,z});
     gl.bindBuffer(gl.ARRAY_BUFFER, part.buffer);
     for (const bind of attrs) bind();
     gl.uniform3f(u.origin, x, y, z);
@@ -995,13 +1046,14 @@ export function cityRenderer(gl: GL, look: Look) {
           const x = margX + car.x,
             d = Math.hypot(cam.x - x, cam.z - car.z);
           if (d > 2.4 && d < 95 && !inCameraPath(cam, p, x, car.z, 1.2))
-            draw(cars[car.paint], x, 0, car.z, 1, car.x > 0 ? 0 : Math.PI);
+            draw((d<19?closeCars:cars)[car.paint], x, 0, car.z, 1, car.x > 0 ? 0 : Math.PI);
         }
         gl.uniform1f(u.surface, -5);
         for (const s of [-1, 1])
           for (const [i, z] of trees.entries()) {
+            if (!avenueTree(s,z)) continue;
             const x = margX + treeX(z) * s;
-            if (!facing(x, z, 9) || Math.abs(cam.z - z) > 126 || inCameraPath(cam, p, x, z, 1.69)) continue;
+            if (!facing(x, z, 9) || Math.abs(cam.z - z) > 126) continue;
             const type = woodland[i % 3],
               d = Math.hypot(cam.x - x, cam.z - z);
             draw(
@@ -1213,6 +1265,7 @@ export function cityRenderer(gl: GL, look: Look) {
         draw(stone, 0, 0, 0);
         gl.uniform1f(u.surface, 2);
         draw(fixtures, 0, 0, 0);
+        if (!p.race) draw(centerLines, 0, 0, 0);
         if (cam.z < 48) {
           draw(shrine, -6.31, 0, 2.05, 1.04, 0);
           gl.uniform1f(u.surface, -5);
@@ -1261,6 +1314,8 @@ export function cityRenderer(gl: GL, look: Look) {
               1,
               f.angle + 1.28,
             );
+            if (d<11) trim(f.kind!=='cycle',f.x+.72*Math.sin(f.angle),floor,
+              f.z+.72*Math.cos(f.angle),1,f.angle+1.28);
           }
         }
         for (const { x, z, angle, style } of newarRow)
@@ -1476,7 +1531,7 @@ export function cityRenderer(gl: GL, look: Look) {
           });
           draw(part,q.x,top,q.z,.334-i*.014,q.yaw,q.waiting?0:Math.sin(q.clock*7+i)*.47);
         });
-      if (p.z > -16) {
+      if (!p.race && p.z > -16) {
         // Walkers use the same curve as the kerbs. Keep a passing lane clear
         // in each galli and turn back before the dwellings at either end.
         for (let i = 0; i < 34; i++) {
@@ -1501,17 +1556,18 @@ export function cityRenderer(gl: GL, look: Look) {
           const q = contact.traffic('dallu',i,trafficCount,trafficLength,5.2,t=>trafficAt(t * 5.2 + i * trafficLength / trafficCount - 12),car?.94:.44,car?1.45:.55);
           const angle = q.yaw;
           if (!facing(q.x, q.z, 3) || Math.hypot(q.x - cam.x, q.z - cam.z) > 58) continue;
-          if (i % 3 === 0) draw(i % 2 ? minivan : taxi, q.x, 0.08, q.z, 0.89, angle);
+          if (i % 3 === 0) draw(i % 2 ? minivan : taxiAt(Math.hypot(q.x-cam.x, q.z-cam.z)), q.x, 0.08, q.z, 0.89, angle);
           else {
             gl.uniform3f(u.riding, 0, q.clock * 18, q.clock * 6);
             draw(bikeMesh('street'), q.x, 0.08, q.z, 1, angle);
+            if (Math.hypot(q.x-cam.x,q.z-cam.z)<11) trim(true,q.x,.08,q.z,1,angle);
             gl.uniform3f(u.riding, 2, 0, q.clock * 6);
             draw(people[i % 4], q.x, 0.326, q.z, 0.36, angle);
             gl.uniform3f(u.riding, 0, 0, 0);
           }
         }
       }
-      if (nearMarg || (Math.abs(cam.z - squareZ + 29) < 139 && cam.x > squareX - 625)) {
+      if (!p.race && (nearMarg || (Math.abs(cam.z - squareZ + 29) < 139 && cam.x > squareX - 625))) {
         const nearby = (x: number, z: number, range: number) =>
           facing(x, z, 3) && Math.hypot(x - cam.x, z - cam.z) < range;
         const obscures = (x: number, z: number, radius: number) =>
@@ -1519,25 +1575,47 @@ export function cityRenderer(gl: GL, look: Look) {
         for (const [i, q] of sukraVisitors.entries()) {
           const homeX=squareX+q.x,homeZ=squareZ+q.z;
           if(Math.hypot(homeX-cam.x,homeZ-cam.z)>42) continue;
-          const walking=q.y===0 && q.x < -185 && q.x > -374 && q.z < -55;
-          const shopper=walking ? contact.follow('shop'+i,t=>{
-            const phase=t*.46+i*2.41;
-            const d=(q.x < -291 ? 2.45 : .92)*Math.sin(phase);
-            return {x:homeX+d,z:homeZ,yaw:Math.cos(phase)>0?1.57:-1.57};
-          }):undefined;
-          const {x,z,yaw}=shopper??{x:homeX,z:homeZ,yaw:q.yaw};
-          if(Math.abs(q.y+.075-playerY)<1)contact.add({x,z});
-          if(nearby(x,z,34))
-            draw(residents[i % residents.length], x, 0.075 + q.y, z, 0.32 + 0.012 * (i % 4), yaw,
-              shopper&&!shopper.waiting?.57*Math.sin(shopper.clock*6+i):0);
+          // Bridge pedestrians follow the steps and stay on their own level.
+          const span=q.x < -374 && Math.abs(q.z-bridgeZ)<1.25 && q.y>0;
+          const flight=q.y>.1 && q.y<5.75 && q.z>=8 && q.x < -383 && upperLevel(q.x,q.z)>0;
+          if(span || flight) {
+            const route=(t:number)=>{
+              const phase=t*.44+i*2.41;
+              const distance=Math.sin(phase)*(span?1.28:2.1);
+              const yaw=q.yaw+(Math.cos(phase)<0?Math.PI:0);
+              const x=q.x+distance*Math.sin(q.yaw),z=q.z+distance*Math.cos(q.yaw);
+              const level=span?bridgeLevel(x,z,true):upperLevel(x,z);
+              return {x:squareX+x,z:squareZ+z,yaw,y:level+.075};
+            };
+            const id='bridge'+i;
+            const person=contact.follow(id,route,.29,0,Infinity,!p.deck);
+            if(nearby(person.x,person.z,34)) draw(residents[i%residents.length],person.x,person.y,person.z,
+              .32+.012*(i%4),person.yaw,person.waiting?0:.57*Math.sin(person.clock*6+i),true);
+            continue;
+          }
+          if (!routes.has(i)) routes.set(i, q.y <= 0.44 && q.y !== 0.33 ? shopWalk(i, q) : undefined);
+          const route = routes.get(i);
+          const sameLevel = Math.abs(q.y + 0.075 - playerY) < 1;
+          const shopper = route && contact.walker('shop' + i, route.at, route.alongZ, route.clear, !sameLevel);
+          const { x, z, yaw } = shopper ?? { x: homeX, z: homeZ, yaw: q.yaw };
+          if (!shopper && sameLevel) contact.add({ x, z }, .29);
+          if (nearby(x, z, 34)) {
+            const stride = shopper?.stride ?? 0;
+            draw(residents[i % residents.length], x, .075 + q.y, z, .32 + .012 * (i % 4), yaw, .57 * stride, true);
+          }
         }
         const parked = (row: number[][], range: number, clearance: number, model: Part, size = 1) => {
           for (const [u, v, yaw] of row) {
             const x = squareX + u,
               z = squareZ + v;
-            if (playerY<1.6) contact.add({x,z},clearance*.42,yaw,clearance*.58);
-            if (nearby(x, z, range) && !obscures(x, z, clearance))
-              draw(model, x, 0.075, z, size, yaw);
+            if (playerY<1.6) {
+              if (row===sukraBikes) {
+                // Ason and Jamal already check these parked bikes in canWalk.
+                if (u > -185) contact.add({x,z},.22,yaw,.56);
+              } else contact.add({x,z},clearance*.42,yaw,clearance*.58);
+            }
+            if (nearby(x, z, range) && (row === sukraBikes || !obscures(x, z, clearance)))
+              draw(model === taxi ? taxiAt(Math.hypot(x-cam.x,z-cam.z)) : model, x, 0.075, z, size, yaw);
           }
         };
         parked([van], 51, 2.4, minivan, 0.86);
@@ -1560,10 +1638,11 @@ export function cityRenderer(gl: GL, look: Look) {
               else if (isBike) {
                 gl.uniform3f(u.riding, 0, q.clock * 18, q.clock * 6);
                 draw(bikeMesh('street'), x, 0.08, z, 1, q.yaw);
+                if (Math.hypot(x-cam.x,z-cam.z)<11) trim(true,x,.08,z,1,q.yaw);
                 gl.uniform3f(u.riding, 2, 0, q.clock * 6);
                 draw(people[i % 4], x, 0.326, z, 0.36, q.yaw);
                 gl.uniform3f(u.riding, 0, 0, 0);
-              } else draw(i === 3 ? minivan : cars[(i + lane) % cars.length], x, 0.08, z, 0.97, q.yaw);
+              } else draw(i === 3 ? minivan : (Math.hypot(cam.x-x,cam.z-z)<19?closeCars:cars)[(i + lane) % cars.length], x, 0.08, z, 0.97, q.yaw);
             }
           }
         }
@@ -1620,7 +1699,7 @@ export function cityRenderer(gl: GL, look: Look) {
           if (Math.hypot(p.x - px, p.z - pz) > 0.41)
             draw(pigeons[0][Math.sin(4 * a) > 0.46 ? 1 : 0], px, 0.075, pz, 0.92, i + a * 0.27);
         }
-        people.forEach((part, i) => {
+        if (!p.race) people.forEach((part, i) => {
           promenade('square'+i,part,squareX+36,squareZ+127.11+.53*(i%2),9,0,i*.096,.206,.294+i*.01);
         });
       }
@@ -1696,7 +1775,7 @@ export function cityRenderer(gl: GL, look: Look) {
           0.2 * Math.sin(time),
         );
       }
-      people.forEach((part, i) => {
+      if (!p.race) people.forEach((part, i) => {
         if (p.x > squareX && p.z > squareZ + 115 && p.z < squareZ + 225) {
           promenade('market'+i,part,squareX+58.4+i*.85,squareZ+171,0,16,i*1.62,.214,.36);
           promenade('stalls'+i,part,squareX+48,squareZ+150.65+i*.98,6,0,i*1.62,.214,.346);
@@ -1767,7 +1846,57 @@ export function cityRenderer(gl: GL, look: Look) {
           );
         }
       }
-      if (p.skate) {
+      if (p.race) {
+        const r = p.race;
+        const prop = (kind: Runner['kind'] | 'stripe' | 'pole') => {
+          if (!props.has(kind)) props.set(kind, upload(dashProp(kind)));
+          return props.get(kind)!;
+        };
+        // Paint the dividers in road coordinates so they stay fixed while running.
+        for (let k = -1; k < 12; k++) {
+          const d = Math.floor(r.d / 2.6) * 2.6 + k * 2.6 * r.dir;
+          if (d < 0 || d > dashLength) continue;
+          for (const side of lanes(d).length === 2 ? [0] : [-.5, .5]) {
+            const q = route(d, r.dir, side);
+            draw(prop('stripe'), q.x, ground(q.z, q.x) + .055, q.z, 1, q.yaw);
+          }
+        }
+        for (const obstacle of [r.passed, r]) {
+          if (!obstacle) continue;
+          const {at,blocked,kind} = obstacle;
+          const ahead = (at - r.d) * r.dir;
+          if (ahead < -3 || ahead > 45) continue;
+          const q = route(at, r.dir, blocked);
+          const h = ground(q.z, q.x) + .025;
+          if (actions[kind] === 'Dodge') {
+            draw(locals[1], q.x, h, q.z, .36, q.yaw + Math.PI);
+            if (kind === 'Porter')
+              draw(prop(kind), q.x, h + .68, q.z, .84, q.yaw);
+          } else if (actions[kind] === 'Jump') {
+            for (const lane of lanes(at)) {
+              const spot = route(at, r.dir, lane);
+              draw(prop(kind), spot.x, h, spot.z, 1, spot.yaw);
+            }
+          } else {
+            const mid = route(at, r.dir);
+            const edge = route(at, r.dir, lanes(at)[0]);
+            const span = Math.hypot(mid.x-edge.x, mid.z-edge.z) + .43;
+            draw(prop('pole'), mid.x, h + 1.05, mid.z, span, mid.yaw);
+            draw(prop(kind), mid.x, h, mid.z, 1, mid.yaw);
+            gl.uniform4f(u.motion, 1, 0, 0, 0);
+            for (const sign of [-1,1]) {
+              draw(locals[sign+1],mid.x + sign*span*Math.cos(mid.yaw),h,
+                mid.z - sign*span*Math.sin(mid.yaw),.35,mid.yaw - sign*Math.PI/2);
+            }
+            gl.uniform4f(u.motion, 0, 0, 0, 0);
+          }
+        }
+        const slide = Math.min(1, 9*r.slide, 9*(1-r.slide));
+        const lift = 4*r.jump*(1-r.jump);
+        gl.uniform2f(u.dashPose, slide, lift);
+        draw(player,p.x,y+.02+lift*1.19,p.z,.36,p.yaw,p.stride*(1-slide)*(1-lift));
+        gl.uniform2f(u.dashPose,0,0);
+      } else if (p.skate) {
         const r = p.skate;
         const pose = skatePose(r, skatePitch(p.x, p.z, p.yaw));
         gl.uniform3f(u.skateStunt, pose.invert, pose.axisTilt, pose.stand);
@@ -1796,6 +1925,7 @@ export function cityRenderer(gl: GL, look: Look) {
         const model = bikeMesh(p.bike);
         gl.uniform3f(u.riding, 0, p.travel / 0.32, p.travel / 0.89);
         draw(model, p.x, y, p.z, 1, p.yaw);
+        trim(vehicles[p.bike].motor,p.x,y,p.z,1,p.yaw);
         gl.uniform3f(u.riding, vehicles[p.bike].motor ? 2 : 1, 0, p.travel / 0.89);
         draw(player, p.x, y + 0.246, p.z, 0.36, p.yaw);
         gl.uniform3f(u.riding, 0, 0, 0);
@@ -1846,7 +1976,7 @@ export function cityRenderer(gl: GL, look: Look) {
         )
           continue;
         const size = Math.min(2.1, Math.max(0.83, distance * 0.093));
-        draw(playSign, sign.x, sign.y + 0.065 * Math.sin(time * 2), sign.z, size, cam.angle);
+        draw(sign.visit ? visitSign : playSign, sign.x, sign.y + 0.065 * Math.sin(time * 2), sign.z, size, cam.angle);
       }
       gl.uniform1f(u.surface, 0);
       gl.endFrameEXP?.();

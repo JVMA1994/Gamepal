@@ -18,7 +18,9 @@ import {
   canStart,
   initial,
   paidLines,
-  paylines,
+  activeLines,
+  centerLine,
+  totalStake,
   crossLines,
   lineReturns,
   play,
@@ -427,12 +429,13 @@ function Meter({ name, value }: { name: string; value: number }) {
   );
 }
 export function SlotMachine({ station, leave }: { station: Station; leave: () => void }) {
-  const { balance, setBalance } = useCasino();
+  const { balance, setBalance, busy: saving } = useCasino();
   const { cue } = useGameFeedback();
   const spec = slots[station.bank];
   const [s, set] = useState(() => initial('slot', balance, station.bank));
   const [previous, save] = useState<Round>();
-  const [cross, setCross] = useState(true);
+  const cross = s.choice === crossLines;
+  const choose = (choice: string) => set({ ...initial('slot', s.chips, s.bank), choice, stake: s.stake });
   const [info, show] = useState(false);
   const [height, measure] = useState(0);
   const locked = useRef(false);
@@ -453,18 +456,19 @@ export function SlotMachine({ station, leave }: { station: Station; leave: () =>
   const empty = s.chips < rules.stakes[0],
     index = rules.stakes.indexOf(s.stake as (typeof rules.stakes)[number]);
   const disabled = rolling || !canStart(s) || info;
-  function spin() {
+  async function spin() {
+    if (saving || s.chips !== balance) return;
     if (disabled || locked.current || !height) return;
-    const result = play({ ...s, choice: cross ? crossLines : '' }, 'Spin', Math.random);
+    const result = play(s, 'Spin', Math.random);
     cue('chip');
-    setBalance(result.chips);
+    if (result.chips !== balance && !(await setBalance(result.chips))) return;
     set(result);
     if (reduce) return;
     locked.current = true;
     save(s);
   }
   const wins = paidLines(s);
-  const paths = paylines(station.bank, cross);
+  const paths = activeLines(s);
   const payout = s.net + s.wager;
   const { width } = useWindowDimensions();
   const skinny = width < 530;
@@ -485,7 +489,7 @@ export function SlotMachine({ station, leave }: { station: Station; leave: () =>
         <View style={[ui.head, { height: '15%', minHeight: 46 }]}>
           <Key title={skinny ? '‹' : '‹  FLOOR'} label="Back to floor" go={leave} />
           <Marquee spec={spec} />
-          <Meter name="PLAY CHIPS" value={previous ? previous.chips - s.stake : s.chips} />
+          <Meter name="PLAY CHIPS" value={previous ? previous.chips - s.wager : s.chips} />
         </View>
         <View style={{ flexDirection: 'row', flex: 1 }}>
           <View style={{ flex: 8.5 }}>
@@ -530,11 +534,22 @@ export function SlotMachine({ station, leave }: { station: Station; leave: () =>
                   }}
                 >
                   <Text style={ui.title}>
-                    {spec.name} · Machine {station.number}
+                    {spec.name} · {paths.length} × {s.stake} = {totalStake(s)} chips
                   </Text>
                   <View style={ui.row}>
-                    <Button title="Rows only" active={!cross} onPress={() => setCross(false)} />
-                    <Button title="Rows + diagonals" active={cross} onPress={() => setCross(true)} />
+                    <Button
+                      title="Center row"
+                      active={s.choice === centerLine}
+                      onPress={() => choose(centerLine)}
+                    />
+                    {spec.lines === 3 && (
+                      <Button title="3 rows" active={s.choice === 'rows'} onPress={() => choose('rows')} />
+                    )}
+                    <Button
+                      title={spec.lines === 3 ? '3 rows + diagonals' : 'Center + diagonals'}
+                      active={cross}
+                      onPress={() => choose(crossLines)}
+                    />
                   </View>
                   <View style={ui.row}>
                     {paths.map((path) => (
@@ -562,7 +577,8 @@ export function SlotMachine({ station, leave }: { station: Station; leave: () =>
                   </View>
                   <Text style={ui.text}>
                     Match from the left. Rows need 2 or more.{cross ? ' Diagonals need 3 or more.' : ''} Each
-                    line pays its longest run. Multipliers add together for one bet.
+                    line pays its longest run. Each active line costs {s.stake} chips and pays on its own
+                    stake.
                     {spec.icons[0] === 'wild' ? ' Lotus substitutes for any symbol.' : ''}
                   </Text>
                   <Text style={ui.title}>
@@ -571,7 +587,7 @@ export function SlotMachine({ station, leave }: { station: Station; leave: () =>
                       .map((n) => n + ' alike   ' + lineReturns[n] + '×')
                       .join('     ')}
                   </Text>
-                  <Text style={ui.sub}>Returns include the bet. Play chips have no cash value.</Text>
+                  <Text style={ui.sub}>Returns include the bet. Play chips have no real-world value.</Text>
                 </ScrollView>
               )}
             </View>
@@ -605,7 +621,7 @@ export function SlotMachine({ station, leave }: { station: Station; leave: () =>
               ? wins.map((l) => l.name + ' ' + l.multiple + '×').join(' + ')
               : cross
                 ? paths.length + ' LINES · DIAGONALS ON'
-                : spec.lines === 3
+                : paths.length === 3
                   ? 'ALL 3 ROWS'
                   : 'CENTER ROW'}{' '}
             ◆{' '}
@@ -613,10 +629,10 @@ export function SlotMachine({ station, leave }: { station: Station; leave: () =>
               ? 'Spinning…'
               : !canStart(s)
                 ? empty
-                  ? 'Start a new practice stack'
+                  ? 'Visit the chip exchange'
                   : 'Lower your bet'
                 : payout > 0
-                  ? 'Won ' + payout + ' chips   ·   ' + payout / s.wager + '×'
+                  ? 'Won ' + payout + ' chips'
                   : s.message || 'Pull the handle or press Spin'}
           </Text>
         </View>
@@ -627,32 +643,32 @@ export function SlotMachine({ station, leave }: { station: Station; leave: () =>
           ]}
         >
           <Key
-            title={info ? 'CLOSE' : skinny ? 'ⓘ' : 'PAYS'}
-            label={info ? 'Close payouts' : 'Payouts'}
+            title={info ? 'CLOSE' : 'LINES'}
+            label={info ? 'Close payouts' : 'Lines and payouts'}
             go={() => show(!info)}
             disabled={rolling}
           />
           <Key title="−" label="Lower bet" disabled={index === 0 || rolling} go={() => change(index - 1)} />
-          <Meter name="BET" value={s.stake} />
+          <Meter name="PER LINE" value={s.stake} />
           <Key
             title="+"
             label="Raise bet"
-            disabled={rolling || index === rules.stakes.length - 1 || s.chips < rules.stakes[index + 1]}
+            disabled={
+              rolling || index === rules.stakes.length - 1 || s.chips < paths.length * rules.stakes[index + 1]
+            }
             go={() => change(index + 1)}
           />
           <Meter name="WIN" value={rolling ? 0 : payout} />
           {empty && !rolling ? (
-            <Key
-              title="REFILL"
-              label="New practice stack"
-              go={() => {
-                setBalance(rules.start);
-                set(initial('slot', rules.start, station.bank));
-              }}
-              main
-            />
+            <Key title="FLOOR" label="Return to floor for chip exchange" go={leave} main />
           ) : (
-            <Key main title={rolling ? '•••' : 'SPIN'} label="Spin" disabled={disabled} go={spin} />
+            <Key
+              main
+              title={rolling ? '•••' : 'SPIN · ' + totalStake(s)}
+              label={'Spin · ' + totalStake(s)}
+              disabled={disabled}
+              go={spin}
+            />
           )}
         </View>
       </View>

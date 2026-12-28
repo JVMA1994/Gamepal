@@ -1,6 +1,6 @@
 import { villageMesh, type VillageMesh, type V } from '../lounge/mesh';
 import { letters } from '../kathmandu/shops';
-import { arcadeZ, barZ, slots, type Station } from './floor';
+import { deskX, arcadeZ, barZ, slots, type Station } from './floor';
 
 const gold = '#e9a044',
   light = '#fff2ad',
@@ -65,13 +65,40 @@ export function hall() {
         m.branch(pt(a, -0.19), pt(b, -0.19), 0.046, 0.046, light);
       }
     }
-    // Velvet banquettes on the foyer's marble wings.
-    m.box(side * 7.6, 0.04, 2, 1.04, 0.49, 2.9, wood);
-    m.box(side * 7.6, 0.48, 2, 1.1, 0.15, 2.93, gold);
-    for (let i = -1; i <= 1; i++) {
-      m.box(side * 7.6, 0.58, 2 + i * 0.95, 1.12, 0.18, 0.93, wine);
-      m.box(side * 8, 0.71, 2 + i * 0.95, 0.28, 0.62, 0.93, wine);
-      m.box(side * 7.84, 1.03, 2 + i * 0.95, 0.07, 0.065, 0.072, gold);
+    // Walnut fluting, brass pendant lamps and illuminated marble ledges.
+    const cx = side * deskX[2];
+    m.box(cx, 0, -2.26, 8, 5.53, 0.25, black);
+    m.box(cx, 0, 0, 7.8, 1.01, 0.73, wood);
+    for (let i = -32; i <= 32; i++) {
+      const x = cx + i * 0.119;
+      m.box(x, 0, -2.1, 0.069, 5.44, 0.11, i % 4 ? '#81462c' : '#b97549');
+      m.box(x, 0.11, 0.385, 0.073, 0.81, 0.059, '#985735');
+    }
+    for (const y of [0.04, 0.91, 1.04]) m.box(cx, y, 0, 7.88, 0.09, 0.9, y === 0.91 ? light : gold);
+    m.box(cx, 0.98, 0, 7.94, 0.08, 0.98, black);
+    m.box(cx, 2.75, -1.92, 7.55, 0.87, 0.23, black);
+    letters(m, side > 0 ? 'RECEPTION' : 'CHIP EXCHANGE', 2.94, -1.78, 0.48, light, cx);
+    for (const [i, d] of deskX.entries()) {
+      const x = d * side;
+      m.box(x + 0.36, 1.12, 0, 0.32, 0.25, 0.09, black);
+      m.box(x + 0.36, 1.16, 0.05, 0.27, 0.16, 0.01, side < 0 || !i ? jade : wine);
+      letters(m, String(i + 1), 1.17, 0.067, 0.13, light, x + 0.36);
+      const y = 3.96 + 0.29 * Math.cos(i * 4);
+      m.branch([x, y, 0], [x, 9.75, 0], 0.017, 0.017, gold);
+      m.crown(x, y, 0, 0.28, gold);
+      m.crown(x, y - 0.14, 0, 0.21, light);
+      if (side < 0) {
+        for (let j = 0; j < 3; j++)
+          for (let k = 0; k < 4 + j; k++)
+            disk(m, x - 0.41 + j * 0.19, 1.131 + k * 0.032, 0, 0.082, 0.03, [jade, pink, blue][j]);
+      } else if (i === 0) {
+        m.branch([x - 0.44, 1.13, 0], [x - 0.44, 1.45, 0], 0.13, 0.081, black);
+        for (let j = -2; j <= 2; j++) {
+          const tip: V = [x - 0.44 + 0.095 * j, 1.81 - 0.078 * Math.abs(j), 0.06 * Math.sin(j)];
+          m.branch([x - 0.44, 1.41, 0], tip, 0.013, 0.008, jade);
+          m.crown(...tip, 0.086, j % 2 ? white : '#ff9676');
+        }
+      }
     }
   }
   m.box(0, -0.4, 39, 66, 0.4, 90, wine);
@@ -399,40 +426,36 @@ export function pillar() {
 }
 export function fountain() {
   const m = villageMesh(true);
-  disk(m, 0, 0, 0, 2.24, 0.17, gold);
-  disk(m, 0, 0.16, 0, 2.16, 0.29, '#245668');
-  disk(m, 0, 0.45, 0, 2.21, 0.11, gold);
-  disk(m, 0, 0.56, 0, 2.19, 0.042, light);
-  disk(m, 0, 0.602, 0, 2.04, 0.031, '#23cce6');
-  for (const [h, r] of [
-    [0.63, 1.21],
-    [1.47, 0.68],
-    [2.21, 0.31],
-  ]) {
-    m.branch([0, h, 0], [0, h + 0.53, 0], 0.24, 0.15, gold);
-    m.branch([0, h + 0.51, 0], [0, h + 0.77, 0], 0.22, r, '#19768d');
-    disk(m, 0, h + 0.77, 0, r, 0.084, gold);
-    disk(m, 0, h + 0.85, 0, r * 0.96, 0.04, '#56daff');
+  disk(m, 0, 0, 0, 2.26, 0.14, gold);
+  disk(m, 0, 0.14, 0, 2.21, 0.28, black);
+  disk(m, 0, 0.42, 0, 2.22, 0.06, '#7797ff');
+  disk(m, 0, 0.48, 0, 2.16, 0.04, '#201450');
+  // Flush ceiling rose for the rain curtain, independent of the Sky Bar crystal fixture.
+  disk(m, 0, 9.33, 0, 1.96, 0.68, black);
+  disk(m, 0, 9.57, 0, 2.08, 0.09, gold);
+  for (let k = 0; k < 6; k++)
+    disk(m, 0, 0.521 + k * 0.006, 0, 1.86 - k * 0.22, 0.005, k % 2 ? '#4227a1' : '#6445e4');
+  for (const [r, y, c] of [
+    [1.83, 9.05, gold],
+    [1.74, 8.91, black],
+    [1.52, 8.84, blue],
+    [1.41, 8.77, '#3d2cb4'],
+  ] as const) {
+    m.branch([0, y, 0], [0, 9.34, 0], r, r, c);
   }
-  for (let i = 0; i < 16; i++) {
-    const a = (tau * i) / 16;
-    const pt = (r: number, y: number): V => [r * Math.sin(a), y, r * Math.cos(a)];
-    for (const [r, y, to] of [
-      [1.11, 1.5, 1.96],
-      [0.61, 2.34, 1.03],
-      [0.17, 3.08, 0.6],
-    ]) {
-      const at = (t: number) => pt(r + (to - r) * t, y + 0.62 * t - 1.48 * t * t);
-      for (let k = 0; k < 6; k++)
-        m.branch(at(k / 6), at((k + 1) / 6), 0.033, 0.038, i % 2 ? '#4cddff' : '#88fbff');
-    }
-    m.crown(...pt(2.17, 0.34), 0.064, light);
+  for (let i = 0; i < 96; i++) {
+    const a = (i * tau) / 96;
+    const pt = (r: number, h: number): V => [r * Math.sin(a), h, r * Math.cos(a)];
+    if (i % 6 === 0) m.crown(...pt(1.55, 8.82), 0.105, blue);
+    const r = 1.13 + 0.09 * Math.sin(i * 12);
+    const bottom = pt(r + 0.24, 0.59);
+    m.branch(pt(r, 8.78), bottom, 0.018, 0.032, i % 3 ? '#7351f8' : '#46caff');
+    m.crown(...bottom, 0.062 + 0.036 * Math.sin(9 * i), '#86caff');
   }
-  m.crown(0, 3.2, 0, 0.28, gold);
   return m.vertices();
 }
 
-// Revolve the moulding profile around the fountain. The underside is visible from the doors.
+// Revolve the moulding profile above the Sky Bar approach. The underside is visible from the doors.
 export function grandChandelier() {
   const m = villageMesh(true);
   const band = (r: number, y: number, s: number, h: number, c: string, n = 80) => {
@@ -456,7 +479,7 @@ export function grandChandelier() {
   band(6.58, 8.87, 6.45, 8.94, pearl);
   band(6.45, 8.94, 6.33, 9.34, bronze);
   band(6.33, 9.34, 0.01, 9.34, '#ae6435');
-  for (let ring = 0; ring < 9; ring++) {
+  for (let ring = 0; ring < 7; ring++) {
     const r = 6.91 - ring * 0.79,
       n = Math.round(11 * r);
     band(r + 0.039, 9.32, r - 0.039, 9.32, gold);
@@ -497,7 +520,11 @@ export function prizeCar(seed: number) {
   disk(m, 0, 0.289, 0, 2.62, 0.028, wood);
   disk(m, 0, 0.317, 0, 2.51, 0.012, black);
   for (let i = 0; i < 12; i++) {
-    const at = (k: number, y: number): V => [2.67 * Math.sin((tau * k) / 12), y, 2.67 * Math.cos((tau * k) / 12)];
+    const at = (k: number, y: number): V => [
+      2.67 * Math.sin((tau * k) / 12),
+      y,
+      2.67 * Math.cos((tau * k) / 12),
+    ];
     m.branch(at(i, 0.12), at(i, 1.02), 0.044, 0.024, rim);
     m.crown(...at(i, 1.04), 0.079, light);
     m.branch(at(i, 0.16), at(i, 0.22), 0.157, 0.037, gold);
@@ -562,7 +589,8 @@ export function prizeCar(seed: number) {
         0.705 + r * Math.sin((i * tau) / 24),
         s * w,
       ];
-      for (const a of [-0.35, 0.35]) m.branch([x + a, 0.62, 0.1 * s], [x, 0.705, 0.78 * s], 0.038, 0.03, carbon);
+      for (const a of [-0.35, 0.35])
+        m.branch([x + a, 0.62, 0.1 * s], [x, 0.705, 0.78 * s], 0.038, 0.03, carbon);
       for (const [r, w, rr, ww, col] of [
         [0.22, 0.52, 0.376, 0.57, carbon],
         [0.376, 0.57, 0.376, 0.896, '#232133'],
@@ -573,7 +601,8 @@ export function prizeCar(seed: number) {
         [0.225, 0.94, 0.206, 0.94, rim],
         [0.206, 0.94, 0, 0.94, black],
       ] as const)
-        for (let i = 0; i < 24; i++) m.quad(at(i, r, w), at(i + 1, r, w), at(i + 1, rr, ww), at(i, rr, ww), col);
+        for (let i = 0; i < 24; i++)
+          m.quad(at(i, r, w), at(i + 1, r, w), at(i + 1, rr, ww), at(i, rr, ww), col);
       for (let i = 0; i < 24; i += 3) m.tri(at(i, 0.2, 0.947), at(i + 1, 0.2, 0.947), at(i, 0, 0.947), rim);
       m.crown(x, 0.705, s * 0.955, 0.062, gold);
     }

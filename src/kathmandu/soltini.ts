@@ -74,7 +74,7 @@ function resort(m: VillageMesh) {
   m.box(0, 0, -31, 12, 27.73, 10, stone);
   m.box(0, 27.85, -29.12, 12.57, 1.96, 10.48, stone);
   m.box(0, 28, -23.79, 12.3, 1.63, 0.23, '#753433');
-  letters(m, 'SOLTINI', 28.19, -23.64, 1.194, light);
+  for (const x of [-3.8, 0, 3.8]) m.crown(x, 28.81, -23.62, 0.52, brass);
   for (const [w, h, z, y] of [
     [6.9, 2.75, -23.65, 29.82],
     [5.82, 2.12, -23.55, 30.02],
@@ -104,103 +104,192 @@ export function palm(m: VillageMesh, x: number, z: number, h: number) {
     }
   }
 }
+// Repeated illuminated ribs form a barrel vault over the arrival carpet.
+function marquee(m: VillageMesh, x: number, z: number, r: number, depth: number) {
+  const rose = '#ffc3db';
+  for (const side of [-1, 1]) {
+    const u = x + side * (r + 0.18);
+    m.box(u, 0, z - depth / 2, 0.64, 3.6, depth, slate);
+    for (const dx of [-0.26, 0, 0.26]) m.box(u + dx, 0.06, z, 0.045, 3.54, 0.06, dx ? brass : light);
+    for (const y of [0.1, 0.31, 3.34]) m.box(u, y, z - depth / 2, 0.82, 0.1, depth + 0.19, brass);
+  }
+  for (let j = 0; j < 4; j++) {
+    const front = z - (depth * j) / 3;
+    const at = (i: number, w: number, d = 0): V => {
+      const a = (i * Math.PI) / 48;
+      return [x + (r + w) * Math.cos(a), 3.57 + (r + w) * Math.sin(a), front + d];
+    };
+    for (let i = 0; i < 48; i++) {
+      if (j < 3) {
+        m.quad(
+          at(i, 0.24),
+          at(i + 1, 0.24),
+          at(i + 1, 0.24, -depth / 3),
+          at(i, 0.24, -depth / 3),
+          i % 2 ? '#9d4c29' : '#d99042',
+        );
+        m.branch(at(i, 0.19), at(i, 0.19, -depth / 3), 0.026, 0.026, brass);
+      }
+      m.quad(at(i, -0.12), at(i + 1, -0.12), at(i + 1, 0.59), at(i, 0.59), j ? '#311c38' : '#ba6628');
+      for (const w of [-0.12, 0.51]) m.branch(at(i, w), at(i + 1, w), 0.047, 0.047, w < 0 ? rose : brass);
+      if (i % 2 === 0) {
+        m.crown(...at(i + 1, 0.19, 0.025), 0.147, slate);
+        m.crown(...at(i + 1, 0.19, 0.12), 0.099, light);
+      }
+    }
+  }
+  m.box(x, 3.46, z - 0.13, 5.73, 1.06, 0.19, slate);
+  for (const y of [3.46, 4.5]) m.box(x, y, z, 5.78, 0.05, 0.09, brass);
+  letters(m, 'CASINO', 3.6, z + 0.05, 0.73, light, x);
+}
+
+// The streams start on the lip of one bowl and land inside the next one.
+const tiers = [
+  { y: 2.52, r: 2.38, landing: 3.22, level: 0.56, count: 24 },
+  { y: 3.88, r: 1.08, landing: 1.62, level: 2.48, count: 16 },
+  { y: 4.64, r: 0.49, landing: 0.79, level: 3.84, count: 10 },
+];
+const radial = (r: number, y: number, a: number): V => [-0.5 + r * Math.sin(a), y, -10 + r * Math.cos(a)];
+
+function fountain(m: VillageMesh) {
+  const stone = '#b98254',
+    highlight = '#f3cb8c',
+    shadow = '#703e27',
+    gold = '#d59347',
+    pool = '#407c82';
+  function turn(profile: [number, number, string][]) {
+    for (let i = 1; i < profile.length; i++) {
+      const [r, h] = profile[i - 1],
+        [s, k, c] = profile[i];
+      for (let j = 0; j < 64; j++) {
+        const a = (j * Math.PI) / 32,
+          b = ((j + 1) * Math.PI) / 32;
+        m.quad(radial(r, h, a), radial(r, h, b), radial(s, k, b), radial(s, k, a), c);
+      }
+    }
+  }
+  turn([
+    [4.74, 0.07, stone],
+    [4.74, 0.2, stone],
+    [4.59, 0.28, highlight],
+    [4.62, 0.54, stone],
+    [4.73, 0.6, shadow],
+    [4.76, 0.68, gold],
+    [4.7, 0.75, highlight],
+    [4.38, 0.75, sand],
+    [4.32, 0.66, stone],
+    [4.32, 0.56, shadow],
+    [1.24, 0.56, pool],
+    [1.32, 0.72, stone],
+    [1.36, 0.81, highlight],
+    [1.1, 0.9, shadow],
+    [0.84, 1.39, stone],
+    [1.15, 1.46, gold],
+    [1.13, 1.58, shadow],
+    [0.9, 1.65, stone],
+  ]);
+  for (const { r, y, count } of tiers) {
+    const base = y - r * 0.36;
+    turn([
+      [0.38 * r, base, shadow],
+      [r * 0.56, base + 0.06 * r, gold],
+      [0.84 * r, y - r * 0.19, stone],
+      [0.93 * r, y - 0.07 * r, shadow],
+      [1.01 * r, y - 0.05 * r, gold],
+      [r, y, highlight],
+      [0.91 * r, y, sand],
+      [0.88 * r, y - 0.04, shadow],
+      [0.08, y - 0.04, pool],
+    ]);
+    const h = y > 4 ? 5.02 : y > 3 ? 4.5 : 3.52;
+    turn([
+      [0.32 * r, y - 0.045, stone],
+      [r * 0.24, y + 0.05, gold],
+      [r * 0.18, h - 0.1, stone],
+      [r * 0.24, h - 0.06, highlight],
+      [r * 0.25, h, shadow],
+      [0, h + 0.08, gold],
+    ]);
+    for (let j = 0; j < count * 2; j++) {
+      const a = (j * Math.PI) / count;
+      m.branch(
+        radial(0.53 * r, base + 0.05 * r, a),
+        radial(0.96 * r, y - 0.06 * r, a),
+        0.022 * r,
+        0.04 * r,
+        gold,
+      );
+      if (j % 2 === 0)
+        m.branch(radial(0.237 * r, y + 0.05, a), radial(0.18 * r, h - 0.1, a), 0.03, 0.024, highlight);
+    }
+  }
+  m.crown(-0.5, 5.07, -10, 0.16, light);
+}
+
+function garden(m: VillageMesh) {
+  // Two parterres frame the central path, with clipped cypress and warm lanterns.
+  for (const z of [-5.5, -16.5]) {
+    m.box(-14, 0.08, z, 10, 0.26, 7, sand);
+    m.box(-14, 0.34, z, 9.76, 0.1, 6.76, '#315435');
+    for (const x of [-17.6, -14, -10.4]) {
+      m.box(x, 0.43, z, 1.3, 0.6, 1.3, slate);
+      m.box(x, 1, z, 1.37, 0.09, 1.37, brass);
+      for (let i = 0; i < 5; i++)
+        m.crown(x, 1.68 + i * 0.65, z, 1.25 - 0.19 * i, i % 2 ? '#20513b' : '#286045');
+    }
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 17; i++) {
+        const x = -18.45 + i * 0.55,
+          v = z + side * 2.73;
+        m.crown(x, 0.65, v, 0.56, '#24543b');
+        m.crown(x, 0.99, v, 0.21, i % 3 ? '#fff1dd' : '#ce435c');
+      }
+      for (const x of [-18.5, -9.5]) {
+        const v = z + side * 2.87;
+        m.box(x, 0.42, v, 0.46, 0.92, 0.46, slate);
+        m.box(x, 1.34, v, 0.44, 0.51, 0.44, light);
+        m.box(x, 1.85, v, 0.52, 0.08, 0.52, brass);
+      }
+    }
+  }
+}
+
 export function hotel() {
   const m = villageMesh(true);
   m.box(0, -0.41, -17, 40, 0.482, 34, '#c2ac94');
   resort(m);
-  // The low wings leave the street frontage open to the water show.
-  for (const side of [-1, 1]) {
-    const x = side * 16.25;
-    m.box(x, 0, -13.9, 7.5, 5.45, 20, sand);
-    m.box(x, 5.35, -13.9, 7.79, 0.29, 20, brass);
-    roof(m, x, 5.64, -13.9, 8.06, 20.22, 1.39, tile);
+  {
+    const x = 16.25,
+      depth = 20,
+      center = -13.9;
+    m.box(x, 0, center, 7.5, 5.45, depth, sand);
+    m.box(x, 5.35, center, 7.79, 0.29, depth, brass);
+    roof(m, x, 5.64, center, 8.06, depth + 0.22, 1.39, tile);
     for (let i = 0; i < 8; i++) {
       const z = -5.48 - i * 2.06;
-      m.box(side * 12.5, 0.32, z, 0.15, 3.92, 1.7, glass);
-      m.box(side * 12.4, 0.32, z, 0.17, 3.82, 0.08, brass);
-      m.branch([side * 12.26, 0.1, z + 1], [side * 12.26, 4.95, z + 1], 0.19, 0.16, sand);
+      m.box(12.5, 0.32, z, 0.15, 3.92, 1.7, glass);
+      m.box(12.4, 0.32, z, 0.17, 3.82, 0.08, brass);
+      m.branch([12.26, 0.1, z + 1], [12.26, 4.95, z + 1], 0.19, 0.16, sand);
     }
   }
-  m.box(-13, 0, -4.66, 13.9, 5.2, 9.16, sand);
-  roof(m, -13, 5.2, -4.66, 14.4, 9.6, 1.72, tile);
+  garden(m);
   m.box(16.25, 0, -3.17, 7.5, 5.39, 3.18, sand);
   for (let i = 0; i < 3; i++) m.box(14 + i * 2.2, 0.4, -1.53, 1.52, 3.77, 0.18, glass);
   m.box(16.25, 5.36, -3.17, 7.8, 0.25, 3.52, brass);
   roof(m, 16.25, 5.6, -3.17, 8, 3.82, 1.32, tile);
   // Brick-lined arrival walk to the main portico.
-  m.box(9.6, 0.073, -12.5, 3.64, 0.026, 25, '#bf7960');
-  for (const x of [7.86, 11.34]) m.box(x, 0.102, -12.5, 0.09, 0.016, 25, sand);
+  m.box(9.6, 0.073, -12.5, 5.18, 0.026, 25, '#a42744');
+  for (const x of [7.12, 12.08]) m.box(x, 0.102, -12.5, 0.09, 0.016, 25, sand);
   m.box(8, 0.1, -24.8, 7.81, 3.2, 0.52, glass);
   for (let i = -3; i <= 3; i++) m.box(8 + i * 1.06, 0.1, -24.47, 0.076, 3.12, 0.135, brass);
   for (const s of [-1, 1]) m.box(8 + s * 0.16, 1.11, -24.35, 0.065, 1.04, 0.09, light);
-  m.box(8, 3.16, -23.51, 8.71, 0.5, 3.44, slate);
-  for (const s of [-1, 1]) {
-    m.box(8 + 3.92 * s, 0.08, -22, 0.42, 3.22, 0.44, brick);
-    m.box(8 + 3.92 * s, 2.91, -22, 0.69, 0.33, 0.62, sand);
-  }
-  roof(m, 8, 3.66, -23.5, 9.33, 4.38, 1.12, tile);
-  // Low entrance wall with a gilded nameplate.
-  m.box(1, 0.06, -0.72, 11.5, 1.76, 0.92, brick);
-  m.box(1, 1.82, -0.72, 11.85, 0.16, 1.14, sand);
-  m.box(1, 0.34, -0.23, 10.71, 1.34, 0.15, slate);
-  letters(m, 'SOLTINI HOTEL', 0.67, -0.11, 0.656, light, 1);
-  for (const x of [-4.8, 6.82, 12.46]) {
-    m.box(x, 0, -0.72, 0.69, 2.37, 0.72, brick);
-    m.box(x, 2.37, -0.72, 0.93, 0.15, 0.98, sand);
-    m.crown(x, 2.83, -0.72, 0.414, brass);
-  }
-  // One shared entrance. The raised roof spans the drive, with a small
-  // gatehouse in the wing and the casino inside the main hotel portico.
-  for (const x of [6.69, 12.55]) {
-    m.box(x, 0.04, -0.67, 0.83, 4.07, 1.19, sand);
-    for (const y of [0.08, 3.46, 3.83]) m.box(x, y, -0.67, 1.04, 0.18, 1.43, slate);
-    m.box(x, 1.56, -0.045, 0.59, 0.86, 0.08, slate);
-    letters(m, 'IN', 1.85, 0.008, 0.204, light, x);
-  }
-  m.box(9.62, 3.98, -0.52, 8.22, 1.48, 1.43, slate);
-  letters(m, 'SOLTINI', 4.75, 0.22, 0.56, light, 9.62);
-  letters(m, 'HOTEL AND CASINO', 4.24, 0.22, 0.325, brass, 9.62);
-  m.box(9.62, 5.35, -0.59, 9.34, 0.15, 3.71, brass);
-  roof(m, 9.62, 5.5, -0.59, 9.68, 4.04, 1.27, tile);
-  for (const x of [7.68, 11.52]) {
-    m.branch([x, 3.58, -0.31], [x, 4.02, -0.31], 0.034, 0.034, brass);
-    m.crown(x, 3.47, -0.31, 0.24, light);
-  }
-  m.box(14.64, 0.21, -0.96, 3.32, 2.79, 1.48, brick);
-  m.box(14.64, 1.16, -0.19, 3.2, 1.71, 0.093, glass);
-  for (const x of [13.52, 14.64, 15.76]) m.box(x, 1.16, -0.1, 0.071, 1.71, 0.09, brass);
-  roof(m, 14.64, 3, -0.96, 3.97, 2.4, 0.86, tile);
-  m.box(8, 3.02, -21.71, 7.43, 0.75, 0.23, slate);
-  letters(m, 'HOTEL AND CASINO', 3.22, -21.56, 0.35, light, 8);
-  // Lounge windows and flower boxes replace the former outside casino door.
-  for (let i = 0; i < 5; i++) {
-    const x = -18.41 + i * 2.55;
-    m.box(x, 0.51, -0.01, 2.18, 3.33, 0.22, glass);
-    m.box(x, 0.51, 0.12, 0.09, 3.33, 0.092, brass);
-    m.box(x, 3.11, 0.12, 2.2, 0.076, 0.091, brass);
-    m.box(x, 0.11, 0.16, 2.32, 0.54, 0.52, slate);
-    for (let j = -3; j <= 3; j++) m.crown(x + j * 0.32, 0.73, 0.17, 0.24, j % 3 ? '#377448' : '#cf5265');
-  }
-  m.box(-13, 4, -0.071, 13.72, 0.92, 0.43, slate);
-  letters(m, 'SOLTINI LOUNGE', 4.18, 0.16, 0.51, light, -13);
-  // Pool, coping, timber footbridge and a pair of lawns.
-  m.box(-0.47, 0.074, -10, 13.17, 0.14, 10.28, sand);
-  m.box(-0.47, 0.215, -10, 12.54, 0.016, 9.66, '#22cce9');
-  for (const z of [-5.45, -14.55]) m.box(-0.47, 0.232, z, 12.25, 0.006, 0.17, '#1687b1');
+  marquee(m, 8, -20.84, 3.62, 3.56);
+  marquee(m, 9.52, -0.05, 3.6, 3.33);
+  m.box(-7, 0.08, -0.73, 24.6, 1.86, 0.75, slate);
+  for (const h of [0.13, 1.88]) m.box(-7, h, -0.73, 24.7, 0.09, 0.94, brass);
+  letters(m, 'SOLTINI HOTEL', 0.39, -0.28, 1.24, light, -7);
+  fountain(m);
   m.box(-0.47, 0.076, -18.86, 13.13, 0.055, 5.93, '#81ad4c');
-  for (let i = 0; i < 9; i++) {
-    m.box(-3 + i * 0.33, 0.235, -10, 0.317, 0.116, 10.38, '#895139');
-  }
-  for (const x of [-3.09, -0.27]) {
-    m.box(x, 1.16, -10, 0.083, 0.076, 10.3, slate);
-    for (let i = 0; i < 9; i++) m.box(x, 0.33, -15 + i * 1.25, 0.069, 0.86, 0.064, slate);
-  }
-  for (let j = 0; j < 4; j++) {
-    const z = -6.31 - j * 2.41;
-    m.box(-9.39, 0.079, z, 2.44, 0.4, 0.99, slate);
-    m.box(-9.39, 0.48, z, 2.47, 0.13, 1, sand);
-    m.box(-10.22, 0.61, z, 0.66, 0.18, 0.87, light);
-  }
   for (const { x, z } of palms) {
     m.box(x, 0.08, z, 1.63, 0.34, 1.63, brick);
     m.box(x, 0.42, z, 1.74, 0.124, 1.74, sand);
@@ -216,36 +305,15 @@ export function hotel() {
   return m.vertices();
 }
 
-// The bridge divides the basin into two independent banks of nozzles.
 export function waterShow() {
   const m = villageMesh(true);
-  for (const [x, width] of [
-    [-4.92, 1.43],
-    [2.52, 2.76],
-  ]) {
-    for (let i = -6; i <= 6; i++) {
-      const a = (i * Math.PI) / 6.5,
-        px = x + width * 0.66 * Math.sin(a),
-        pz = -10 + 2.28 * Math.cos(a);
-      const at = (t: number): V => [
-        px + width * 0.33 * t * Math.sin(a),
-        0.244 + 14 * t * (1 - t),
-        pz + 2 * t * Math.cos(a),
-      ];
-      for (let j = 0; j < 10; j++) m.branch(at(j / 10), at((j + 1) / 10), 0.064, 0.06, '#88eaff');
-      const high = 3.93 + 1.87 * Math.cos(a * 3.0);
-      m.branch([px, 0.233, pz], [px, high, pz], 0.08, 0.043, light);
-      m.crown(px, high, pz, 0.079, light);
-    }
-    for (let i = -2; i <= 2; i++) {
-      const px = x + i * width * 0.185,
-        h = 13 - i * i * 1.52;
-      m.branch([px, 0.233, -10], [px, h, -10], 0.19, 0.089, '#dbfbff');
-      m.crown(px, h, -10, 0.105, light);
-      for (const side of [-1, 1]) {
-        const start: V = [px, 0.233, -10 + side * 0.53];
-        m.branch(start, [px + i * 0.21, h * 0.74, -10 + side * 1.31], 0.083, 0.043, light);
-      }
+  for (const { y, r, landing, level, count } of tiers) {
+    for (let i = 0; i < count; i++) {
+      const angle = (i * 2 * Math.PI) / count;
+      const point = (t: number) => radial(r + (landing - r) * t, y + 0.019 - (y - level) * t * t, angle);
+      for (let j = 0; j < 8; j++)
+        m.branch(point(j / 8), point((j + 1) / 8), 0.024 - j * 0.001, 0.023 - j * 0.001, light);
+      m.crown(...radial(landing, level + 0.016, angle), 0.077, light);
     }
   }
   return m.vertices();

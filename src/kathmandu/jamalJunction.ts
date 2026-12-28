@@ -1,3 +1,4 @@
+import { schoolFenceX } from './lakesidePath';
 import { villageMesh, type VillageMesh, type V } from '../lounge/mesh';
 import { island, bridgeHeight, bridgeZ, farFoot, foot, stairs, landing, tread } from './jamalPath';
 import { signs } from './templeCarving';
@@ -118,8 +119,8 @@ export function whiteHall() {
     }
     for (let i = 0; i < 5; i++) m.box(-366.46, y - 2.65, -56 - i * 1.76, 0.12, 2.129, 0.867, iron);
   }
-  fence(m, -374.18, -70.881, true, 4, true);
-  fence(m, -385.13, -70, false, 10, true);
+  fence(m, schoolFenceX + 9, -70, true, 3, true);
+  fence(m, schoolFenceX, -70, false, 10, true);
   for (let j = 0; j < 15; j++) m.box(-369.18 - j * 0.349, 0, -70.9, 0.059, 2.61, 0.082, iron);
   for (let j = 0; j < 9; j++) m.box(-371.62, 0.26 + j * 0.284, -70.9, 5.071, 0.059, 0.121, iron);
   for (let i = 0; i < 4; i++) {
@@ -242,7 +243,9 @@ export function roadway() {
   for (const s of signs) {
     if (s > 0) m.box(-372, -0.268, -80, 26, 0.201, 100, '#8e925e');
     for (let i = 0; i < 16; i++) {
-      const z = s > 0 ? -72 + i * 2.67 : -90 - i * 2.43;
+      // The school frontage now has a single continuous pavement in lakeside.ts.
+      if (s > 0 && i > 0) break;
+      const z = s > 0 ? -72 : -90 - i * 2.43;
       m.box(-384.32, -0.17, z, 1.361, 0.291, 2.676, '#b39878', '#d2b693');
       m.box(-384.95, 0, z, 0.146, 0.142, 2.676, i % 2 ? chalk : iron);
     }

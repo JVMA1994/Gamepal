@@ -1,3 +1,4 @@
+import { Speedometer, useSpeed } from '@/src/lounge/Speedometer';
 import { DerbyScreen } from '@/src/lounge/DerbyScreen';
 import { vehicles } from '@/src/lounge/rentals';
 import { useRental } from '@/src/lounge/useRental';
@@ -87,14 +88,16 @@ export default function Lounge() {
     mount(false);saddle(false);setPanel(undefined);setChat(false);setNotice('');setRace(n=>n+1);
   }
   const [mounted,mount]=useState(false);
+  const sampleSpeed = useSpeed();
   const {rental,remaining}=useRental();
   const bike=mounted?rental?.model:undefined;
   useEffect(()=>{
-    if(!rental && mounted){mount(false);setNotice('Your six-hour rental has ended.');}
+    if(!rental && mounted){mount(false);setNotice('Rental ended.');}
   },[rental,mounted]);
-  function toggleRide(on:boolean){
+  function toggleRide(on:boolean, model=rental?.model){
     saddle(false);mount(on);setPanel(undefined);
-    if(rental)setNotice((on?vehicles[rental.model].name:'Walking')+' · '+remaining+' left');
+    if(model && model!==rental?.model)setNotice(vehicles[model].name+' · Hold the cycle for rentals');
+    else if(rental)setNotice((on?vehicles[rental.model].name:'Walking')+' · '+remaining+' left');
     else setNotice('Ride with the movement controls · Tap the cycle to dismount');
   }
   const board=useLaneRecords();
@@ -209,7 +212,7 @@ export default function Lounge() {
   const partyLabel=party ? nameOf(findGame(party.slug))+' · '+party.members.length+'/'+party.capacity : '';
   return <View style={s.screen}>
     <View style={[s.grow,{marginRight:chat&&!cover?chatWidth:0}]}>
-        <ValleyStage holdBus={panel==='Bus stop'} onBusDoors={setDoors} horse={horse} bike={bike} round={turn?.round} speech={speech} left={left} teaGuests={locals.slice(-2)} action={action} onNear={setNear} onGame={setPlayHere} onPlace={openPlace} onPhoto={uri=>uri?setPhoto(uri):setNotice('Photo unavailable')} active={focused && !race} onEnter={game=>router.push(`/game/${game.slug}`)} guests={visible} members={party?.members || []} host={host} partyLabel={partyLabel} visit={visit}
+        <ValleyStage sampleSpeed={sampleSpeed} holdBus={panel==='Bus stop'} onBusDoors={setDoors} horse={horse} bike={bike} round={turn?.round} speech={speech} left={left} teaGuests={locals.slice(-2)} action={action} onNear={setNear} onGame={setPlayHere} onPlace={openPlace} onPhoto={uri=>uri?setPhoto(uri):setNotice('Photo unavailable')} active={focused && !race} onEnter={game=>router.push(`/game/${game.slug}`)} guests={visible} members={party?.members || []} host={host} partyLabel={partyLabel} visit={visit}
           paused={!focused || interacting || directory || !!inspect || invitation || (cover && chat)} onDoor={game=>router.push(`/game/${game.slug}`)} onPerson={name=>{
             if(name===host || (name==='You' && joined)){setInspect(null);showInvitation(true);}
             else if(name!=='You')say(name,'Namaste! See you in the village.');
@@ -217,10 +220,11 @@ export default function Lounge() {
     {!turn && !race && <>
     {(!cover || !chat) && <View pointerEvents="box-none" style={[s.top,{top:insets.top+10,left:insets.left+10,right:insets.right+10}]}>
       <WorldHeader width={worldWidth} openShop={()=>setShop('all')}/>
+      {bike && vehicles[bike].motor && <Speedometer sample={sampleSpeed}/> }
     </View>}
     {(!chat || !cover) && <View style={[s.row,dock,{position:'absolute',bottom}]}>
       <Shortcut icon="map" label="Places" onPress={()=>setDirectory(true)}/>
-      {horse?<Button label="Dismount" onPress={()=>saddle(false)}/>:<Shortcut icon="cycle" label={rental?(bike?'Dismount':'Ride '+vehicles[rental.model].name):'Cycle rental'}
+      {horse?<Button label="Dismount" onPress={()=>saddle(false)}/>:<Shortcut icon="cycle" onLongPress={()=>setPanel('Cycle rental')} label={rental?(bike?'Dismount':'Ride '+vehicles[rental.model].name):'Cycle rental'}
         onPress={()=>rental?toggleRide(!mounted):setPanel('Cycle rental')}/> }
       <Shortcut icon="emote" label="Emotes" onPress={()=>setPanel('Emotes')}/>
       {worldWidth>350 && <Shortcut icon="camera" label="Group selfie" onPress={()=>pose('Group selfie')}/>}
@@ -264,7 +268,7 @@ export default function Lounge() {
     {shop && <Shop initial="games" game={shop==='all'?undefined:shop} close={()=>setShop(undefined)}/>}
     {!!photo && <View style={overlay}><Image source={{uri:photo}} style={{flex:1}} resizeMode="contain"/>
       <Button label="Close photo" onPress={()=>setPhoto('')}/></View>}
-    {panel && <View style={overlay}><ScrollView contentContainerStyle={s.modalWrap}><View style={[s.panel,panel==='Cycle rental'&&!rental&&{maxWidth:870}]}>
+    {panel && <View style={overlay}><ScrollView contentContainerStyle={s.modalWrap}><View style={[s.panel,panel==='Cycle rental'&&{maxWidth:870}]}>
       <Text style={s.heading}>{panel}</Text>
       {panel==='Cycle rental' && <RentalPanel rental={rental} remaining={remaining} riding={!!bike} mount={toggleRide}/>}
       {panel==='Health centre' && <Button label="Greet the team" onPress={()=>pose('Namaste')}/>}

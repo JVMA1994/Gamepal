@@ -31,4 +31,4 @@ export const handstand = {
   duration: 0.32,
   instability: 1.65,
 } as const;
-export const meter = { full: 2000, grace: 3, drain: 5 };
+export const meter = { full: 4000, grace: 3, drain: 5 };

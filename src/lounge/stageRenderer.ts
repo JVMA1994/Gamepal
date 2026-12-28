@@ -49,7 +49,10 @@ void main(){
    vec3 clouds=mix(vec3(.74,.81,.90),vec3(1.,.995,.96),smoothstep(.38,.8,vapour));
    vec3 horizon=mix(blue,clouds,smoothstep(.35,.58,vapour+sky.z*.35));
    float ridge=.064+.208*noise(az*5.)+.083*noise(az*21.)+.029*noise(az*65.)+.018*noise(az*147.);
-   vec2 crag=az*vec2(52.,61.)+vec2(ray.y*19.,-ray.y*22.);
+   // Sample by bearing and altitude. A fixed diagonal projection collapses
+   // into stripes where the viewing tangent parallels the vertical offset.
+   vec2 crag=az*(52.+31.*ray.y);
+   crag+=vec2(1.4*noise(crag*.22),.6*noise(crag*.43));
    float rock=.69*noise(crag)+.37*noise(crag*3.6)+.25*noise(crag*10.)+.19*noise(crag*22.);
    if(ray.y<ridge){
      vec3 face=mix(vec3(.29,.39,.54),vec3(.57,.64,.74),rock);

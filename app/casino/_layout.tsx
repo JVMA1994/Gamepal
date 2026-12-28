@@ -1,16 +1,17 @@
 import { Stack } from 'expo-router';
-import { CasinoVisit } from '@/src/casino/session';
+import { useWallet } from '@/src/arcade/WalletProvider';
+import { Text } from 'react-native';
 
 export default function CasinoLayout() {
+  const { ready, failed } = useWallet();
+  if (!ready) return <Text>{failed ? 'Unable to load wallet' : 'Opening Soltini…'}</Text>;
   return (
-    <CasinoVisit>
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          orientation: 'landscape',
-          contentStyle: { backgroundColor: '#100c1c' },
-        }}
-      />
-    </CasinoVisit>
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        orientation: 'landscape',
+        contentStyle: { backgroundColor: '#100c1c' },
+      }}
+    />
   );
 }

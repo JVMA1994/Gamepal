@@ -1,3 +1,5 @@
+import { minimumStack } from '@/src/casino/round';
+import { Desk } from '@/src/casino/Desk';
 import { GLView, type ExpoWebGLRenderingContext as GL } from 'expo-gl';
 import { useIsFocused, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -8,6 +10,8 @@ import { WorldHeader } from '@/src/lounge/Dusk';
 import { Shop } from '@/src/arcade/ShopModal';
 import { useProgress } from '@/src/arcade/ProgressProvider';
 import { characterKey, readLook } from '@/src/character/catalog';
+import { useIndoor } from '@/src/lounge/IndoorControls';
+import { CameraLock } from '@/src/components/CameraLock';
 import { Stick } from '@/src/components/sports/Stick';
 import { useJoystick } from '@/src/hooks/useJoystick';
 import {
@@ -21,6 +25,8 @@ import {
   skyBar,
   prizeView,
   spawn,
+  cashier,
+  reception,
   stationLabel,
   type Station,
 } from '@/src/casino/floor';
@@ -51,7 +57,7 @@ function Guide({
           <Button title="Close" onPress={onClose} />
         </View>
         <View style={ui.row}>
-          {(['Slots', 'Tables', 'Gamepal', 'Electronic', 'Bar'] as const).map((k) => (
+          {(['Slots', 'Tables', 'Lobby', 'Electronic', 'Bar'] as const).map((k) => (
             <Button
               key={k}
               title={k}
@@ -64,9 +70,10 @@ function Guide({
           ))}
         </View>
         <Text style={ui.sub}>
-          {tab === 'Bar'
-            ? 'Meet the servers at the back of the hall.'
-            : 'Choose a number to move to a ' + (tab === 'Slots' || tab === 'Electronic' ? 'machine.' : 'table.')}
+          {tab === 'Bar' || tab === 'Lobby'
+            ? 'Choose a counter to visit.'
+            : 'Choose a number to move to a ' +
+              (tab === 'Slots' || tab === 'Electronic' ? 'machine.' : 'table.')}
         </Text>
         <View style={{ flex: 1, flexDirection: 'row', gap: 10 }}>
           {width >= 780 && height >= 450 && (
@@ -80,14 +87,17 @@ function Guide({
               .map((row) => (
                 <View
                   key={row[0].name}
-                  style={[ui.head, { backgroundColor: '#3b203c', padding: 7, borderRadius: 13, flexWrap: 'wrap' }]}
+                  style={[
+                    ui.head,
+                    { backgroundColor: '#3b203c', padding: 7, borderRadius: 13, flexWrap: 'wrap' },
+                  ]}
                 >
                   <Text style={[ui.text, { paddingLeft: 9 }]}>{row[0].name}</Text>
                   <View style={ui.row}>
                     {row.map((s) => (
                       <Button
                         key={s.number}
-                        title={tab === 'Bar' ? 'Visit' : String(s.number)}
+                        title={tab === 'Bar' || tab === 'Lobby' ? 'Visit' : String(s.number)}
                         label={stationLabel(s)}
                         onPress={() => visit(s)}
                       />
@@ -127,7 +137,8 @@ export default function Casino() {
     axis = useRef({ x: 0, z: 0, fast: false }),
     drag = useRef({ x: 0, y: 0 }),
     paused = useRef(false);
-  paused.current = guide || !!active || shop;
+  const indoor = useIndoor(pos, start.tilt);
+  paused.current = guide || !!active || shop || !!indoor.overlay;
   const move = useCallback((x: number, z: number, fast = false) => {
     axis.current = { x, z, fast };
   }, []);
@@ -155,7 +166,6 @@ export default function Casino() {
       frame = 0,
       t = 0,
       last = 0,
-      phase = 0,
       meters = 0;
     const keys = new Set<string>(),
       p = pos.current;
@@ -203,34 +213,27 @@ export default function Casino() {
       const held = (a: string, b: string) => Number(keys.has(a) || keys.has(b));
       const x = axis.current.x + held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft');
       const z = axis.current.z + held('KeyS', 'ArrowDown') - held('KeyW', 'ArrowUp');
-      const v =
-        (dt * (axis.current.fast || held('ShiftLeft', 'ShiftRight') ? 6.8 : 3.6)) / Math.max(1, Math.hypot(x, z));
-      const sin = Math.sin(p.angle),
-        cos = Math.cos(p.angle);
-      const dx = v * (x * cos + z * sin),
-        dz = v * (z * cos - x * sin);
-      const prev = { x: p.x, z: p.z };
-      if (clear(p.x + dx, p.z)) p.x += dx;
-      if (clear(p.x, p.z + dz)) p.z += dz;
+      const { delta, dz } = indoor.step(
+        x,
+        z,
+        dt,
+        axis.current.fast || held('ShiftLeft', 'ShiftRight') ? 6.8 : 3.6,
+        clear,
+      );
       if (leavingCasino(p, dz)) {
         reset();
         cancelAnimationFrame(frame);
         leave();
         return;
       }
-      const delta = Math.hypot(p.x - prev.x, p.z - prev.z);
-      if (delta) {
-        p.yaw = Math.atan2(dx, dz);
-        phase += delta * 3.6;
-        meters += delta;
-      }
-      p.stride = delta ? 0.79 * Math.sin(phase) : 0;
+      if (!p.bike) meters += delta;
       const here = nearby(p);
       if (here !== lastStop) {
         setNear(here);
         lastStop = here;
       }
       const available = scene.render(p, t);
+      indoor.captureFrame(gl!);
       if (available !== lastService) offer(available);
       lastService = available;
     }
@@ -275,9 +278,12 @@ export default function Casino() {
     };
   }, [gl, focused, store, walk, move, seed, leave]);
   function enter(s: Station) {
-    if (s.slug) router.push({ pathname: `/play/${s.slug}`, params: { from: 'casino', mode: 'solo' } });
+    if (s.game && balance < minimumStack(s.game)) join(cashier);
     else if (s.game)
-      router.push({ pathname: '/casino/[game]', params: { game: s.game, station: String(floor.indexOf(s)) } });
+      router.push({
+        pathname: '/casino/[game]',
+        params: { game: s.game, station: String(floor.indexOf(s)) },
+      });
     else join(s);
   }
   return (
@@ -287,7 +293,10 @@ export default function Casino() {
         style={StyleSheet.absoluteFill}
         accessibilityLabel="Drag to look around Soltini"
         onStartShouldSetResponder={() => true}
+        onResponderTerminate={indoor.release}
+        onResponderRelease={indoor.release}
         onResponderGrant={({ nativeEvent: e }) => {
+          indoor.lock.dragging.current = true;
           drag.current = { x: e.pageX, y: e.pageY };
         }}
         onResponderMove={({ nativeEvent: e }) => {
@@ -297,6 +306,7 @@ export default function Casino() {
           drag.current = { x: e.pageX, y: e.pageY };
         }}
       />
+      {!paused.current && indoor.camera}
       <SafeAreaView pointerEvents="box-none" style={{ flex: 1 }}>
         <View style={{ flex: 1, margin: 10 }} pointerEvents="box-none">
           {!paused.current && (
@@ -304,7 +314,7 @@ export default function Casino() {
               <WorldHeader width={room} openShop={() => showShop(true)}>
                 {room > 850 && (
                   <View style={ui.badge}>
-                    <Text style={ui.text}>Soltini · {balance} play chips</Text>
+                    <Text style={ui.text}>Soltini · {balance.toLocaleString('en-US')} play chips</Text>
                   </View>
                 )}
               </WorldHeader>
@@ -314,15 +324,17 @@ export default function Casino() {
               >
                 {room <= 850 && (
                   <View style={ui.badge}>
-                    <Text style={ui.text}>{balance} play chips</Text>
+                    <Text style={ui.text}>{balance.toLocaleString('en-US')} play chips</Text>
                   </View>
                 )}
                 <View style={ui.row}>
+                  <Button title="Exchange" onPress={() => join(cashier)} />
                   <Button title="Floor guide" active onPress={() => showGuide(true)} />
                   <Button title="Exit" onPress={leave} />
                 </View>
               </View>
               <View style={{ position: 'absolute', bottom: 0, ...(left ? { left: 0 } : { right: 0 }) }}>
+                <CameraLock {...indoor.lock} />
                 <Stick size={88} disabled={paused.current || !focused} onMove={move} />
               </View>
               <View
@@ -348,7 +360,9 @@ export default function Casino() {
                 {near ? (
                   <Button
                     active
-                    title={(near.kind === 'Bar' ? 'Visit ' : near.slug ? 'Join ' : 'Play ') + stationLabel(near)}
+                    title={
+                      (near.kind === 'Bar' || near.kind === 'Lobby' ? 'Visit ' : 'Play ') + stationLabel(near)
+                    }
                     onPress={() => enter(near)}
                   />
                 ) : !drink && !service ? (
@@ -362,11 +376,24 @@ export default function Casino() {
                     </Text>
                   </View>
                 ) : null}
+                {ready && indoor.controls('Open floor map', () => showGuide(true))}
               </View>
             </>
           )}
+          {indoor.overlay}
           {shop && <Shop initial="games" close={() => showShop(false)} />}
           {guide && <Guide player={pos.current} onClose={() => showGuide(false)} visit={visit} />}
+          {active?.kind === 'Lobby' && (
+            <Desk
+              reception={active === reception}
+              close={() => join(undefined)}
+              guide={() => {
+                join(undefined);
+                showGuide(true);
+              }}
+              exchange={() => join(cashier)}
+            />
+          )}
           {active?.kind === 'Bar' && (
             <View style={ui.cover}>
               <View style={[ui.panel, { maxWidth: 460 }]}>

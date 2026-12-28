@@ -2,6 +2,12 @@ import { focal } from './terrain';
 
 // Shared by Chautari and Nepville. Farm-only uniforms are compiled out for the village.
 export const vertex = `
+#ifdef GALLERY
+uniform float mirror, lens;
+attribute float finish;
+varying vec4 cloth;
+varying vec3 surfaceNormal;
+#endif
 attribute vec3 pos, normal, pigment;
 attribute float joint;
 uniform vec3 camera, origin;
@@ -17,7 +23,8 @@ uniform float surface,showTime,frontage;
 uniform vec4 skating;
 uniform vec4 skateGrab, skateFeet;
 uniform vec3 skateStunt;
-varying float verticalFace;
+uniform vec2 dashPose;
+varying float verticalFace, windowGlass;
 #endif
 #ifdef FARM
 uniform float breeze, shadowPlane, tending, emerging;
@@ -45,6 +52,14 @@ void main(){
  // Vary the shop bay width without stretching the floor height or street goods vertically.
  if(frontage>0.)p.x*=frontage;
  verticalFace=1.-abs(n.y);
+ // Only the unshaded facade glass palette can switch on at night.
+ vec3 rgb=pigment*255.;
+ windowGlass=float(distance(rgb,vec3(67.,81.,96.))<.5 ||
+                   distance(rgb,vec3(54.,69.,84.))<.5 ||
+                   distance(rgb,vec3(52.,68.,80.))<.5 ||
+                   distance(rgb,vec3(56.,80.,101.))<.5 ||
+                   distance(rgb,vec3(85.,117.,134.))<.5 ||
+                   distance(rgb,vec3(55.,72.,85.))<.5);
  if(surface< -3.5 && surface> -4.5 && max(max(pigment.r,pigment.g),pigment.b)>.48){
    p.z+=.082*sin(2.4*showTime+p.x*3.2+p.y*4.);
  }
@@ -55,7 +70,6 @@ void main(){
    p.yz=vec2(.53,.11)+rotate(nod)*(p.yz-vec2(.53,.11));
    p.y+=smoothstep(.29,.64,p.x)*.11*sin(phase*2.3);
  }
- if(surface>3.5 && surface<10.)p.y=.23+(p.y-.23)*(.69+.2*sin(showTime*1.9+p.x*.76)+.11*cos(showTime*3.+p.z*.7));
 #endif
 #ifdef VILLAGE
  // Lower the muzzle about the shoulder, keeping the legs and hindquarters planted.
@@ -276,9 +290,26 @@ void main(){
    p.y+=pivot;
  }
 #endif
+#ifdef SOLTINI
+ if(dashPose.x+dashPose.y>0.){
+   bool leg=abs(joint)>0. && abs(joint)<3.;
+   float lean=leg ? -1.46*dashPose.x-.79*dashPose.y : -1.05*dashPose.x+.18*dashPose.y;
+   if(leg){
+     float tuck=1.28*dashPose.y*(1.-smoothstep(.80,1.06,p.y));
+     p.yz=rotate(tuck)*(p.yz-vec2(.95,0.))+vec2(.95,0.);
+   }
+   p.yz=rotate(lean)*(p.yz-vec2(1.65,0.))+vec2(1.65-1.19*dashPose.x,0.);
+   n.yz=rotate(lean)*n.yz;
+ }
+#endif
  p.xy=rotate(motion.w)*p.xy;
  p.xz=rotate(-yaw)*p.xz; n.xz=rotate(-yaw)*n.xz;
  world=p*sizing+origin;
+#ifdef GALLERY
+ world.y*=mirror;
+ cloth=vec4(pos,finish);
+ surfaceNormal=n;
+#endif
  // Match feet, wheels and their shadows to the local ground plane.
  float weight=1.-smoothstep(.4,1.55,p.y*sizing);
  #ifdef VILLAGE
@@ -296,7 +327,11 @@ void main(){
  float depth=-q.z*cos(tilt)-q.y*sin(tilt);
  float vy=q.y*cos(tilt)-q.z*sin(tilt);
 #ifdef CITY
+#ifdef GALLERY
+ gl_Position=vec4(q.x*lens/aspect,vy*lens,depth*1.00048-.20,depth);
+#else
  gl_Position=vec4(q.x*1.34/aspect,vy*1.34,depth*1.00048-.20,depth);
+#endif
 #else
  gl_Position=vec4(q.x*${focal}/aspect,vy*${focal},depth*1.00072-.20,depth);
 #endif

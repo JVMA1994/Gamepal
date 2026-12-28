@@ -16,7 +16,7 @@ function front(x: number) {
 export const showrooms = [
   { floor: 2, name: 'MOTOR CARS', paints: ['#e63d39', '#ffe083', '#91e2ea', '#e6e1db'] },
   { floor: 3, name: 'MOTORCYCLES', paints: ['#f4902a', '#28cfc7', '#d34227', '#a495ef'] },
-  { floor: 4, name: 'YACHTS', paints: ['#e6efe9', '#abd9e3', '#f1c394', '#e1ded3'] },
+  { floor: 4, name: 'WATCHES', paints: ['#e6efe9', '#abd9e3', '#f1c394', '#e1ded3'] },
 ];
 function wheel(m: VillageMesh, x: number, y: number, z: number, r: number) {
   m.branch([x, y, z - 0.27], [x, y, z], r, r, dark);
@@ -42,7 +42,18 @@ function exhibit(m: VillageMesh, floor: number, x: number, y: number, c: string)
   };
   m.box(x, y - 0.37, -1.62, 6, 0.34, 2.76, steel);
   m.box(x, y - 0.1, -1.62, 6.05, 0.09, 2.81, lamp);
-  if (floor === 2) {
+  if (floor === 4) {
+    m.box(x, y, -1.04, 1.01, 3.12, 0.2, c);
+    m.branch(v(0, 1.55, -0.3), v(0, 1.55), 1.16, 1.15, gold);
+    m.branch(v(0, 1.55), v(0, 1.55, 0.032), 1.02, 1.02, navy);
+    for (let i = 0; i < 12; i++) {
+      const a = (i * Math.PI) / 6;
+      m.box(x + 0.86 * Math.sin(a), y + 1.5 + 0.86 * Math.cos(a), -0.65, 0.075, 0.1, 0.04, lamp);
+    }
+    for (const s of sides) m.branch(v(0, 1.55, 0.08), v(0.61 * s, 1.93, 0.08), 0.046, 0.024, c);
+    return;
+  }
+  if (floor !== 3) {
     m.box(x, y + 0.37, -1.64, 4.82, 0.48, 1.78, c);
     panel(
       [
@@ -77,7 +88,7 @@ function exhibit(m: VillageMesh, floor: number, x: number, y: number, c: string)
     m.box(x + 2.16, y + 0.89, -0.681, 0.48, 0.11, 0.051, lamp);
     m.box(x - 2.26, y + 1.02, -0.686, 0.48, 0.11, 0.044, '#ff5a23');
     for (const s of sides) wheel(m, x + 1.59 * s, y + 0.48, -0.55, 0.48);
-  } else if (floor === 3) {
+  } else {
     for (const s of sides) wheel(m, x + s * 1.13, y + 0.51, -0.89, 0.51);
     for (const [a, b, h] of [
       [-1.13, 0, 0.53],
@@ -94,48 +105,6 @@ function exhibit(m: VillageMesh, floor: number, x: number, y: number, c: string)
     m.branch(v(0.44, 1.78), v(0.02, 1.87), 0.055, 0.04, steel);
     m.crown(...v(0.83, 1.3), 0.19, lamp);
     m.branch(v(-1.61, 0.56, 0.45), v(-0.15, 0.38, 0.45), 0.12, 0.091, steel);
-  } else {
-    panel(
-      [
-        [-2.15, 0.2],
-        [1.68, 0.2],
-        [2.91, 1.29],
-        [-2.66, 1.06],
-      ],
-      c,
-    );
-    panel(
-      [
-        [-2.28, 0.29],
-        [1.79, 0.29],
-        [2, 0.46],
-        [-2.37, 0.46],
-      ],
-      navy,
-      0.02,
-    );
-    panel(
-      [
-        [-1.94, 1.09],
-        [1.87, 1.22],
-        [0.65, 2.07],
-        [-1.54, 2.07],
-      ],
-      porcelain,
-    );
-    panel(
-      [
-        [-1.52, 1.36],
-        [1.21, 1.41],
-        [0.51, 1.92],
-        [-1.39, 1.92],
-      ],
-      glass,
-      0.02,
-    );
-    m.box(x - 0.56, y + 2, -1.04, 2.73, 0.12, 1.18, lamp);
-    m.box(x - 0.47, y + 2.11, -1, 0.074, 0.76, 0.15, steel);
-    for (let j = -2; j < 3; j++) m.crown(...v(j * 0.57, 0.8, 0.043), 0.104, navy);
   }
 }
 const edge = Array.from({ length: 29 }, (_, i) =>

@@ -40,6 +40,7 @@ import {
   margX,
   hotelGate,
   hotelZ,
+  mallDoor, enteringMall, mallApproach,
   pool,
   policeVans,
   policeBikes,
@@ -104,6 +105,11 @@ describe('Durbar Marg', () => {
   });
   it('allows a rental to reach the door and keeps both staircases on foot', () => {
     for (const p of streetRoute(destinations[0], casinoDoor, canWalk)) expect(canRide(p.z, p.x)).toBe(true);
+    for (const x of [9.5, 13.35, 13.36, 17, 34]) {
+      expect(canRide(casinoDoor.z, margX + x, false, true)).toBe(false);
+      expect(canRide(casinoDoor.z, margX + x)).toBe(true);
+    }
+    expect(canRide(casinoDoor.z,margX+8,false,true)).toBe(true);
     expect(canRide(-0.01)).toBe(false);
     expect(canRide(stairStart, margX)).toBe(false);
     expect(canRide(gateZ, margX)).toBe(true);
@@ -113,12 +119,12 @@ describe('Durbar Marg', () => {
       checkRoute(destinations[i], destinations[(i + 1) % destinations.length]);
     expect(ground(palaceZ - 1, margX)).toBeCloseTo(2.24);
   });
-  it('connects both sides of the roundabout and keeps the Soltini pool bridge walkable', () => {
+  it('connects both sides of the roundabout and keeps the Soltini fountain perimeter walkable', () => {
     for (const x of [-27, 27]) checkRoute({ x: margX + x, z: circleZ }, destinations[0]);
     expect(canWalk(margX + 24, hotelZ)).toBe(false);
-    expect(canWalk(margX + 24, hotelZ - 2)).toBe(true);
-    expect(ground(hotelZ - 2, margX + 24)).toBeCloseTo(0.35);
-    checkRoute({ x: margX + 24, z: hotelZ - 2 }, destinations[1]);
+    expect(canWalk(margX + 24, hotelZ - 6.4)).toBe(true);
+    expect(ground(hotelZ - 6.4, margX + 24)).toBeCloseTo(0.075);
+    checkRoute({ x: margX + 24, z: hotelZ - 6.4 }, destinations[1]);
     checkRoute(pool, destinations[0]);
   });
   it('leaves full crossings through the median and a continuous path past the planters', () => {
@@ -126,7 +132,10 @@ describe('Durbar Marg', () => {
     for (const z of crossings)
       for (let x = -12; x <= 12; x += 0.25) expect(canWalk(margX + x, z), [x, z].join()).toBe(true);
     for (const side of [-1, 1]) {
-      for (const z of trees) expect(canWalk(margX + treeX(z) * side, z)).toBe(false);
+      for (const z of trees) {
+        const openFrontage = side > 0 && (z === 277 || z === 285);
+        expect(canWalk(margX + treeX(z) * side, z)).toBe(openFrontage);
+      }
       for (let z = circleZ + 5; z < gateZ - 1; z += 0.25) expect(canWalk(margX + 11.55 * side, z)).toBe(true);
     }
   });
@@ -154,11 +163,20 @@ describe('Durbar Marg', () => {
     checkRoute(mall, station);
     checkRoute(station, destinations.at(-1)!);
   });
+  it('allows entry from the crosswalk facing the glass doors', () => {
+    for(let x=margX-4;x<mallDoor.x+1.3;x+=.1) expect(canWalk(x,mallDoor.z)).toBe(true);
+    checkRoute(mallApproach, destinations[1]);
+    expect(avenueLocation(mallApproach)).toBe('Durbar Mall');
+    const threshold = {...mallDoor,x:mallDoor.x+1};
+    expect(enteringMall(threshold,1)).toBe(true);
+    expect(enteringMall(threshold,-1)).toBe(false);
+    expect(enteringMall({...threshold,z:threshold.z+4},1)).toBe(false);
+  });
   it('orders the showroom displays above the ground floor and builds finite street geometry', () => {
     expect(showrooms.map((q) => [q.floor, q.name])).toEqual([
       [2, 'MOTOR CARS'],
       [3, 'MOTORCYCLES'],
-      [4, 'YACHTS'],
+      [4, 'WATCHES'],
     ]);
     for (const make of [
       street,
@@ -177,7 +195,8 @@ describe('Durbar Marg', () => {
   });
   it('keeps the hotel gate open and separates it from the shared inner door', () => {
     for (let x = margX + 11; x < casinoDoor.x; x += 0.1) expect(canWalk(x, hotelGate.z)).toBe(true);
-    for (const dz of [0, 6.8, 12.5]) expect(canWalk(margX + 14, hotelZ + dz)).toBe(false);
+    expect(canWalk(margX + 14, hotelZ + 6.8)).toBe(true);
+    for (const dz of [0, 5.8, 12.5]) expect(canWalk(margX + 14, hotelZ + dz)).toBe(false);
     expect(avenueLocation(hotelGate)).toEqual(hotelGate.name);
     expect(enteringCasino({ x: margX + 37.9, z: casinoDoor.z }, 0)).toBe(false);
     expect(enteringCasino(hotelGate, 1)).toBe(false);

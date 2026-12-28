@@ -4,7 +4,7 @@ import { pave } from './jamalJunction';
 import { wire } from './newRoad';
 import { label } from './pasal';
 import { letters } from './shops';
-import { kerbs, flights, flyoverHeight, pond, pier } from './lakesidePath';
+import { schoolFenceX, kerbs, flights, flyoverHeight, pond, pier } from './lakesidePath';
 import { school, schoolBay, lakeShrine, reservoir } from './lakeLandmarks';
 import { flight, flyover, flyoverSigns, forkGarden, hall } from './jamalFlyover';
 import { mayalu, bishwo, dental, block, tower, gateway } from './jamalShops';
@@ -47,7 +47,9 @@ function paving() {
   m.box(-386, -0.302, 0, 34, 0.292, 156, '#ae9377');
   m.box(-494, -0.63, 48, 222, 0.52, 48, '#a38f75');
   for (const s of [-1, 1]) {
-    m.box(-393 + s * 8.25, -0.2, -27, 3.86, 0.26, 89, '#cbad90');
+    const curb = -393 + s * 6.35;
+    const edge = s > 0 ? schoolFenceX : -403;
+    m.box((curb+edge)/2, -0.2, -27, Math.abs(edge-curb), 0.26, 89, '#cbad90');
     m.box(-466, -0.2, 32 + 8.7 * s, 121, 0.27, 5, '#cbb79c');
     for (let i = 0; i < 20; i++) m.box(-393 + s * 2.65, 0.013, -27 + i * 4.22, 0.094, 0.012, 2, white);
     for (let i = 0; i < 26; i++) m.box(-410 - i * 4.26, 0.016, 32 + s * 2.48, 2, 0.009, 0.087, white);
@@ -137,21 +139,21 @@ export function addLakeside(put: Place, trees: (() => Float32Array)[]) {
   const left = Math.PI,
     across = left / 2;
   put(paving, 0, 0, 185, 0, 0, 66, -444, 0);
-  put(school, -380.47, -34, 35, -across);
-  for (let i = -6; i <= 9; i++) put(schoolBay, -380.47, -34 + 3.17 * i, 10, -across, 0, 88);
+  put(school, schoolFenceX + 5.98, -34, 35, -across);
+  for (let i = -6; i <= 9; i++) put(schoolBay, schoolFenceX + 5.98, -34 + 3.17 * i, 10, -across, 0, 88);
   put(reservoir, pond.x, pond.z, 62);
   put(lakeShrine, pond.x, pond.z, 15, 0, 0, 170);
   put(lakeSign, -402.74, -27.85, 3, across, 1.64);
   for (let i = 0; i < 15; i++) {
     if (i !== 7) put(fence, -403, pond.z + (i - 7) * 6, 4, across);
     put(fence, -406 - 6 * i, 20, 4);
-    if (i > 0 && i < 8) put(fence, -384.72, -37 + i * 6, 4, -across);
+    if (i > 0 && i < 8) put(fence, schoolFenceX, -37 + i * 6, 4, -across);
   }
   for (const k of kerbs) put(rail, k.x, k.z, 4, k.alongZ ? across : 0);
   for (let i = 0; i < 4; i++) {
     put(light, -402, -63 + 18 * i, 9, across);
     put(cables, -402, -63 + 18 * i, 19, -across);
-    put(cables, -384, -68 + 18 * i, 19, -across);
+    put(cables, schoolFenceX + .75, -68 + 18 * i, 19, -across);
   }
   for (let i = 0; i < 7; i++) {
     if (i > 0) put(light, -412 - i * 18, 23, 9);
@@ -166,11 +168,11 @@ export function addLakeside(put: Place, trees: (() => Float32Array)[]) {
     put(trees[i % 3], -498 - i * 8, 18, 8);
   }
   put(mural, -497.5, 20.39, 5);
-  for (const z of [-61, -49, -15, -6]) put(trees[1], -383.65, z, 8);
+  for (const z of [-61, -49, -15, -6]) put(trees[1], schoolFenceX + 1.4, z, 8);
   put(flyover, pier.x, pier.z, 15);
   put(flyoverSigns, pier.x + 3.2, 30.26, 9, left, flyoverHeight - 0.72);
   for (const [x, z, yaw] of flights) put(flight, x, z, 17, yaw);
-  put(dental, -382.7, 12, 22, -across);
+  put(dental, -380.7, 12, 22, -across);
   put(tower, -377.5, 48, 22, -across);
   put(bishwo, -440, 43.42, 31, left);
   put(gateway, -489, 43.54, 13, left);
@@ -184,7 +186,7 @@ export function addLakeside(put: Place, trees: (() => Float32Array)[]) {
     if (!blocks.has(key)) blocks.set(key, () => block(w, n, c, name));
     put(blocks.get(key)!, x, z, Math.max(n * 3.4 + 4, w), yaw, 0, 103);
   }
-  shops(-382, -2, -across, 9, 4, '#d79754', 'CAFE');
+  shops(-380, -2, -across, 9, 4, '#d79754', 'CAFE');
   shops(-382, 24.9, -across, 6, 3, '#cc906b', 'TEA');
   shops(-384, 62, -across, 11, 3, '#c59283');
   shops(-404, 49, across, 11, 4, '#86b6ac');

@@ -24,7 +24,8 @@ import {
   raiseBy,
   canStart,
   initial,
-  picks,
+  toggleBet,
+  stakeAt,
   totalStake,
   instructions,
   options,
@@ -110,11 +111,6 @@ function Wheel({
     </View>
   );
 }
-function toggleBet(s: Round, bet: string): Round {
-  const list = picks(s);
-  return { ...s, bets: list.includes(bet) ? list.filter((b) => b !== bet) : [...list, bet] };
-}
-
 // Five rows per digit. Each bit lights one diode in the history strip.
 const digits = [
   [7, 5, 5, 5, 7],
@@ -177,13 +173,14 @@ function Numerals({ s, set, pick }: { s: Round; set: (s: Round) => void; pick: (
   return (
     <View style={[ui.row, { gap: 0, maxWidth: cell * (keno ? 16 : 13) + 1, alignSelf: 'center' }]}>
       {(keno ? numbers : pockets.slice().sort((a, b) => a - b)).map((n) => {
-        const selected = keno ? s.selected.includes(n) : picks(s).includes(String(n));
+        const selected = keno ? s.selected.includes(n) : !!stakeAt(s, String(n));
         const hit = s.phase === 'done' && s.numbers.includes(n);
         return (
           <Pressable
             key={n}
             accessibilityRole="button"
             accessibilityLabel={String(n)}
+            accessibilityValue={!keno && selected ? { text: stakeAt(s, String(n)) + ' chips' } : undefined}
             accessibilityState={{ selected }}
             onPress={() => (keno ? pick(n) : set(toggleBet(s, String(n))))}
             style={{
@@ -208,6 +205,11 @@ function Numerals({ s, set, pick }: { s: Round; set: (s: Round) => void; pick: (
               {n}
               {hit ? '✓' : ''}
             </Text>
+            {!keno && selected && (
+              <Text style={{ fontSize: 11, fontWeight: '900', color: '#ffdf89' }}>
+                {stakeAt(s, String(n))} ●
+              </Text>
+            )}
           </Pressable>
         );
       })}
@@ -215,13 +217,13 @@ function Numerals({ s, set, pick }: { s: Round; set: (s: Round) => void; pick: (
   );
 }
 export function Salon({ station, leave }: { station: Station; leave: () => void }) {
-  const { balance, setBalance } = useCasino();
+  const { balance, setBalance, busy: saving } = useCasino();
   const { cue } = useGameFeedback();
   const reduce = useReducedMotion();
   const inset = useSafeAreaInsets();
   const [s, set] = useState(() => ({
     ...initial(station.game!, balance, station.bank),
-    ...(station.game === 'roulette' ? { bets: [] as string[] } : {}),
+    ...(station.game === 'roulette' ? { bets: [] } : {}),
   }));
   const { id, phase } = s;
   const [tick, spin] = useState(0),
@@ -245,11 +247,12 @@ export function Salon({ station, leave }: { station: Station; leave: () => void 
     [],
   );
 
-  function perform(action: string) {
+  async function perform(action: string) {
+    if (saving || s.chips !== balance) return;
     if (rolling || timer.current !== undefined || motion.current) return;
     const next = play(s, action, Math.random);
     if (next === s) return;
-    setBalance(next.chips);
+    if (s.chips !== next.chips && !(await setBalance(next.chips))) return;
     cue(id === 'sic' || id === 'craps' ? 'dice' : id === 'wheel' || roulette || keno ? 'chip' : 'card');
     if (reduce && (roulette || id === 'wheel')) {
       const seq = roulette ? pockets : wheel;
@@ -390,7 +393,7 @@ export function Salon({ station, leave }: { station: Station; leave: () => void 
           >
             <Text style={ui.title}>Soltini house rules</Text>
             <Text style={[ui.text, { fontSize: 17, lineHeight: 25 }]}>{instructions[id]}</Text>
-            <Text style={ui.sub}>Practice chips only · No cash value</Text>
+            <Text style={ui.sub}>Play chips only · No real-world value</Text>
           </View>
         ) : (
           <>
@@ -407,7 +410,7 @@ export function Salon({ station, leave }: { station: Station; leave: () => void 
                 )}
                 <View
                   style={[
-                    { maxWidth: Math.min(width - 34, roulette ? 350 : 194), gap: 7 },
+                    { maxWidth: Math.min(width - 34, roulette ? 425 : 194), gap: 7 },
                     compact && [ui.row, { maxWidth: width - 34 }],
                   ]}
                 >
@@ -415,26 +418,33 @@ export function Salon({ station, leave }: { station: Station; leave: () => void 
                     {roulette
                       ? totalStake(s) > s.chips
                         ? 'Over balance'
-                        : picks(s).length + ' × ' + s.stake + ' = ' + totalStake(s)
+                        : 'Total · ' + totalStake(s)
                       : 'Payout · ' + s.choice + ' to 1'}
                   </Text>
                   <View style={ui.row}>
                     {betOptions?.map((c) => (
                       <Button
                         key={c}
-                        title={roulette && picks(s).includes(c) ? '✓ ' + c : c}
-                        active={roulette ? picks(s).includes(c) : c === s.choice}
+                        title={roulette && stakeAt(s, c) ? c + ' · ' + stakeAt(s, c) : c}
+                        active={roulette ? !!stakeAt(s, c) : c === s.choice}
                         disabled={rolling}
                         onPress={() => set(roulette ? toggleBet(s, c) : { ...s, choice: c })}
                       />
                     ))}
                   </View>
                   {roulette && (
-                    <Button
-                      disabled={rolling}
-                      title={expanded ? 'Hide numbers' : 'Pick numbers'}
-                      onPress={() => expand(!expanded)}
-                    />
+                    <View style={ui.row}>
+                      <Button
+                        title="Clear bets"
+                        disabled={rolling || !totalStake(s)}
+                        onPress={() => set({ ...s, bets: [] })}
+                      />
+                      <Button
+                        disabled={rolling}
+                        title={expanded ? 'Hide numbers' : 'Pick numbers'}
+                        onPress={() => expand(!expanded)}
+                      />
+                    </View>
                   )}
                 </View>
               </View>
@@ -558,16 +568,7 @@ export function Salon({ station, leave }: { station: Station; leave: () => void 
             />
           ))
         ) : noFunds ? (
-          <Button
-            title="New practice stack · 500"
-            onPress={() => {
-              setBalance(rules.start);
-              set({
-                ...initial(id, rules.start, station.bank),
-                ...(roulette ? { bets: [], history: s.history } : {}),
-              });
-            }}
-          />
+          <Button title="Back to floor · Exchange chips" onPress={leave} />
         ) : (
           <>
             {rules.stakes.map((n, i) => (

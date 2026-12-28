@@ -1,6 +1,17 @@
 import { memo } from 'react';
 import Svg, { Circle, Defs, G, LinearGradient, Path, Rect, Stop, Text as Label } from 'react-native-svg';
-import { arcadeZ, barZ, floor, fountainZ, prizeZ, machine, slots, type Station, type Point } from './floor';
+import {
+  arcadeZ,
+  barZ,
+  floor,
+  fountainZ,
+  prizeX,
+  prizeZ,
+  machine,
+  slots,
+  type Station,
+  type Point,
+} from './floor';
 
 // Same projection as the entrance camera. One map unit is one metre on the walkable floor.
 export const FloorPlan = memo(function FloorPlan({ kind, player }: { kind: Station['kind']; player: Point }) {
@@ -21,8 +32,18 @@ export const FloorPlan = memo(function FloorPlan({ kind, player }: { kind: Stati
       </Defs>
       <Rect x={-32} y={-3} width={64} height={84} rx={4} fill="#b48965" stroke={gold} strokeWidth={0.5} />
       <Rect x={-31} y={9} width={62} height={59} rx={3} fill="#67243a" stroke="#f1be78" strokeWidth={0.4} />
-      <Rect x={-10} y={9} width={20} height={59} rx={3} fill="url(#aisle)" stroke="#fdcc80" strokeWidth={0.7} />
-      <Rect x={-2} y={68} width={4} height={13} fill="#9e183b" />
+      <Rect
+        x={-10}
+        y={9}
+        width={20}
+        height={59}
+        rx={3}
+        fill="url(#aisle)"
+        stroke="#fdcc80"
+        strokeWidth={0.7}
+      />
+      <Rect x={-2} y={1} width={4} height={80} fill="#ffcf40" />
+      <Circle cy={barZ - fountainZ} r={4} fill="none" stroke="#ffcf40" strokeWidth={2} />
       <Path d="M-10 10V67M10 10V67" stroke="#fff0cf" strokeWidth={0.19} />
       {arcadeZ.map((z) => (
         <G key={z}>
@@ -41,7 +62,7 @@ export const FloorPlan = memo(function FloorPlan({ kind, player }: { kind: Stati
       ))}
       <Circle cy={barZ - fountainZ} r={2.6} fill="#16bfd2" stroke={gold} strokeWidth={0.43} />
       <Circle cy={barZ - fountainZ} r={1.3} fill="#31809f" stroke="#a8fdff" strokeWidth={0.42} />
-      <G transform={'translate(0 ' + (barZ - prizeZ) + ')'}>
+      <G transform={'translate(' + -prizeX + ' ' + (barZ - prizeZ) + ')'}>
         <Circle r={3} fill="#21172e" stroke={gold} strokeWidth={0.4} />
         <Path d="M-2 0L-.6 -.25L0 -1L1 -1L1.6 -.34H2V.8H-2Z" fill="#ff5347" />
         <Circle cx={-1.2} cy={0.73} r={0.4} fill="white" />
@@ -53,7 +74,9 @@ export const FloorPlan = memo(function FloorPlan({ kind, player }: { kind: Stati
         return (
           <G
             key={i}
-            transform={'translate(' + -s.x + ' ' + (barZ - s.z) + ') rotate(' + (-s.yaw * 180) / Math.PI + ')'}
+            transform={
+              'translate(' + -s.x + ' ' + (barZ - s.z) + ') rotate(' + (-s.yaw * 180) / Math.PI + ')'
+            }
             opacity={active ? 1 : 0.65}
           >
             {s.kind === 'Bar' ? (

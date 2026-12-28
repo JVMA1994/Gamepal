@@ -334,7 +334,7 @@ export function CityMap({
                   />
                 ))}
                 <Rect x={px(hotelZ - 20)} y={159} width={83} height={56} rx={3} fill="#ad7843" />
-                <Rect x={px(hotelZ - 7)} y={169} width={27} height={23} fill="#338dae" />
+                <Circle cx={px(hotelZ - .5)} cy={180} r={10} fill="#338dae" stroke="#ffd585" />
                 <Path d={`M${px(hotelGate.z)} 154V${py(casinoDoor.x)}`} stroke={paper} strokeWidth={8} />
                 <Circle cx={px(circleZ)} cy={130} r={13} fill="#28513e" stroke="#d4bb8c" strokeWidth={4} />
               </G>

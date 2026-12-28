@@ -11,6 +11,15 @@ import { useProgress } from '@/src/arcade/ProgressProvider';
 import { localDay, questsFor, type Period } from '@/src/arcade/progress';
 import { games } from '@/src/data/games';
 
+const worldGames = [
+  { name: 'Monkey Skate Park', place: 'Swayambhu', icon: '🛹', color: '#057a7f', path: '/kathmandu?arrival=skate' },
+  { name: 'Pool', place: 'Rosie', icon: '🎱', color: '#1d68b0', path: '/play/cue?game=pool&table=1' },
+  { name: 'Snooker', place: 'Rosie', icon: '🔴', color: '#158457', path: '/play/cue?game=snooker&table=1' },
+  { name: 'Darts', place: 'Rosie', icon: '🎯', color: '#b83156', path: '/play/darts?board=1' },
+  { name: 'Nepville', place: 'Farm', icon: '🚜', color: '#797919', path: '/nepville' },
+  { name: 'Soltini Casino', place: 'Practice', icon: '🎰', color: '#6941b1', path: '/casino' },
+] as const;
+
 function Quests({ close }: { close: () => void }) {
   const { data, ready, saveFailed } = useProgress();
   const [period, setPeriod] = useState<Period>('Daily');
@@ -67,7 +76,7 @@ function Quests({ close }: { close: () => void }) {
 
 export default function HomeScreen() {
   const router = useRouter();
-  const [filter, setFilter] = useState<'All' | 'Card' | 'Board' | 'Outdoor'>('All');
+  const [filter, setFilter] = useState<'All' | 'Card' | 'Board' | 'Outdoor' | 'World'>('All');
   const [shop, setShop] = useState<ShopTab>();
   const [quests, setQuests] = useState(false);
   const { width, height, fontScale } = useWindowDimensions();
@@ -83,10 +92,10 @@ export default function HomeScreen() {
   const vertical = tile < 200 || fontScale > 1.2;
   const size = vertical ? Math.min(108, tile * .56) : Math.min(tile * .45, height < 400 ? 84 : 126);
   const filters = <View style={styles.filters}>
-    {(['All', 'Card', 'Board', 'Outdoor'] as const).map(kind =>
+    {(['All', 'Card', 'Board', 'Outdoor', 'World'] as const).map(kind =>
       <Pressable accessibilityRole="button" key={kind} accessibilityLabel={kind + ' games'} accessibilityState={{ selected: filter === kind }}
         onPress={() => setFilter(kind)} style={[styles.tab, styles.slim, kind === filter && styles.active]}>
-        <Text style={[s.type, styles.tabText, filter === kind && styles.activeText]}>{kind === 'All' ? 'All games' : kind === 'Outdoor' ? 'Outdoor' : kind + 's'}</Text>
+        <Text style={[s.type, styles.tabText, filter === kind && styles.activeText]}>{kind === 'All' ? 'All games' : kind === 'Outdoor' || kind === 'World' ? kind : kind + 's'}</Text>
       </Pressable>)}
   </View>;
   return <ImageBackground source={stadium} imageStyle={s.fill} resizeMode={width > height ? "stretch" : "cover"} style={styles.screen}>
@@ -122,7 +131,7 @@ export default function HomeScreen() {
           {stack && <Balances open={setShop} small />}
           {filters}
         </View>}
-        <Raised color="#14776c" label="Enter Chautari" onPress={() => router.dismissTo('/')} style={{alignSelf: 'stretch', marginTop: 12, minHeight: 48}}><Lettering size={22}>Chautari  ›</Lettering></Raised>
+        <Raised color="#14776c" label="Back to open world" onPress={() => router.canGoBack() ? router.back() : router.replace('/')} style={{alignSelf: 'stretch', marginTop: 12, minHeight: 48}}><Lettering size={22}>‹  Back to open world</Lettering></Raised>
         <View style={[styles.grid, { columnGap: gap, rowGap: vertical ? 28 : 26 }]}>
           {games.filter(game => filter === 'All' || game.kind === filter).map(game => {
             const { image, color } = art[game.slug];
@@ -140,6 +149,19 @@ export default function HomeScreen() {
               </View>
             </Raised>;
           })}
+          {(filter === 'All' || filter === 'World') && worldGames.map(game =>
+            <Raised key={game.name} label={game.name} color={game.color}
+              style={[styles.tile, { width: tile, minHeight: size * .89 }, vertical && styles.vertical]}
+              onPress={() => router.push(game.path)}>
+              <View pointerEvents="none" style={styles.light}>
+                <Image source={rays} style={{ width: size * 2, height: size * 2, marginLeft: vertical ? 0 : size - tile + 12 }} />
+              </View>
+              <Text style={{width:size, textAlign:'center',fontSize:size*.65}}>{game.icon}</Text>
+              <View style={[styles.caption, !vertical && styles.grow]}>
+                <Lettering size={game.name.length > 11 ? 18 : vertical || tile < 235 ? 20 : 23}>{game.name}</Lettering>
+                <Text style={styles.players}>{game.place}</Text>
+              </View>
+            </Raised>)}
         </View>
       </ScrollView>
       {shop && <Shop initial={shop} close={() => setShop(undefined)} />}

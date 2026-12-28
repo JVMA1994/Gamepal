@@ -287,7 +287,7 @@ export function sukraScene() {
   return parts;
 }
 
-// Shop visitors stand behind the railings. The taxi rank and cycle rickshaws
+// Shoppers walk behind the railings. The taxi rank and cycle rickshaws
 // leave the view through the middle of the junction clear.
 export const sukraVisitors = Array.from({ length: 68 }, (_, i) => {
   const x = 91 - i * 1.928 + 0.65 * Math.sin(i * 3.1),
@@ -295,11 +295,14 @@ export const sukraVisitors = Array.from({ length: 68 }, (_, i) => {
   const arcade = right && x > 25 && x < 80;
   return {
     x,
-    z: arcade ? -72.29 + 0.37 * Math.cos(i) : -63 + (right ? -1 : 1) * (6.03 + 0.67 * Math.sin(i * 1.7)),
+    z: arcade ? -72.29 + 0.26 * Math.cos(i) : -63 + (right ? -1 : 1) * (6.15 + 0.41 * Math.sin(i * 1.7)),
     y: arcade ? 0.44 : 0.16,
     yaw: i * 2.3,
   };
 }).filter(({ x }) => x < 19 || x > 26);
+// Two walking lanes along the pedestrian section of New Road.
+for (let i = 0; i < 22; i++)
+  sukraVisitors.push({ x: 110 + (i % 2 ? 2.65 : -2.65), z: -45 + 3.6 * i, y: 0, yaw: 0 });
 for (let i = 0; i < 14; i++)
   sukraVisitors.push({ x: -42 - 1.37 * i, z: i % 2 ? -71.3 : -55.87, y: 0, yaw: i * 1.7 });
 for (let i = 0; i < 36; i++) {
@@ -314,7 +317,7 @@ for (let i = 0; i < 36; i++) {
 }
 for (const [i, z] of [-64.12, -63.41, -62.31, -60.89].entries())
   sukraVisitors.push({ x: pavilion.x + 2.22, z, y: 1.95, yaw: 1.1 + 0.88 * Math.sin(i * 2.1) });
-// Static stall keepers and shoppers around the recessed temple and open court.
+// Visitors around the recessed temple and open court.
 for (let i = 0; i < 32; i++) {
   if ([22, 25, 26, 27].includes(i)) continue;
   const x = -103 - i * 2.38;
@@ -333,7 +336,7 @@ for (const [i, [x, z]] of [
   [-155, -75.64],
   [-158.6, -76.96],
   [-161.6, -61.85],
-  [-165.48, -59.41],
+  [-164.38, -60.3],
   [-163.62, -68.64],
   [-167.38, -66.01],
   [-172.82, -69.97],
@@ -438,7 +441,7 @@ for (const [i, x] of [-375.36, -378, -380.44, -383.14, -386, -395, -404, -407.3]
 }
 for (let i = 0; i < 72; i++) {
   const side = i % 2 ? 1 : -1;
-  const x = i < 30 ? -393 + side * (7.64 + 0.41 * Math.cos(i)) : -411 - (i - 30) * 2.88;
+  const x = i < 30 ? -393 + side * (8.26 + 0.32 * Math.cos(i)) : -411 - (i - 30) * 2.88;
   const z = i < 30 ? -63 + i * 2.45 : 32 + side * (8.98 + 0.62 * Math.sin(i));
   if (!upperLevel(x, z)) sukraVisitors.push({ x, z, y: 0.07, yaw: i * 1.52 });
 }

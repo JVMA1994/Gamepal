@@ -3,7 +3,7 @@ import { parkWalk } from './transit';
 import { aisleRoute } from '../nepville/plot';
 import { leftRim, rightRim, rearRim, precinctBlocked, wheelBanks } from './summit';
 import { inOldTown, oldTownGround } from './oldTown';
-import { gateZ, margX, hotelZ, inMarg, onAvenue, palaceHeight } from './avenue';
+import { gateZ, margX, inMarg, onAvenue, palaceHeight } from './avenue';
 import { center, rise, run, stairAt, stepAt, top } from './ascent';
 export { center, rise, run, stepAt, steps, top } from './ascent';
 export const wheelRadius = 10.6;
@@ -43,7 +43,6 @@ export const ground = (z: number, x = 0, deck = false) => {
   if (!inMarg({ x, z })) return 0;
   x -= margX;
   if (z >= gateZ) return palaceHeight(x, z);
-  if (x > 18.8 && x < 29.2 && z >= hotelZ - 3.09 && z <= hotelZ - 0.27) return 0.35;
   return Math.abs(x) > 9 ? 0.075 : 0;
 };
 export function canWalk(x: number, z: number) {

@@ -1,4 +1,4 @@
-import { annapurna, asonBounds, balkumari, balkumariStop, smallTemple, waterCart } from './asonPath';
+import { annapurna, asonBounds, balkumari, balkumariStop, marketBikes, smallTemple, waterCart } from './asonPath';
 import { annapurnaTemple, annapurnaGate, companionTemple } from './asonTemples';
 import { timberArcade, flowerShrine } from './asonMarket';
 import { cornerHouse } from './janbahalMarket';
@@ -20,12 +20,13 @@ import {
 import { copperware, gangaBounds, pavilion, stoneTemple } from './gangaPath';
 import { landscape } from './district';
 import { lakeBounds } from './lakesidePath';
-import { jamalBounds } from './jamalPath';
+import { jamalBikes, jamalBounds } from './jamalPath';
 import { describe, expect, it } from 'vitest';
 import { akashBhairav } from './akashBhairav';
 import { asonSign } from './indraChowk';
 import { afterBishal, bishalBay, newRoadMall } from './sukraShops';
-import { sukraScene } from './sukraPath';
+import { sukraScene, sukraVisitors } from './sukraPath';
+import { shopWalk } from './shopWalk';
 
 describe('Sukra Path and Indra Chowk scenery', () => {
   const scene = sukraScene();
@@ -206,4 +207,32 @@ describe('Basantapur to Yogbir Singh Marg', () => {
         expect(canWalk(p.x, p.z)).toBe(true);
       }
   });
+});
+
+it('keeps parked motorcycles solid under the camera in Ason and along the Bhotahity row', () => {
+  for (const [u, v] of [...marketBikes, ...jamalBikes.slice(3, 10)]) {
+    expect(cameraBlocked(squareX + u, squareZ + v)).toBe(false);
+    expect(canWalk(squareX + u, squareZ + v)).toBe(false);
+  }
+});
+
+it('gives shoppers moving routes through Janbahal, Yogbir, Sukra Path and New Road', () => {
+  const idle = [];
+  for (const [i, home] of sukraVisitors.entries()) {
+    if (home.x <= -184 || home.y > 0.44 || home.y === 0.33) continue;
+    const route = shopWalk(i, home);
+    if (!route) {
+      idle.push(home);
+      continue;
+    }
+    const start = route.at(0);
+    let moved = 0;
+    for (let t = 0; t < 24; t += 0.2) {
+      const { x, z } = route.at(t);
+      if (!route.clear(x, z)) throw Error('Left walkway at ' + [x - squareX, z - squareZ]);
+      moved = Math.max(moved, Math.hypot(x - start.x, z - start.z));
+    }
+    expect(moved).toBeGreaterThan(0.35);
+  }
+  expect(idle).toEqual([]);
 });

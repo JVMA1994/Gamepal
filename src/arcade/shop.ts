@@ -37,6 +37,10 @@ export const skins = { ...backs, ...boards };
 export type SkinId = keyof typeof skins;
 export type Wallet = {
   farm?: Farm;
+  casinoChips?: number;
+  cashCredit?: number;
+  coinCredit?: number;
+  spareRental?: import('../lounge/rentals').Rental;
   rental?: import('../lounge/rentals').Rental;
   cast?: Cast;
   rodBook?: CatchBook;
@@ -67,6 +71,15 @@ export function readWallet(raw: string | null): Wallet {
       !Array.isArray(w.owned) || !w.owned.every((id: unknown) => typeof id === 'string' && Object.hasOwn(skins, id)) ||
       !Object.hasOwn(backs, w.back) || !Object.hasOwn(boards, w.board) ||
       !w.owned.includes(w.back) || !w.owned.includes(w.board)) throw Error('Invalid wallet');
+  // Old cash remainders used ten-thousandths. New returns need millionths.
+  if (w.cashCredit === undefined && Number.isSafeInteger(w.chipCredit) && w.chipCredit < 10000)
+    w.cashCredit = w.chipCredit * 100;
+  delete w.chipCredit;
+  for (const key of ['casinoChips','cashCredit','coinCredit']) {
+    if (!Number.isSafeInteger(w[key]) || w[key] < 0) delete w[key];
+  }
+  if (w.cashCredit >= 1000000) delete w.cashCredit;
+  if (w.coinCredit >= 100) delete w.coinCredit;
   // Refund a paid, unfinished v1 cast once when it is migrated to v2.
   if(w.cast && typeof w.cast.roll==='number' && Number.isSafeInteger(w.cast.end)){
     w.coins+=fishing.cost;

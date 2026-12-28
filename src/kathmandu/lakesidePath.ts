@@ -1,5 +1,8 @@
 // Local metres, in travel order. Looking along +Z the school is on +X.
 // After the right turn the pond is still on the right (-Z).
+// Both parts of the school boundary share the same street frontage.
+export const schoolFenceX = -382.18;
+export const schoolPathEdge = schoolFenceX - .62;
 export const pond = { x: -440, z: -24, width: 68, depth: 82 };
 export const pier = { x: -393, z: 32 };
 export const lakeStops = [
@@ -24,6 +27,7 @@ export const lakeBounds = [
   [-399.8, -84, -384, -77.4],
   [-399.8, -79, -386.2, -70],
   [-402.5, -71, -385.3, 67],
+  [-386, -70, schoolPathEdge, 8], // School pavement, clear of the entrance steps
   [pond.x + 6.4, pond.z - 1.33, -401, pond.z + 1.33],
   [-593.35, 25.2, -561, 52],
   [-567, 22, -382, 42],
@@ -56,10 +60,11 @@ export function pondLevel(x: number, z: number) {
   if (dx < 6.4 || dx > 36.91 || Math.abs(z - pond.z) > 1.34) return 0;
   return 1.81 - 0.16 * Math.max(0, Math.min(10, Math.floor((dx - 33.29) / 0.32)));
 }
-export function lakeBlocked(x: number, z: number) {
+export function lakeBlocked(x: number, z: number, camera=false) {
   if (
+    !camera &&
     z >= -67 &&
-    z <= 42 &&
+    z <= 61 &&
     x >= -520 &&
     x <= -386 &&
     kerbs.some(

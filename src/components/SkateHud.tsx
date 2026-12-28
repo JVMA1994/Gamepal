@@ -89,7 +89,7 @@ export function SkateHud({ r, left, move, change, paused, pause }: Props) {
       : ready
         ? key + ' · ' + ready.name
         : r.hot
-          ? 'SPECIAL READY'
+          ? 'READY · GET AIR'
           : 'SPECIAL  ' + Math.floor(r.specialMeter) + '%';
   const note =
     r.stunt?.name ?? r.grind ?? r.manual ?? r.grab ?? r.flip ?? (r.elapsed < r.until ? r.notice : '');
@@ -153,6 +153,7 @@ export function SkateHud({ r, left, move, change, paused, pause }: Props) {
             {r.contest && <Text style={s.small}>{Math.ceil(r.remaining)} s</Text>}
             <Text style={s.text}>{Math.round(r.speed * 3.6)} km/h</Text>
           </View>
+          {btn('Walk', () => change('walk'))}
           {btn('Pause', () => {
             move(0, 0);
             resetInput(r);
@@ -271,15 +272,15 @@ export function SkateHud({ r, left, move, change, paused, pause }: Props) {
                 <Text style={s.small}>SPECIALS</Text>
                 <Text style={s.copy}>
                   Bank {meter.full} points to light the meter. Tap it or press Space for the displayed move.
-                  For a specific trick, tap the arrows one after another and use the listed button within 350
-                  ms. Finish before landing. A bail empties the meter and idle riding drains it.
+                  Or press arrows in order or sweep the stick, then hit the action within 650 ms.
+                  For McTwist on a high vert jump, go down, then right, then Grab (D). Finish before landing. A bail empties the meter and idle riding drains it.
                 </Text>
                 {([...airMoves, darkslide, handstand] as const).map((move) => (
                   <View key={move.name} style={[s.line, { alignSelf: 'stretch', alignItems: 'center' }]}>
                     <Text style={[s.cell, { flex: 1.3 }]}>{move.name}</Text>
                     <Text style={[s.cell, { flex: 1.6, color: mint }]}>
-                      {move.motion[0]} {move.motion[1]}
-                      {'button' in move ? (move.button === 'Flip' ? ' + A' : ' + D') : ''}
+                      {move.motion[0]} › {move.motion[1]}
+                      {'button' in move ? (move.button === 'Flip' ? ' › Flip (A)' : ' › Grab (D)') : ''}
                       {'\n'}
                       {'height' in move
                         ? (move.vert ? 'Vert ' : 'Air ') + '> ' + move.height + ' m'

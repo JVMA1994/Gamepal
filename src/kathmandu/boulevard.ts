@@ -1,3 +1,4 @@
+import { body } from '../lounge/loft';
 import { letters } from './shops';
 import { villageMesh, type V } from '../lounge/mesh';
 import {
@@ -9,7 +10,7 @@ import {
   gateZ,
   lamps,
   trees,
-  treeX,
+  treeX, avenueTree,
 } from './avenue';
 import { house } from './district';
 
@@ -105,6 +106,7 @@ export function street() {
       }
     }
     for (const z of trees) {
+      if (!avenueTree(s,z)) continue;
       const x = treeX(z) * s;
       if (z < circleZ) m.box(x, 0.075, z, 1.15, 0.34, 1.39, '#934e38', moss);
       else {
@@ -326,7 +328,7 @@ export function monument() {
 }
 
 // Parked along the kerb, leaving the inner lanes and zebra crossings open.
-export function saloon(color: string, taxi = false) {
+export function saloon(color: string, taxi = false, detailed = false) {
   const m = villageMesh(true),
     tyre = '#20232a',
     glass = '#243d51';
@@ -335,7 +337,21 @@ export function saloon(color: string, taxi = false) {
     letters(m, 'TAXI', 1.571, 0.004, 0.122, '#211a1a');
     for (const s of [-1, 1]) m.box(0.901 * s, 0.34, 0, 0.025, 0.123, 3.9, '#2f2a2b');
   }
-  m.box(0, 0.24, 0, 1.8, 0.55, 3.96, color);
+  if (detailed) {
+    // Same rounded panels as the gallery with fewer samples for passing traffic.
+    body(m, [[-1.99,.29,.74,.79],[-1.68,.23,.88,.93],[-1.29,.22,.92,.94],
+      [0,.22,.91,.9],[1.29,.22,.92,.94],[1.77,.24,.81,.91],[1.99,.29,.69,.8]],
+      color,.32,12,2,true);
+    m.box(0,.36,2,.83,.32,.05,'#161a22');
+    for (let i=-5;i<=5;i++) m.box(i*.07,.38,2.03,.019,.28,.018,steel);
+    m.box(0,.675,2.032,.83,.027,.021,'#e2ecf3');
+    m.box(0,.51,-2.025,.51,.116,.021,'#f5d661');
+    for (const side of [-1,1]) {
+      m.box(side*.42,.25,-2,.2,.085,.08,steel);
+      m.box(side*.42,.26,-2.05,.158,.06,.021,tyre);
+      m.box(side*.92,.87,.93,.2,.045,.23,iron);
+    }
+  } else m.box(0, 0.24, 0, 1.8, 0.55, 3.96, color);
   m.box(0, 0.76, -0.16, 1.68, 0.14, 3.24, color);
   m.box(0, 1.45, -0.19, 1.54, 0.089, 1.97, color);
   for (const s of [-1, 1]) {
@@ -359,6 +375,17 @@ export function saloon(color: string, taxi = false) {
     for (const t of [-1, 1]) {
       m.box(t * 0.63, 0.54, s * 1.99, 0.44, 0.18, 0.06, front ? white : '#ef3a29');
       const z = t * 1.26;
+      if (detailed) {
+        m.box(s*.904,.76,t*.74,.026,.035,.21,steel);
+        m.box(s*.906,.41,t*.74,.018,.027,1.34,steel);
+        m.box(t*.63,.666,s*2.025,.405,.024,.016,front?'#fffbe2':'#ff7942');
+        m.box(t*.63,.57,s*2.024,.035,.129,.016,iron);
+        for(let k=0;k<7;k++){
+          const a=k*2*Math.PI/7;
+          m.branch([s*.998,.33,z],[s*.998,.33+.18*Math.cos(a),z+.18*Math.sin(a)],.022,.014,'#e4e8ee');
+        }
+        m.branch([s*.99,.33,z],[s*1.01,.33,z],.064,.052,iron);
+      }
       m.branch([s * 0.79, 0.33, z], [s * 0.97, 0.33, z], 0.33, 0.33, tyre);
       m.branch([s * 0.97, 0.33, z], [s * 0.98, 0.33, z], 0.33, 0.2, tyre);
       m.branch([s * 0.98, 0.33, z], [s * 0.99, 0.33, z], 0.2, 0.01, steel);
