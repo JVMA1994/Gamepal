@@ -1,3 +1,4 @@
+import { item, itemNames, type ItemName } from '../pasal/catalog';
 import { validFarm, type Farm } from '../nepville/farm';
 import { addFish, type CatchBook, earnings, fishing, remaining, rodMove, type Cast, type RodAction } from '../lounge/fishing';
 import { kits, shots, type Shot } from '../games/football/shots';
@@ -47,6 +48,8 @@ export type Wallet = {
   blessingDay?: string;
   tipRemaining?: number;
   gear?: Gear;
+  /** Special clothes and shoes bought at Pahiran in Chautari. */
+  wardrobe?: ItemName[];
   coins: number;
   cash: number;
   credited?: number;
@@ -71,6 +74,8 @@ export function readWallet(raw: string | null): Wallet {
       !Array.isArray(w.owned) || !w.owned.every((id: unknown) => typeof id === 'string' && Object.hasOwn(skins, id)) ||
       !Object.hasOwn(backs, w.back) || !Object.hasOwn(boards, w.board) ||
       !w.owned.includes(w.back) || !w.owned.includes(w.board)) throw Error('Invalid wallet');
+  if (w.wardrobe !== undefined)
+    w.wardrobe = Array.isArray(w.wardrobe) ? [...new Set(w.wardrobe.filter((n: unknown) => itemNames.includes(n as ItemName)))] : [];
   // Old cash remainders used ten-thousandths. New returns need millionths.
   if (w.cashCredit === undefined && Number.isSafeInteger(w.chipCredit) && w.chipCredit < 10000)
     w.cashCredit = w.chipCredit * 100;
@@ -157,4 +162,12 @@ export function fishingWallet(wallet:Wallet,action:RodAction,now:number,random:(
   const gain=earnings(next)-earnings(r);
   const rodBook=gain?addFish(wallet.rodBook,next.line?.species??(gain===25?12:0)):wallet.rodBook;
   return {...wallet,cast:next,rodBook,coins:wallet.coins+gain};
+}
+
+/** Buy a Pahiran special with play coins. Unchanged if owned or unaffordable. */
+export function buyItem(wallet: Wallet, name: ItemName): Wallet {
+  const owned = wallet.wardrobe ?? [];
+  const { price } = item(name);
+  if (owned.includes(name) || wallet.coins < price) return wallet;
+  return { ...wallet, coins: wallet.coins - price, wardrobe: [...owned, name] };
 }

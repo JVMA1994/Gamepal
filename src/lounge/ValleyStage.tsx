@@ -9,7 +9,7 @@ import {gate, landing, spawn, gradeFactor} from './foothills';
 import { biyoView, challenges, isChallenge, type Round } from './challenges';
 import { laneActors } from './playLane';
 import { useGameFeedback } from '../components/GameFeedback';
-import { arrival, driveBus, initialTraffic, busAt, nearby, patrol, places, placeNames, stores, weather, type Action, type Gesture, type Place } from './life';
+import { arrival, driveBus, initialTraffic, busAt, nearby, patrol, places, placeNames, stores, storeHalf, weather, type Action, type Gesture, type Place } from './life';
 import { residents } from './ambient';
 import { station, stationView } from './station';
 import { art } from '@/src/arcade/art';
@@ -279,7 +279,7 @@ export function ValleyStage(props:Props){
       let reach=(7.8+2.7*vista)*zoom.current;
       for(let d=.65;d<=reach;d+=.35){
         const x=p.x+sx*d,z=p.z+sz*d;
-        const underAwning=stores.some(name=>Math.abs(x-places[name].x)<3.25 && Math.abs(z-places[name].z)<2.8);
+        const underAwning=stores.some(name=>Math.abs(x-places[name].x)<storeHalf+.25 && Math.abs(z-places[name].z)<2.8);
         if(underAwning || onBuilding(x,z,.12) || (d>3.8 && Math.hypot(p.x+sx*d-tree.x,p.z+sz*d-tree.z)<4.8)){reach=Math.max(.8,d-.4);break;}
       }
       cam.x+=(p.x+reach*sx-cam.x)*blend;cam.z+=(p.z+reach*sz-cam.z)*blend;

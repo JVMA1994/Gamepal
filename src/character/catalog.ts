@@ -1,3 +1,4 @@
+import { garmentNames, shoeNames } from '../pasal/catalog';
 import { hats, hatPalette } from './headwear';
 export const designs = [
   'Type I',
@@ -182,6 +183,9 @@ export const choices = {
   necklace: ['None', 'Rope chain', 'Pendant', 'Pearls', 'Choker', ...designs],
   tattoo: ['None', 'Peaks', 'Sun', 'Bands', 'Bolt'],
   hat: ['None', ...hats],
+  // Bought at Pahiran in Chautari. 'None' and 'Default' keep the studio outfit and shoes.
+  special: ['None', ...garmentNames],
+  shoes: ['Default', ...shoeNames],
 } as const;
 export const palettes = {
   hatColor: hatPalette,
@@ -293,6 +297,8 @@ const base: Look = {
   fabric: '#1561cd',
   shoeColor:'Original',
   trim: '#ffce39',
+  special: 'None',
+  shoes: 'Default',
 };
 function preset(name: string, frame: Look['frame'], look: Partial<Look>) {
   return {

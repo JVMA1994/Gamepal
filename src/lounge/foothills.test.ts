@@ -56,7 +56,7 @@ it('keeps fishing and riding out of Chautari and saves the shoe choice independe
   expect(stops).not.toContain('Horse race');
   expect(placeNames).not.toContain('Horse race');
   expect(placeNames).not.toContain('Fishing pier');
-  expect(stores).toEqual(['Clothing', 'Shoes']);
+  expect(stores).toEqual(['Pahiran']);
   expect(readLook('{"shoeColor":"#d03339"}').shoeColor).toBe('#d03339');
   expect(readLook('{}').shoeColor).toBe('Original');
 });
@@ -72,8 +72,7 @@ it('keeps the market on the left and the village games and homes on the right lo
     places['Health centre'],
     places['Cycle rental'],
     places['Chiya Pasal'],
-    places.Clothing,
-    places.Shoes,
+    places.Pahiran,
   ])
     expect(point.x).toBeGreaterThan(roadCenter + 10);
   expect(gradeFactor(gate.x, -32, 0, -1, 'walk')).toBeLessThan(1);

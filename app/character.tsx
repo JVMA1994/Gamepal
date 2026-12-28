@@ -17,6 +17,7 @@ import {
   type Look,
 } from '@/src/character/catalog';
 import { coversHair } from '@/src/character/headwear';
+import { useWallet } from '@/src/arcade/WalletProvider';
 import { previews } from '@/src/character/previews';
 import { Stage } from '@/src/character/Stage';
 import type { Focus } from '@/src/character/render';
@@ -61,6 +62,8 @@ const labels: Record<keyof Look, string> = {
   hatColor: 'Hat color',
   hatTrim: 'Hat trim',
   shoeColor:'Shoes',
+  special: 'Pahiran special',
+  shoes: 'Pahiran shoes',
   fabric: 'Main color',
   trim: 'Accent color',
   glasses: 'Glasses',
@@ -170,6 +173,7 @@ export default function Character() {
   const [focus, setFocus] = useState<Focus>(section==='jewellery'?'Face':'Full');
   const [saved, setSaved] = useState<Look>();
   const [look, setLook] = useState<Look>(presets[0].look);
+  const account = useWallet();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -204,6 +208,8 @@ export default function Character() {
       setLook({ ...look, frame: value, build: buildForFrame(value, look.build) });
     else if (key === 'hair' && coversHair(look.hat))
       setLook({ ...look, hair: value as Look['hair'], hat: 'None' });
+    // A studio outfit takes off any Pahiran special set.
+    else if (key === 'outfit') setLook({ ...look, outfit: value as Look['outfit'], special: 'None' });
     else if (
       (key === 'density' || key === 'mascara') &&
       look.lashes === 'Natural' &&
@@ -215,6 +221,21 @@ export default function Character() {
     if (key === 'necklace') setFocus('Detail');
     if (key === 'bangles') setFocus('Wrist');
     if (key === 'outfit' || key === 'fabric' || key === 'trim') setFocus('Full');
+  }
+  // Special clothes and shoes appear here once bought at Pahiran in Chautari.
+  function pahiran(key: 'special' | 'shoes', none: string, noneLabel: string) {
+    const owned = (account.wallet.wardrobe ?? []).filter((name) => (choices[key] as readonly string[]).includes(name));
+    if (!owned.length) return null;
+    return (
+      <View style={s.section}>
+        <Title>{labels[key]}</Title>
+        <View style={s.grid}>
+          {[none, ...owned].map((label) => (
+            <Tile key={label} label={label === none ? noneLabel : label} selected={look[key] === label} onPress={() => select(key, label)} />
+          ))}
+        </View>
+      </View>
+    );
   }
   function row(key: keyof typeof choices, showTitle = true) {
     const options = key === 'build' ? buildsFor(look.frame) : choices[key];
@@ -534,6 +555,8 @@ export default function Character() {
                       {colors('trim')}
                     </>}
                     {section !== 'clothing' && colors('shoeColor')}
+                    {pahiran('special', 'None', 'Studio outfit')}
+                    {pahiran('shoes', 'Default', 'Studio shoes')}
                     {!villageShop && action(
                       'Choose a hat',
                       () => {

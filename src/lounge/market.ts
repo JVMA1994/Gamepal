@@ -1,66 +1,76 @@
 import { villageMesh,type VillageMesh,type V } from './mesh';
-import { places, stores } from './life';
+import { places, stores, storeHalf } from './life';
+import { letters } from '../pasal/room';
 
 const timber='#70412b', cream='#ffe4ae', brass='#efb444', dark='#302c33';
 export function market(m:VillageMesh){
 
   const {box,branch,crown,tri}=m;
-  for(const [i,name] of stores.entries()){
-    const {x,z}=places[name],accent=['#b94736','#1d797a','#325fa4'][i];
-    box(x,0,z,6,3.75,3.2,['#eab570','#f5dda8','#e49968'][i]);
-    box(x,0,z,6.06,.5,3.24,accent);
-    box(x,3.75,z,6.54,.22,3.87,timber);
-    for(let j=0;j<9;j++)box(x,3.97+j*.092,z,6.58,.1,3.97-j*.43,j%2?'#aa4936':'#913f32');
+  // Pahiran: one pine storefront for special clothes and shoes. Women's sets fill
+  // the left windows and men's the right, as inside. The door opens src/pasal.
+  for(const name of stores){
+    const {x,z}=places[name],w=storeHalf*2,accent='#1d4d3a';
+    box(x,0,z,w,3.75,3.2,'#d7aa70');
+    box(x,0,z,w+.06,.42,3.24,'#8a7a68');
+    for(const side of [-1,1])for(let k=0;k<14;k++)
+      box(x,.42+k*.24,z+side*1.605,w+.02,.012,.02,'#a77a48');
+    box(x,3.75,z,w+.54,.22,3.87,timber);
+    for(let j=0;j<9;j++)box(x,3.97+j*.092,z,w+.58,.1,3.97-j*.43,j%2?'#aa4936':'#913f32');
+    // Front door with a timber frame.
     box(x,0,z+1.64,1.62,2.65,.12,dark);
-    for(const s of [-1,1]){
-      box(x+s*1.92,.74,z+1.64,1.72,1.64,.12,timber);
-      box(x+s*1.92,.84,z+1.72,1.54,1.43,.07,'#243c42');
-      for(const side of [-1,1]){
-      const display:typeof m.box=(a,b,d,...rest)=>m.box(a,b,z+side*(d-z),...rest);
-      if(i===0){
-        display(x+s*1.92,1.08,z+1.8,.64,.93,.07,s>0?'#f64751':'#3296cc');
-        display(x+s*1.92,1.66,z+1.8,1.02,.35,.09,s>0?'#f64751':'#3296cc');
-      }else for (const row of [0,1]){
-        const a=x+s*1.92,b=1+row*.63,c=row?'#f4513c':'#459bec';
-        display(a,b,z+1.82,1.4,.05,.32,timber);
-        display(a,b+.05,z+1.86,.95,.085,.25,cream);
-        display(a,b+.13,z+1.86,.91,.14,.24,c);
-        display(a-.22,b+.25,z+1.86,.46,.18,.24,c);
-        for(let k=0;k<3;k++)display(a-.03+k*.09,b+.19,z+1.99,.036,.119,.02,cream);
+    box(x,2.65,z+1.66,1.9,.14,.14,timber);
+    for(const side of [-1,1])box(x+side*.88,0,z+1.66,.14,2.7,.14,timber);
+    // Four display windows with small mannequins on plinths.
+    const looks=[['#5a0f2a','#3a383b'],['#a3101c','#19181d'],['#6b0f22','#efe8ea'],['#f1f3f8','#0f5a3e'],
+      ['#19181c','#19181c'],['#c9ccd2','#c4c7cd'],['#7e7471','#7a706d'],['#d8c5a2','#d2bf9c']];
+    for(const [k,wx] of [-4.7,-2.25,2.25,4.7].entries()){
+      const cx=x+wx;
+      box(cx,.58,z+1.64,2.12,1.84,.12,timber);
+      box(cx,.66,z+1.71,1.92,1.66,.05,'#28383d');
+      box(cx,.64,z+1.75,1.96,.06,.12,timber);
+      for(const [i,dx] of [-.45,.45].entries()){
+        const [top,bottom]=looks[k*2+i];
+        const mx=cx+dx,mz=z+1.78;
+        box(mx,.7,mz,.34,.06,.12,'#d8ad4a');
+        box(mx,.76,mz,k<2?.36:.26,.5,.07,bottom);
+        box(mx,1.26,mz,.34,.42,.07,top);
+        if(k<2)box(mx,.76,mz,.38,.08,.075,'#e7b24a');
+        crown(mx,1.86,mz,.12,'#eee8df');
+      }
+      box(cx,.25,z+1.86,1.9,.33,.52,timber,brass);
+      for(let j=-3;j<=3;j++){
+        crown(cx+j*.24,.6,z+1.9,.14,'#497C43');
+        crown(cx+j*.24,.72+.05*Math.sin(j*6.9),z+1.94,.11,j%2?'#FFB724':'#F95044');
       }
     }
+    // Striped awning across the front.
+    const n=Math.round(w/.5);
+    for(let j=0;j<n;j++){
+      const bx=x-w/2+.25+j*.5;
+      box(bx,2.65,z+2,.5,.25,1.18,j%2?cream:'#b94736');
+      box(bx,2.48,z+2.55,.5,.24,.055,j%2?cream:'#b94736');
+      tri([bx-.25,2.48,z+2.58],[bx+.25,2.48,z+2.58],[bx,2.32,z+2.58],j%2?cream:'#b94736');
     }
-    for(let j=0;j<12;j++)box(x-2.75+j*.5,2.65,z+2,.5,.25,1.18,j%2?cream:accent);
-    box(x,3.04,z+1.68,3.85,.77,.12,brass);
-    box(x,3.09,z+1.76,3.74,.67,.1,'#312450');
-    for(let j=0;j<12;j++){
-      const bx=x-2.75+j*.5;
-      box(bx,2.48,z+2.55,.5,.24,.055,j%2?cream:accent);
-      tri([bx-.25,2.48,z+2.58],[bx+.25,2.48,z+2.58],[bx,2.32,z+2.58],j%2?cream:accent);
-    }
+    // Signboard with a gold frame above the door.
+    box(x,2.93,z+1.68,4.6,.7,.1,brass);
+    box(x,2.97,z+1.74,4.44,.62,.06,accent);
+    letters(m,'PAHIRAN',x,3.08,z+1.79,.052,'#f3d68a');
     for(const side of [-1,1]){
-      const lx=x+side*2.8;
+      const lx=x+side*(w/2-.25);
       box(lx,2.02,z+2.34,.04,.68,.04,timber);
       crown(lx,2.08,z+2.34,.24,'#FFB33C');
       box(lx,1.73,z+2.34,.055,.21,.055,'#D33828');
-      box(x+side*1.92,.37,z+1.86,1.88,.33,.52,timber,brass);
-      for(let j=-3;j<=3;j++){
-        const fx=x+side*1.92+j*.24;
-        crown(fx,.72,z+1.9,.16,'#497C43');
-        crown(fx,.85+.05*Math.sin(j*6.9),z+1.94,.13,j%2?'#FFB724':'#F95044');
-      }
     }
-  }
-  // A second entrance serves the narrow path along the terrace.
-  for(const [i,name] of stores.entries()){
-    const {x,z}=places[name];
+    // A second entrance serves the narrow path along the terrace.
     box(x,0,z-1.64,1.54,2.69,.12,timber);
     for(const side of [-1,1]){
-      box(x+side*1.89,.89,z-1.66,1.53,1.52,.12,timber);
-      box(x+side*1.89,1,z-1.74,1.34,1.31,.05,'#373c40');
-      box(x+side*1.89,1,z-1.78,.075,1.31,.04,timber);
+      for(const wx of [1.89,4.6]){
+        box(x+side*wx,.89,z-1.66,1.53,1.52,.12,timber);
+        box(x+side*wx,1,z-1.74,1.34,1.31,.05,'#373c40');
+        box(x+side*wx,1,z-1.78,.075,1.31,.04,timber);
+      }
     }
-    for(let j=0;j<12;j++)box(x-2.75+j*.5,2.65,z-2,.5,.25,1.18,j%2?cream:['#b94736','#1d797a','#325fa4'][i]);
+    for(let j=0;j<n;j++)box(x-w/2+.25+j*.5,2.65,z-2,.5,.25,1.18,j%2?cream:'#b94736');
   }
   teaCounter(m);
   for(const [z,posts] of lanternRows){

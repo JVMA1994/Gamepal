@@ -2,6 +2,11 @@
 
 Older entries retained verbatim; current status is in `AGENTS.md`.
 
+### 2026-12-28T09:52:33-05:00 — Codex
+
+- Added [Kathmandu Dash](docs/KATHMANDU_HANDOFF.md) between Swayambhu and Jamal with seven obstacle types and two or three lanes. Reopened the motorbike cross street by Paila Cycles, added close vehicle details, doubled the skate charge requirement and added stick sweeps and a direct Walk button.
+- Typecheck, 1,018 tests and web export passed. Simulated three full legs, checked route views and Walk in Chrome, and cleared the opening three obstacles with emulated touch. Pacing is provisional. Next, playtest turns, gestures and traffic frame times on physical phones.
+
 ### 2026-12-28T00:54:54-05:00 — Codex
 
 - Durbar Mall now opens on Fashion with ten free temporary fittings. The lift serves Cars with driver views, Motorcycles and Watches with eight designs under glass. Sales staff can start previews. Prices and model names are fictional. Durbar Marg keeps close trees visible, adds nearby car details and blocks footpath motorbike rentals at Soltini. Slots charge per active line and roulette supports individual stakes. See [house rules](docs/GAME_RULES.md).

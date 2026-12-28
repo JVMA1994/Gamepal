@@ -10,20 +10,22 @@ export const places = {
   'Cycle rental':rentalStand,
   'Bus stop': {x:roadCenter+4.6,z:stopZ-3.6},
   'Bishnu Baba': {x:-11.38,z:15.61},
-  'Clothing': {x:32,z:10},
-  'Shoes': {x:40,z:10},
+  // One walk-in shop for special clothes and shoes. See src/pasal.
+  'Pahiran': {x:36,z:10},
   'Health centre':clinic,
 } as const;
 export type Place=keyof typeof places;
 export const placeNames=Object.keys(places) as Place[];
-export const stores:Place[]=['Clothing','Shoes'];
+export const stores:Place[]=['Pahiran'];
+/** Half the width of the Pahiran storefront. */
+export const storeHalf=6.6;
 export const gestures=['Namaste','Wave','Dance','Laugh','Sit','Clap','Group selfie'] as const;
 export type Gesture=typeof gestures[number] | 'Picnic' | 'Salute' | 'Swing' | 'Tea';
 export type Action={name:Gesture; id:number};
 export type Point={x:number;z:number};
 export function blocked(x:number,z:number,margin:number){
   const inside=(p:Point,w:number,d:number)=>Math.abs(x-p.x)<w+margin&&Math.abs(z-p.z)<d+margin;
-  return stores.some(name=>inside(places[name],3,1.6)) ||
+  return stores.some(name=>inside(places[name],storeHalf,1.6)) ||
     inside(clinic,6,3) || inside(rentalStand,3.25,1.1) || inside(teaHouse,3,1.15) ||
     inside(places['Bus stop'],2.2,.65);
 }

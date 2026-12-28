@@ -127,8 +127,8 @@ export default function Lounge() {
       if(!board.loaded){setNotice('Loading records…');return;}
       setChat(false);setNotice('');setTurn({id:1,round:makeRound(name)});
     }
-    else if(name==='Clothing'||name==='Shoes'){
-      router.push({pathname:'/character',params:{section:name.toLowerCase()}});
+    else if(name==='Pahiran'){
+      router.push('/pahiran');
     }
     else setPanel(name);
   }

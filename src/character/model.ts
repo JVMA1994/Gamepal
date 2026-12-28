@@ -3,14 +3,23 @@ import type { Look } from './catalog';
 import { Model, tone, tau, type Ring } from './geometry';
 import { details, wrist } from './wardrobe';
 import { head } from './head';
+import { headwear } from './hats';
+import { special, dress, crown, shoe, cuff as cuffTrim, ankle, dense, sleeveRows, type Ranges } from './special';
 
 export type Bib = { color: string; shorts: string };
 
-export type CastLook = Look & { evening?: 'cocktail' | 'ruffles' | 'dinner'; police?: { stick: boolean }; scrubs?: boolean; signature?: 'sari' | 'shawl' | 'guide' | 'waistcoat' | 'plume' | 'rosette' | 'satchel' | 'dhaka' | 'brocade' | 'wrap' | 'turban' | 'saffron' };
+export type CastLook = Look & { mannequin?: boolean; evening?: 'cocktail' | 'ruffles' | 'dinner'; police?: { stick: boolean }; scrubs?: boolean; signature?: 'sari' | 'shawl' | 'guide' | 'waistcoat' | 'plume' | 'rosette' | 'satchel' | 'dhaka' | 'brocade' | 'wrap' | 'turban' | 'saffron' };
 export function buildModel(l: CastLook, compact = false, bib?: Bib, dealerProp?: 'idle' | 'drink' | 'card', teamBand?: string, foldedLegs = false) {
   const m = new Model();
   m.compact = compact;
-  const { skin, fabric: c, trim: t, outfit: o, build } = l;
+  // A Pahiran special garment replaces the studio outfit and its colours.
+  const sp = special(l);
+  const { skin, build } = l;
+  const c = sp ? sp.top : l.fabric,
+    t = sp ? sp.trim : l.trim;
+  const o: string = sp ? '' : l.outfit;
+  const ranges: Ranges = { suit: [0, 0], sleeves: [], legs: [] };
+  const fine = (rows: Ring[]) => (sp ? dense(rows, 2) : rows);
   const male = l.frame === 'Male',
     jersey = !l.police && o === 'Jersey',
     hood = o === 'Hoodie',
@@ -25,7 +34,7 @@ export function buildModel(l: CastLook, compact = false, bib?: Bib, dealerProp?:
   const cloth = coat ? '#fff7ed' : o === 'Vampire' ? '#38172e' : o === 'Ripped denim' ? '#285799' : c;
   const shortDress = l.evening === 'ruffles' || l.evening === 'cocktail';
   const dinner = l.evening === 'dinner';
-  const skirt = patasi || robe || (gala && !male);
+  const skirt = patasi || robe || (gala && !male) || !!sp?.skirt;
   const [bulk, shoulders, waist] = {
     Petite: [0.86, 0.86, 0.85],
     Regular: [1, 1, 1],
@@ -43,7 +52,7 @@ export function buildModel(l: CastLook, compact = false, bib?: Bib, dealerProp?:
   const depth = 0.335 * (0.7 + 0.3 * waist) + (hood ? 0.046 : 0);
   const pants =
       (l.police ? '#142242' : bib?.shorts) ??
-      (o === 'Ripped denim'
+      (sp?.pants ?? (o === 'Ripped denim'
         ? '#294a77'
         : o === 'Ogre'
           ? '#493235'
@@ -51,11 +60,11 @@ export function buildModel(l: CastLook, compact = false, bib?: Bib, dealerProp?:
             ? '#f4eadc'
             : track
               ? c
-              : '#242342'),
+              : '#242342')),
     metal = o === 'Sun knight' ? '#efad38' : '#9badc8',
     white = '#fff8ed',
     gold = '#ffbc38';
-  const bottom = daura ? 1.337 : 1.777;
+  const bottom = sp?.men ? sp.hem : daura ? 1.337 : 1.777;
   const suit: Ring[] = [
     [bottom, 0.001, 0.001],
     [bottom, hip + 0.053, 0.364 * bulk],
@@ -100,7 +109,12 @@ export function buildModel(l: CastLook, compact = false, bib?: Bib, dealerProp?:
     band(t, edge, neckline, .46);
     band(white, neckline, inner, .12);
     if (!male) band(skin, inner, () => 3.38, .10);
-  } else m.rings(bib?.color ?? (armor ? metal : cloth), suit, 36, armor ? 0.4 : 0.09);
+  } else {
+    ranges.suit[0] = m.vertices.length / 11;
+    m.rings(bib?.color ?? (armor ? metal : cloth), sp ? dense(suit, m.compact ? 2 : sp.men ? 7 : 5) : suit,
+      sp ? (m.compact ? 56 : 112) : 36, armor ? 0.4 : 0.09);
+    ranges.suit[1] = m.vertices.length / 11;
+  }
   const bibEnd = bib ? m.vertices.length : 0;
   if (bib) {
     m.rings(c, [
@@ -116,7 +130,7 @@ export function buildModel(l: CastLook, compact = false, bib?: Bib, dealerProp?:
     [3.5, 0.241, 0.22],
     [3.794, 0.256, 0.253],
   ]);
-  if (!dealerProp) m.rings(t, [
+  if (!dealerProp) m.rings(sp?.collar ?? t, [
     [3.191, 0.343, 0.312],
     [3.263, 0.256, 0.244],
     [3.274, 0.18, 0.18],
@@ -138,7 +152,7 @@ export function buildModel(l: CastLook, compact = false, bib?: Bib, dealerProp?:
         [high,top,top*.76]], 36,.22);
       m.rings(t,[[low,hem+.005,hem*.75+.005],[low+.026,hem+.012,hem*.75+.005]]);
     }
-  } else if (skirt && !foldedLegs) {
+  } else if (skirt && !foldedLegs && !sp) {
     const w = (gala ? 0.99 : 0.728) * bulk;
     m.rings(c, [
       [0.33, 0.001, 0.001],
@@ -306,7 +320,8 @@ export function buildModel(l: CastLook, compact = false, bib?: Bib, dealerProp?:
       leg = 0.229 * bulk,
       boot = 0.213 * bulk;
     if ((!skirt || shortDress) && !gown) {
-      m.rings(jersey || shortDress ? skin : dinner ? c : pants, [
+      const legFirst = m.vertices.length / 11;
+      m.rings(jersey || shortDress ? skin : dinner ? c : pants, fine([
         [0.145, 0.115, 0.13, 0, x],
         [0.37, 0.14 * bulk, 0.146, 0, x],
         [0.596, leg * 0.755, 0.183, -0.035, x],
@@ -322,7 +337,9 @@ export function buildModel(l: CastLook, compact = false, bib?: Bib, dealerProp?:
           [1.531, leg, 0.24, 0, x],
           [1.806, leg, 0.236, 0, x],
         ] as Ring[]),
-      ]);
+      ]), sp ? (m.compact ? 40 : 64) : 32);
+      ranges.legs.push([legFirst, m.vertices.length / 11]);
+      if (sp) ankle(m, l, x, leg);
       if (jersey) {
         m.rings(pants, [
           [1.137, leg * 1.08, 0.266, 0, x],
@@ -363,7 +380,9 @@ export function buildModel(l: CastLook, compact = false, bib?: Bib, dealerProp?:
           [x + s * leg, 1.65, 0, 0.024],
         ]);
     }
-    const defaultShoe = armor ? metal : daura || skirt ? '#462738' : c;
+    if (l.shoes && l.shoes !== 'Default') shoe(m, l.shoes, x, boot, skin, s);
+    else {
+    const defaultShoe = armor ? metal : sp ? '#2e2426' : daura || skirt ? '#462738' : c;
     const shoe = l.police ? '#151e2b' : l.shoeColor && l.shoeColor !== 'Original' ? l.shoeColor : defaultShoe;
     m.rings(
       shoe,
@@ -388,6 +407,7 @@ export function buildModel(l: CastLook, compact = false, bib?: Bib, dealerProp?:
     );
     for (let i = 0; i < 3; i++)
       m.ball(t, x, 0.256 - i * 0.022, 0.296 + i * 0.052, 0.105, 0.019, 0.022, 0, 10);
+    }
     const armStart = m.vertices.length / 11;
     m.limbs.push({ first: legStart, end: armStart, side: s, arm: false, pivot: x });
     // Arms taper from the shoulder and turn forward at the wrist.
@@ -396,7 +416,7 @@ export function buildModel(l: CastLook, compact = false, bib?: Bib, dealerProp?:
     const sx = s * chest,
       ax = s * arm,
       hand = s * (arm + 0.099);
-    m.rings(skin, [
+    const armRows: Ring[] = [
       [1.657, 0.104 * bulk, 0.102, 0.138, hand],
       [1.851, r * 0.747, r * 0.765, 0.091, hand],
       [2.04, r * 0.914, r * 0.93, 0.054, ax + s * 0.065],
@@ -409,16 +429,20 @@ export function buildModel(l: CastLook, compact = false, bib?: Bib, dealerProp?:
       [2.635, r, r, 0.012, ax - s * 0.048],
       [2.932, r, r, 0, sx],
       [3.047, 0.08, 0.096, 0, sx],
-    ]);
-    const sleeve = dinner ? 1.77 : l.police ? 2.49 : dealerProp ? 2.23 : coat
+    ];
+    m.rings(skin, armRows);
+    const sleeve = sp ? sp.sleeve : dinner ? 1.77 : l.police ? 2.49 : dealerProp ? 2.23 : coat
       ? 1.93
       : gown || o === 'Ogre' || o === 'Ripped denim' || jersey || patasi || (gala && !male) || armor
         ? 2.67
         : 2.219;
     const cuff = sleeve > 2.6 ? ax - s * 0.058 : ax;
+    const sleeveFirst = m.vertices.length / 11;
+    // Long special sleeves follow the bent arm so it cannot show through.
+    const fitted = sp && sp.sleeve < 2.4 ? sleeveRows(armRows, sleeve, r, sx, s) : undefined;
     m.rings(
       dinner ? c : shortDress ? skin : dealerProp || l.signature === 'waistcoat' ? white : armor ? metal : cloth,
-      [
+      fitted ?? fine([
         [sleeve, 0.06, 0.06, 0, cuff],
         [sleeve, r * 1.19, r * 1.17, 0, cuff],
         [(sleeve + 2.954) / 2, r * 1.264, r * 1.26, 0, (cuff + sx) / 2],
@@ -426,15 +450,17 @@ export function buildModel(l: CastLook, compact = false, bib?: Bib, dealerProp?:
         [3.069, r * 1.115, r * 1.113, 0, sx - s * 0.03],
         [3.136, r * 0.82, r * 0.88, 0, sx - s * 0.061],
         [3.165, 0.034, 0.061, 0, sx - s * 0.129],
-      ],
-      24,
+      ]),
+      sp ? (m.compact ? 32 : 56) : 24,
       armor ? 0.4 : 0.09,
     );
-    m.rings(t, [
+    ranges.sleeves.push([sleeveFirst, m.vertices.length / 11]);
+    if (sp) cuffTrim(m, l, fitted ? fitted[1] : [sleeve, r * 1.19, r * 1.17, 0, cuff]);
+    else m.rings(t, [
       [sleeve - 0.021, r * 1.21, r * 1.19, 0, cuff],
       [sleeve + 0.056, r * 1.23, r * 1.225, 0, cuff],
     ]);
-    m.rings(armor ? metal : t, [
+    m.rings(sp ? (sp.sleeve < 2 ? cloth : skin) : armor ? metal : t, [
       [1.682, r * 0.816, r * 0.841, 0.123, hand],
       [1.785, r * 0.834, r * 0.831, 0.107, hand],
     ]);
@@ -591,7 +617,8 @@ export function buildModel(l: CastLook, compact = false, bib?: Bib, dealerProp?:
     }
     if (!doubleBreasted && male)
       m.stroke(white, [[.24,2.81,depth+.034,.024],[.30,2.86,depth+.014,.034],[.34,2.83,depth-.006,.021]]);
-  } else details(m, l, { bulk, hip, mid, depth, chest });
+  } else if (sp) dress(m, l, sp, { bulk, hip, mid, depth, chest, male, skin, suit }, ranges);
+  else details(m, l, { bulk, hip, mid, depth, chest });
   // Keep the original trim fitted while bending the chest. Transform the
   // normals with the same deformation so the contours catch light in profile.
   const violetBodice = !!dealerProp && !male;
@@ -645,7 +672,18 @@ export function buildModel(l: CastLook, compact = false, bib?: Bib, dealerProp?:
   m.scale = l.headSize / 100;
   m.offset = 3.345 * m.height + (0.84 + Math.max(0, profile.chin - 0.84) * 0.82) * m.scale;
   m.headStart = m.vertices.length / 11;
-  head(m, l, profile);
+  if (l.mannequin) {
+    // A smooth display head, without features or hair.
+    const w = profile.temple * 0.86;
+    m.ball(skin, 0, -0.06, 0.02, w * 0.92, 0.8, w * 0.92 + 0.08, 0, m.compact ? 16 : 32, 0.35);
+    m.rings(skin, [[-0.95, 0.2, 0.2], [-0.62, 0.24, 0.24]], 24, 0.35);
+    if (l.hat !== 'None') headwear(m, l, w * 0.92 + 0.04);
+  } else head(m, l, profile);
+  if (sp) crown(m, l, profile.temple, !!l.mannequin);
+  // Meshes use 16-bit indices. A heavily accessorised special outfit can pass
+  // that in full detail; fall back to the lighter mesh rather than corrupt it.
+  if (!compact && m.vertices.length / 11 > 65535)
+    return buildModel(l, true, bib, dealerProp, teamBand, foldedLegs);
   if(l.police && l.hat==='Beret'){
     m.ball('#16274a',0,.555,.884,.116,.141,.026);
     m.ball(gold,0,.555,.91,.067,.09,.018);
