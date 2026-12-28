@@ -1,90 +1,62 @@
 # Gamepal agent guide
 
-This file is the durable handoff between Codex, Claude, and future contributors. Read it before changing the repository. Keep it concise, factual, and current.
+The durable handoff between Codex, Claude and other contributors. Read this first, then only the doc for the area you are changing. Keep this file short: details belong in `docs/`.
 
 ## Product
 
-Gamepal is a cross-platform mobile collection of Nepali games and tabletop classics plus outdoor sports for iOS and Android. The catalog includes Marriage, Flash/Faras, Kitti, Call Break, 29, Joker, In Between, Ludo, Carrom, Snakes & Ladders, Baghchal, Dhumbal/Jhyap, Joot Paati/Jutpatti, Chess, Volleyball, Table Tennis and Football.
+Gamepal is an Expo / React Native collection of Nepali card and board games, tabletop classics and outdoor sports for iOS, Android and web, plus walkable 3D worlds (Chautari, Kathmandu, Rosie, Soltini). All seventeen catalog games have local playable prototypes; per-game status is in [docs/SHARED_UI.md](docs/SHARED_UI.md#catalog-status).
 
-Current milestone: all seventeen catalog games have local playable prototypes. Football is a solo 7v7 street match with four formations, automatic saves, manual keeper runs and distribution, shared outdoor stars and independent kit and shot choices. See docs/FOOTBALL_RULESET.md. Volleyball is a landscape 3v3 or 2v2 solo arcade match with computer teammates and the saved studio character. See docs/VOLLEYBALL_RULESET.md. Table Tennis is a solo arcade match. See docs/TABLE_TENNIS_RULESET.md. 29 supports four-player partnerships and Easy/Medium/Hard solo play with a computer partner. Chess supports untimed two-player local play or Easy/Medium/Hard solo play as White or Black, with move highlights, drag gestures, and promotion choices. Ludo supports Easy/Medium/Hard solo opponents and local play on classic 2–4 or six-arm 2–6 boards with animated dice, movement, and captures. In Between supports solo against 1–16 Easy/Medium/Hard computers. Snakes & Ladders has nine fixed Easy, Medium, and Hard boards at three lengths, moving snake heads on Hard, animated dice and token movement, and solo against one to three computers that roll automatically. Human turns default to drag-to-move, with an Auto-move toggle. Joker supports solo against three random computers. Call Break supports solo against three Easy/Medium/Hard computers. Kitti supports solo against 1–4 Easy/Medium/Hard computers. Flash supports solo against 1–16 Easy/Medium/Hard computers and animates the shuffle, deal, wagers, and paid showdown. Marriage supports solo against 1–4 Easy/Medium/Hard computers and animates the shuffle, deal, draws, discards, and groups. Dhumbal and Jutpatti support solo against 1–5 Easy/Medium/Hard computers and local pass-and-play. Baghchal supports solo as Tigers or Goats against Easy/Medium/Hard, plus two-player local play, a beginner guide, legal-move highlights, and animated placements, steps, and captures. Carrom supports Easy/Medium/Hard solo singles/doubles as either colour, a computer partner in doubles and initial goti-direction previews. It uses a single-board preset with simplified foul/break handling; see its rules document. Board-game visuals and touch/physics feel still need owner playtesting. Guest profiles are device-local. The owner approved a loopback-only Firebase account, recovery, friends and Chess pilot. See docs/ACCOUNT_PILOT.md. Public multiplayer and live accounts remain disabled. Do not add networking, deposits, withdrawals, real-money payments, or a final visual system until the owner approves those decisions. Play-money ledgers have no real-world value.
+Guest profiles are device-local. The loopback-only Firebase account and Chess pilot is in [docs/ACCOUNT_PILOT.md](docs/ACCOUNT_PILOT.md). Public multiplayer and live accounts stay disabled. Do not add networking, deposits, withdrawals, real-money payments or a final visual system until the owner approves. Play money has no real-world value.
 
 ## Stack and commands
 
-- Expo SDK 58, React Native, Expo Router, and strict TypeScript.
-- `npm install` installs dependencies.
-- `npm start` starts Expo; press `i` for iOS or `a` for Android.
-- `npm run typecheck` is the minimum required verification.
-- `npm test` runs the game-engine tests with Vitest.
-- App routes live in `app/`; domain data belongs in `src/`; research and decisions belong in `docs/`.
+- Expo SDK 58, React Native, Expo Router, strict TypeScript. Routes in `app/`, domain code in `src/`, research and decisions in `docs/`.
+- `npm install`; `npm start` (`i` iOS, `a` Android); `npm run web -- --localhost --port 8104` for browser walkthroughs.
+- Verify with `npm run typecheck` (minimum), `npm test` (Vitest) and `npx expo export --platform web`. No secrets or backend needed.
 
 ## Architecture rules
 
-- Keep game rules as typed data/configuration, separate from screens and eventual game engines.
-- Each engine must be deterministic and testable without React Native UI. Represent house rules with versioned configuration.
-- Never invent a traditional rule to unblock code. Add an explicit open question and ask the owner/community.
-- Marriage has substantial regional/family variation. Preserve a named default preset and expose meaningful variations.
-- The default Marriage preset is `bhoos-pagat-v1`, documented in `docs/MARRIAGE_RULESET.md`. MaalTrack is a separate future preset; do not merge its three-Tiplu or “Unseen” descriptions into the default. In the default, seen/unseen refers to seeing maal; blind/seen play belongs to Flash/Faras.
-- “Joker” is the owner’s `owner-joker-v1` Old Maid-style preset: exactly four players, 52 cards plus one joker, equal-rank pairs, clockwise draws from the next nonempty hand, and the final joker holder loses. Shuffle and switch controls alter hand order only.
-- 29 uses `nepali-twenty-nine-v1`. Follow the Nepali Games defaults for bids from 16 to 28, optional trump reveal, the trump-pair adjustment, and match scores of ±6. See `docs/TWENTY_NINE_RULESET.md`.
-- Call Break uses the `nepali-call-break-v1` preset: exactly four players, 13 cards each, clockwise play, permanent spade trump, calls from 1–8, and five-deal decimal scoring. Keep alternate Call Bridge rules in separate presets.
-- Ludo keeps `nepali-ludo-v1` for the classic board and `gamepal-six-arm-v1` for the explicit 78-square house extension. Both use safe starts/stars, exact finish and no blockades. Do not import Parchis bonuses; read `docs/LUDO_RULESET.md`.
-- Baghchal uses `nepali-baghchal-v1`: four tigers, twenty goats, five captures to win, optional single jumps, and goat movement only after twenty placements. Draws use third-position repetition during movement and a 400-turn cap; do not mix in variants that prohibit repetition or use four captures. See `docs/BAGHCHAL_RULESET.md`.
-- Chess uses `gamepal-chess-v1` with FIDE move legality and an untimed casual draw policy. Threefold repetition and 50 moves per side without a capture or pawn move end the game automatically. See `docs/CHESS_RULESET.md`.
-- The current visual direction uses illustrated catalog tiles, board-specific surfaces and shared turn and results panels. Native routes default to landscape in app/_layout.tsx. The five board-game routes use portrait on phones and device orientation on tablets with a short edge of at least 600 points. Keep app.json orientation unrestricted and iPad full screen. Web layouts adapt to the viewport. The owner can revise the visual direction after phone playtesting.
-- Design for local pass-and-play first. Online multiplayer requires a separate architecture and product decision.
-- Keep screens accessible: scalable text, 44pt minimum targets, sufficient contrast, and no colour-only state.
+- Keep game rules as typed, versioned configuration, separate from screens. Engines are deterministic and testable without React Native UI.
+- Never invent a traditional rule to unblock code. Add an open question to the ruleset doc and ask the owner. Game-rule claims need a source in [docs/GAME_RULES.md](docs/GAME_RULES.md); label house rules.
+- Computer players see only what their seat may see.
+- Design for local pass-and-play first. Online multiplayer needs a separate architecture and product decision.
+- Accessibility: scalable text, 44pt minimum targets, sufficient contrast, no colour-only state.
+
+## Where to look
+
+| Area | Preset | Read |
+| --- | --- | --- |
+| Marriage | `bhoos-pagat-v1` | [MARRIAGE_RULESET](docs/MARRIAGE_RULESET.md) |
+| Flash/Faras | | [FLASH_RULESET](docs/FLASH_RULESET.md) |
+| Kitti | | [KITTI_RULESET](docs/KITTI_RULESET.md) |
+| Call Break | `nepali-call-break-v1` | [CALL_BREAK_RULESET](docs/CALL_BREAK_RULESET.md) |
+| 29 | `nepali-twenty-nine-v1` | [TWENTY_NINE_RULESET](docs/TWENTY_NINE_RULESET.md) |
+| Joker | `owner-joker-v1` | [JOKER_RULESET](docs/JOKER_RULESET.md) |
+| In Between | | [IN_BETWEEN_RULESET](docs/IN_BETWEEN_RULESET.md) |
+| Dhumbal, Jutpatti | | [DRAW_PAIR_RULESETS](docs/DRAW_PAIR_RULESETS.md) |
+| Ludo | `nepali-ludo-v1`, `gamepal-six-arm-v1` | [LUDO_RULESET](docs/LUDO_RULESET.md) |
+| Carrom | | [CARROM_RULESET](docs/CARROM_RULESET.md), [CARROM_PHYSICS](docs/CARROM_PHYSICS.md) |
+| Snakes & Ladders | `gamepal-nine-boards-v3` | [SNAKES_AND_LADDERS_RULESET](docs/SNAKES_AND_LADDERS_RULESET.md) |
+| Baghchal | `nepali-baghchal-v1` | [BAGHCHAL_RULESET](docs/BAGHCHAL_RULESET.md) |
+| Chess | `gamepal-chess-v1` | [CHESS_RULESET](docs/CHESS_RULESET.md) |
+| Football, Volleyball, Table Tennis | | [FOOTBALL](docs/FOOTBALL_RULESET.md), [VOLLEYBALL](docs/VOLLEYBALL_RULESET.md), [TABLE_TENNIS](docs/TABLE_TENNIS_RULESET.md) |
+| Shuffle, cut and deal | | [DECK_PREPARATION](docs/DECK_PREPARATION.md) |
+| Card tables, catalog, shop, wallet, settings, orientation | | [SHARED_UI](docs/SHARED_UI.md) |
+| Kathmandu, Dash, skate park, Soltini | | [KATHMANDU_HANDOFF](docs/KATHMANDU_HANDOFF.md), [MAPS](docs/MAPS.md) |
+| Rosie snooker, pool, darts | | [ROSIE](docs/ROSIE.md) |
+| Art assets | | [VISUAL_ASSETS](docs/VISUAL_ASSETS.md), [NEPVILLE_ART](docs/NEPVILLE_ART.md) |
+
+Each ruleset doc ends with "Agent notes": code locations and owner decisions that used to live here.
 
 ## Git and authorship
 
-- Repository: `https://github.com/nirwan1265/Gamepal.git`; default branch: `main`.
-- Preserve Git author identity `Nirwan Tandukar <tandukar.nirwan@gmail.com>` unless the owner changes it.
-- Never add Codex, Claude, or another AI as author/co-author. Commit and push only when authorized.
-- Before committing, inspect `git diff`, run relevant checks, and do not overwrite unrelated user changes.
-
-## Documentation protocol
-
-For a substantial work session, add one newest-first entry to the log below using an ISO timestamp with timezone. State what changed, verification performed, unresolved decisions, and the next useful action. Do not log speculative plans as completed work. If the log grows past roughly 20 entries, move older entries to `docs/AGENT_HISTORY.md`.
-
-Game-rule claims need a link in `docs/GAME_RULES.md`. Prefer established rules authorities and Nepali sources. Label house rules and uncertainty rather than blending variants into one “official” version.
-
-## Continuing from another Codex/Claude account
-
-- [Rosie Snooker & Pool](docs/ROSIE.md) is a walkable club at Jamal’s arched gateway. Ten cue tables and six dartboards sit outside the stadium catalog. `app/rosie.tsx` opens `app/play/cue.tsx` or `app/play/darts.tsx`. Darts rules and flight are in `src/games/darts`. Keep the single-frame house presets in `src/games/cue` separate from Carrom.
-- The [README](README.md#play-in-a-local-browser) documents local setup and play. Run `npm run web -- --localhost --port 8104` for the browser walkthroughs. The White Durbar entry opens Market walk and the Basantapur entry opens Temple walk and Bhairav walk.
-- Read the [Kathmandu handoff](docs/KATHMANDU_HANDOFF.md) for both Ason exits, the Jamal bridges, Rani Pokhari and the Durbar Marg turn at Mayalu, local coordinates, working copy recovery and earlier Durbar Square walks. Track deferred walkthroughs in [docs/MAPS.md](docs/MAPS.md).
-- Chautari is the opening screen. Game list opens the stadium catalog at /catalog with a menu for each of the seventeen games with Play, Shop, Stats and How to play. Home and game menus share `src/arcade/ShopModal.tsx`. The Games tab and each game menu open `GameShop.tsx`. Volleyball powers in `src/games/volleyball/spikes.ts` are all unlocked. Card game settings also offer the free table picker. `WalletProvider.tsx` saves play balances, inventory and active skins together under `gamepal.wallet.v1`. Prices are in `src/arcade/shop.ts`. Keep this wallet independent of match ledgers and real money. The device stores completed results through `src/arcade/ProgressProvider.tsx`. Local games count as plays. Wins and play-money totals are solo only. Daily quests reset at local midnight and weekly quests on Mondays. Progress stores cumulative quest cash. The wallet applies new earnings since the last purchase via withRewards. The mode parameter initializes Solo or Local through `src/hooks/useInitialSolo.ts`. `src/components/GamePanels.tsx` provides shared turn and results UI. See `docs/VISUAL_ASSETS.md` for asset locations and generation prompts.
-- `src/components/TableResult.tsx` overlays results on the live table or board in all fourteen games. It plays a one-time star burst after settlement and honors Reduce Motion. View table or View board dismisses the overlay until Show results. `TableShowdown` keeps card reveals and chip transfers over the same table before settlement. The overlay uses existing seat icons and preserves game-specific scores and replay controls.
-- `TableSeatAvatar.tsx` uses the saved studio character for the profile seat (0). `AvatarProfile.tsx` supplies studio presets for other players. Map selectable sides to the profile seat in turn and result panels.
-- `src/components/GameFeedback.tsx` loads local WAV cues, uses Expo Audio and Haptics, and stores two independent device preferences with AsyncStorage. Both default off. Settings is available from the catalog and game headers. Only main Settings offers joystick placement. All three sports read the same device preference through `useJoystick.ts`.
-- Open/pull this repository and read this file, then the relevant `docs/*RULESET*.md`. The durable handoff is the Git repository; do not assume access to the previous account’s chat.
-- Snakes & Ladders uses `gamepal-nine-boards-v3`. `src/games/snakes/engine.ts` loads fixed routes from `layouts.ts` and resolves each turn into bites, a landing, and an optional jump. `src/games/snakes/paths.ts` shares the board geometry with playback. `src/components/snakes/useTurnPlayback.ts` controls the animation sequence and pauses a manual turn on its rolled landing square before any slide or climb. `app/play/snakes-and-ladders.tsx` validates drops and pans to offscreen targets. Token taps, valid drops and Auto-move use the same playback, and computer turns bypass the pause. See `docs/SNAKES_AND_LADDERS_RULESET.md`.
-- Chess uses the chess.js library in `src/games/chess/engine.ts` for validation, position snapshots, and results. `computer.ts` supplies Easy random moves and bounded Medium/Hard searches without a server. `ChessBoard.tsx` renders move highlights and shares drag handling with the other board games. `app/play/chess.tsx` handles setup, board orientation, the large legal move list, promotion, and bot turn cancellation on blur.
-- Baghchal uses `src/games/baghchal/engine.ts` for legal moves and outcomes and `computer.ts` for solo choices. `app/play/baghchal.tsx` glows on piece contact and accepts a drag onto a highlighted intersection. Goats can be dragged from the reserve during placement. Tap-to-place and tap-to-move use the same action, which animates captures using `lastMove.capturedAt` before the handoff. See `docs/BAGHCHAL_RULESET.md`.
-- Carrom: `src/games/carrom/computer.ts` owns legal shot search and `physics.ts` owns fixed Planck steps and live contact reports. `CarromBoardControls.tsx` preserves the striker grab offset on a baseline drag and tracks the held state. `src/components/CarromAimGuide.tsx` draws the white aim line, contact ring, and short direction guide from the first goti. `src/components/CarromPieces.tsx` shows the held glow and hand icon, runs the release, interpolates motion, and plays pocket drops. `app/play/carrom.tsx` validates shots and settles the exact simulation snapshot after the last drop. The seat counters show regular gotis still pocketed by each shooter. Settlement retains team scoring by colour and clears attribution on respot. Read `docs/CARROM_RULESET.md` and `docs/CARROM_PHYSICS.md`.
-- Ludo uses `src/games/ludo/engine.ts` for rules and move traces, `board.ts` for both layouts, and `computer.ts` for solo strategies. `src/components/LudoBoard.tsx` draws the four-slot yards, glows on contact, and lets a legal token move by tap or by dropping it on its highlighted destination. Both gestures use the existing animated move path. `src/components/ludo/LudoArena.tsx` seats players and keeps a highlighted active seat and the shared dice controls beside the landscape board. `src/components/ludo/useLudoPlayback.ts` sequences actions, and `app/play/ludo.tsx` schedules computer turns after settlement. Both games use `src/components/dice/DiceTray.tsx` for human throws and `AnimatedDie.tsx` for quick computer rolls. Read `docs/LUDO_RULESET.md` for the six-arm house extension and strategy limits.
-- In Between solo: `src/games/inbetween/computer.ts` owns restricted observations/odds/wagers; `computer.test.ts` verifies privacy, penalties and full tables. `app/play/in-between.tsx` queues accepted wagers while `src/components/InBetweenFelt.tsx` deals the posts, flips the third card and transfers chips. Drag the chip onto the highlighted pot, or use Bet, Bet pot, or Pass beside the hand. The chip uses `useTableDrag.ts` and appears when the turn allows a wager. The transfer uses the engine’s signed wager result before any boot refill. Read `docs/IN_BETWEEN_RULESET.md`.
-- Joker solo: `src/games/joker/table.ts` owns setup/preparation/draw/pair/loser transitions; `computer.ts` chooses positions using only a card count and executes shuffles; `computer.test.ts` verifies complete games, draw traces, and safe-seat handling; `app/play/joker.tsx` sequences the shared deal and card transfers before committing each turn. Solo turns prepare automatically. The next active player to the left appears on the felt with their face-down cards. Tap a card or drag it into your hand, or use Random shuffle & draw. Human players select both cards of each opening or drawn pair and drag them to the felt or tap Discard. Bots discard automatically. Face-up pairs scatter across the center. `CardDragGesture.tsx` allows a vertical lift on touch while the hidden row remains horizontally scrollable. `src/components/JokerMotion.tsx` renders the scattered pairs and final flip. Read `docs/JOKER_RULESET.md` for random-only behavior.
-- 29 uses `src/games/twenty-nine/engine.ts` for two-stage dealing, bidding, hidden trump, trick legality, and team settlement. `computer.ts` projects each bot’s private hand and public history. `app/play/twenty-nine.tsx` reuses the Call Break trick felt, card transfer, and full-size hand targets. The auction and hidden trump choices appear on the felt. Opposite seats partner and the active hand appears automatically.
-- Call Break solo: `src/games/callbreak/table.ts` owns bid/play/history/scoring transitions; `computer.ts` owns restricted observations and strategies; `computer.test.ts` verifies full five-deal matches; `app/play/call-break.tsx` owns scheduling and private/public presentation. The private hand shows all 13 cards without scrolling using 44-point-wide targets and a second row when needed in landscape. The call buttons appear on the felt at each bidding turn. The Calls button reviews all seats’ calls and tricks. Tap a legal card or drag it onto the highlighted trick felt to play. Drops inside either hand row reorder the cards. The shared card transfer animates plays and collection with targets from `src/games/callbreak/presentation.ts`. Setup offers an optional chips-per-point rate, with 0 for points only. `settleCallBreakMatch` in `engine.ts` computes a zero-sum play-chip settlement against the table average. After deal five, the score table shows the average and rate, each player’s signed difference from the average, and their net chips. The chip breakdown appears when the rate is positive. The final Points by deal table shows all five scores and each player’s total in either mode. Prior deal results also supply the next deal’s starting totals and reset on a new match. See `docs/CALL_BREAK_RULESET.md`.
-- Kitti keeps grouped cards beside the loose cards in `TableHand.tsx`. Select three cards and tap Group. The private split re-ranks A through C after each edit using the configured run preset. Tap a group or drag it back into the loose hand to ungroup. Undo and Redo restore the latest addition or return and the hand order. After committing, drag the highlighted group onto the felt or tap it to play. `app/play/kitti.tsx` walks the active seats in order for each showing and uses `CardTransfer.tsx` for the three-card flight. The first recipient and arranging seat rotate left each deal. `src/games/kitti/computer.ts` owns private-hand split strategies. `CardDealMotion.tsx` animates the deal and `KittiShowdown.tsx` handles chip payout or carry after the showings. See `docs/KITTI_RULESET.md` for the bot search and remaining variants.
-- Dhumbal and Jutpatti share `src/components/DrawPairsTable.tsx` for deal, draw, discard, and settlement playback. Tap either pile or drag from stock or the top discard into the highlighted hand. Stock stays face-down until it reaches the hand. After drawing, double-tap or double-click one card to discard it, drag it to the discard pile, or use Discard selected. Dhumbal also accepts same-rank sets through the selection controls. `src/games/drawpairs/presentation.ts` projects private and public card flights. `src/components/DrawPairsReveal.tsx` flips all Dhumbal hands or the three Jutpatti pairs validated by `src/games/drawpairs/engine.ts`. See `docs/DRAW_PAIR_RULESETS.md`.
-- Settings saves Small, Medium (default), or Large with `TableScenery.tsx`. Use `useCardSizes()` for card geometry, slots and drag offsets. `cardSizes.ts` defines all variants. Large retains the original dimensions. `PlayingCard.tsx` repeats the rank in opposite corners and keeps deck IDs internal.
-- `src/components/CardTable.tsx` uses one saved surface across all nine card games. The nine designs share a centered dealer recess and default to Classic Maple. Opponent positions adapt to the rail shape and the space above the hand. `TableAction.tsx` sizes rail controls for the viewport. Violet is the default dealer. Settings saves the selected dealer through `TableScenery.tsx`. DealerCharacter animates the three signature hosts as `CardDealMotion.tsx` deals from the hand to measured seat positions. In Between uses the same hand for its post transfers. Larger tables scroll the far row and bring the active seat into view. `PlayColumns.tsx` gives the felt the full landscape layout, centers the private `TableHand.tsx` on the lower rail, and puts turn actions on either side of the hand. Turn choices can appear directly on the felt in a responsive horizontal layout using `FeltChoices.tsx`. The rail opens optional details in a centered, scrollable overlay. Local turns start immediately and may expose the next hand during handoff. Flash keeps its blind peeks. Navigation icons stay at the top corners. `TableHand.tsx` uses `CardDragGesture.tsx` for direct moves, Alt+arrow keys, and screen-reader reorder actions. `handLayout.ts` shares spacing and insertion logic with Marriage. See `docs/VISUAL_ASSETS.md` for the rail artwork, scenery, and player icons.
-- `src/games/cardOrder.ts` and `src/hooks/useHandOrder.ts` provide suit order and private, per-seat hand arrangement. Dragging within Joker’s own hand, Shuffle and Switch update the order other players draw from. In Between lets players rearrange their two posts after dealing and keeps the wager state tied to the original cards.
-- The live Marriage screen uses the full safe area for the backdrop, with an inset table and floating icon controls. The adjustable landscape cards extend above the bottom rail and four opponents can sit around the outside edge. The stock is centered in the playable felt above the hand and below the recessed dealer seat. Balances, private Tiplu, and maal stay beside their icons, and discards land above the private hand.
-- Marriage uses `DiscardFelt.tsx` for the playable felt. Landscape stock draws animate from the center of the felt. Hand drops on open felt throw a card, hand drops on the private row reorder it, while double taps and bot throws scatter near the next player. Only the newest discard can be drawn. Tap either pile or drag a stock card or the top discard into the highlighted hand. A stock drag stays face-down until the card arrives. `CardDragGesture.tsx` handles pointer and touch drags, and `useMarriageDrag.ts` moves the preview and scrolls near edges. A hand drop inserts within the private order. Spread expands the private hand into full card rows in landscape. Fold returns to the table with the same order and selection. Groups and Declare return to the table directly, and their controls stay anchored on the lower-right of the table. The Groups tab opens a private tray above the hand. It holds the Tiplu, opening groups and editable final groups. Drop a selected stack on the felt to add a valid opening or final group. Cards land beside the owner’s hand or seat. `ShownGroups.tsx` reserves each landing slot and shows only public cards. The tab and group tray also accept group drops. Drop a loose card on a final-group card or a final-group card on a loose card to use `swap-hand-final`. The group must remain valid, and its outgoing card takes the incoming card’s hand slot. A loose card dropped on open group space uses `extend-final`. Drag a final-group card onto another card to use `swap-final`, or drop on open group space to use `move-final`. Both actions validate the resulting groups before updating either group. Compatible cards and groups highlight. After drawing, double-tap or double-click the same loose card to toss it toward the next seat. Single taps select cards. When the drawn hand is complete and only one loose card remains, drop it on the felt to declare from the drop position. The same double-tap declares with a toss toward the next seat. The Declare button still allows a chosen landing spot. After seeing maal, final groups can be created or edited before or after drawing. Keep at least one loose card after the draw so the last card can be discarded to declare. Drag the Return group control to the highlighted hand to insert the whole final group together. A tap on the control also returns the group. An individual card dropped on open hand space uses `return-final`. It returns the chosen card if the remaining group is valid or returns the whole group. Public Seen badges carry no score information. The private hand shows the revealed Tiplu rank and suit beside the viewer's live maal total, which uses the same calculation as settlement.
-- Flash uses `src/games/flash/table.ts` for peeks, wagers, private side shows, and settlement. `FlashPeekCard.tsx` flips only the tapped card. The first peek sets seen stakes, and unrevealed cards retain their dealt order unless the player reorders them. With at least three active players, a seen player can request a side show from the previous seen bettor for the minimum seen wager. The opponent can decline, and an accepted comparison packs the weaker hand or the requester on ties. `computer.ts` makes side-show decisions without opponent cards. `app/play/flash.tsx` handles private pass-and-play comparisons and waits for wager and reveal playback. Flash and In Between share `WagerDock.tsx` on the lower right in landscape. In Flash, Call wagers the legal minimum and Raise wagers the higher selected amount. The chip also drags to the pot. `FlashMotion.tsx` renders the chip motion and final two-player show. See `docs/FLASH_RULESET.md`.
-- Marriage uses `src/games/marriage/engine.ts` for validated actions and settlement and `computer.ts` for restricted bot observations and strategy. `presentation.ts` projects private or public card flights. `src/components/CardDealMotion.tsx` renders the shared deal and `src/components/CardTransfer.tsx` renders transfers. `app/play/marriage.tsx` coordinates playback, private hands, bot turns, and settlement. A draw from either pile can complete opening groups. prepareMarriagePlay pauses the first reveal for MaalCutDialog.tsx to collect a stock position. Later reveals share the reserved Tiplu. Reveal maal before discarding on the player's first turn, or reveal automatically after the qualifying discard on later turns. Local play shows a private peek before the handoff. The first recipient and starting player rotate left each round. Once the drawable stock is exhausted, the engine shuffles older discards back into stock above the reserved Tiplu and leaves the latest discard face-up.
-- Marriage accepts four-card same-rank final groups as an owner-approved house rule, with distinct suit slots and maal jokers to fill missing slots. In solo play the private hand, unshown opening groups, Dubli pairs and final groups remain editable during bot turns. The screen carries private edits through pending computer animations, with separate anchors for bot cards. Drawing, maal reveal, discarding, and declaring still require your turn.
-- Dubli on the left rail in landscape returns grouped cards to the hand when switching routes. Select and drag multiple exact pairs together or tap Show pairs. Seven pairs appear on the felt and qualify for maal. The eighth exact pair wins immediately when laid down on your turn, including before drawing. All loose cards stay in the hand and count toward maal. The M button reveals maal, and the Dubli toggle uses a diamond. Pairs are editable and a Dubli win adds five points per opponent. `ShownGroups.tsx` keeps qualified opening cards beside their seat.
-- Marriage scores a natural Jhiplu–Tiplu–Poplu trio at 15 when it was part of one pure opening sequence before seeing maal. Regular Marriages score 10. The scorer labels the opening bonus in settlement and keeps the two tiers separate for mixed hands. See `docs/MARRIAGE_RULESET.md`.
-- The Marriage result shows the signed maal exchange, ordinary win payment, and Dubli bonus from `settleRound`. The winner summary converts the Dubli bonus to play money at the table rate.
-- Marriage practice is complete for the current prototype, not a full tournament rules implementation. Remaining: foul rules, selectable regional variants, stronger bot search and physical-phone playtesting. Never silently invent these rules; see `docs/MARRIAGE_RULESET.md`.
-- Verify with `npm run typecheck`, `npm test`, and `npx expo export --platform web`. Start locally with `npm start` (web: `npm run web`). No environment secrets or backend are required.
-- Preserve pre-existing local changes: deleted `expo-env.d.ts` and modified `tsconfig.json` were present before the computer-opponent sessions and were intentionally excluded from commits. Inspect status before editing; these local changes do not transfer through Git.
-- Older handoff entries are in `docs/AGENT_HISTORY.md`. Preserve the owner’s Git identity above and inspect diffs before committing.
+- Repository `https://github.com/nirwan1265/Gamepal.git`, branch `main`.
+- Commit as `nirwan1265 <tandukar.nirwan@gmail.com>`. Never add an AI as author or co-author. Commit and push only when authorized.
+- Run `git status --short` first and inspect `git diff` before committing. Do not overwrite unrelated local changes; a fresh clone has pushed work only.
 
 ## Handoff log
+
+Add one newest-first entry per substantial session: ISO timestamp, what changed, verification, open decisions, next action. Keep only the three newest here and move older entries to the top of [docs/AGENT_HISTORY.md](docs/AGENT_HISTORY.md).
 
 ### 2026-12-28T09:52:33-05:00 — Codex
 
@@ -100,89 +72,3 @@ Game-rule claims need a link in `docs/GAME_RULES.md`. Prefer established rules a
 
 - Soltini exchanges 1 coin for 1 chip or 1 cash for 10,000 chips. Returns keep the 1% fee and carry fractional credits separately. The yellow walkway splits around the colour-changing waterfall. The grand chandelier hangs by Sky Bar. Durbar Mall has a VISIT sign and an entrance lift connecting the street, ground-floor cars and upstairs motorcycles. Both interiors share bicycle, photo, emote and camera controls.
 - Typecheck, 1,009 tests and web export passed. Checked both currencies, coin returns, floor navigation, rental reuse, the lift and vehicle inspection in Chrome. Indoor riding is bicycle-only. Next, test touch steering, left-handed controls and rendering performance on phones.
-
-### 2026-12-27T23:53:55-05:00 — Codex
-
-- Parked market bikes stay visible and solid. Tight spaces raise the third-person camera. Shoppers turn and step around players in front of them. Added walking routes in Janbahal, Yogbir Singh Marg, Sukra Path and New Road, plus marked asphalt and a Sukra Path stop. Manual motorbike riders get a brief notice at restricted paths. Guides still continue on foot.
-- Typecheck, 1,002 tests and web export passed. Checked Bhotahity bike approaches, street crowds, crossings and both Swayambhu warnings in Chrome. Next, check the camera and passing space on a phone.
-
-### 2026-12-27T23:42:22-05:00 — Codex
-
-- Added motorbike speed and independent rental cancellation with no refund. Replaced the Soltini monuments and left wing with a garden and cascading fountain. The Durbar Mall crossing leads into a walkable gallery with staff, six cars, six motorcycles, orbit and zoom. Cash prices are provisional labels only.
-- Typecheck, 997 tests and web export passed. Checked the walk in and out at 740 × 360, inspection, rental replacement, speed and courtyard lighting in Chrome. Next, profile gallery loading and reflections on physical phones and review prices before enabling purchases.
-
-### 2026-12-27T23:10:25-05:00 — Codex
-
-- Hold cycle to manage a bicycle and motorbike. Blocked traffic nudges idle players. Soltini adds a lit entrance, landmarks, fountains, reception and chip exchange. Removed duplicate Chautari tables from the casino. Solo chips persist locally with a provisional 100 chips per in-game cash and 1% return fee. Online play remains disabled.
-- Typecheck, 993 tests and web export passed. Checked rentals, day and night frontage, reception, empty-stack entry, blackjack, reload and chip returns in Chrome. Next, playtest traffic nudges and lobby performance on phones.
-
-### 2026-12-27T22:50:18-05:00 — Codex
-
-- Aligned both sections of the school fence outside the pavement, restricted yellow night lighting to glass, and added fine follow distance controls to View. Game List returns to the originating world and adds six World shortcuts.
-- Typecheck, 988 tests and web export passed. Checked school lighting, camera controls, both return paths and all six shortcuts in Chrome. Next, check the catalog layout and camera distances on phones.
-
-### 2026-12-27T22:40:58-05:00 — Codex
-
-- Added zoom and reset to Kathmandu and Chautari, revised the ridges and mountain shader, widened the school pavement and restricted motorbikes on footpaths. Jamal and lakeside crowds walk, shoppers sidestep, and Ason and Jamal use tighter parked bike collisions.
-- Typecheck, 987 tests and web export passed. Checked the three controls in Chrome at the school, Jamal and Chautari bus stop. Next, playtest high-speed passing and shoulder clearance on phones.
-
-### 2026-12-27T22:24:35-05:00 — Codex
-
-- Added optional camera lock above the Kathmandu and Chautari sticks. Left and right steer while locked. Drag to look around and release to recenter. Trimmed hidden leg geometry under shorts and short dresses and closed the shorts at the hips.
-- Typecheck, 983 tests and web export passed. Checked bicycle turns, rear clothing coverage, drag return and unlocked view in Chrome at Swayambhu. Next, test simultaneous touch input and more outfits on phones.
-
-### 2026-12-27T22:21:33-05:00 — Codex
-
-- Removed the striped shell and supports from the far bowl at Monkey Skate Park. Flips now animate the flick and catch, grabs use hand targets on the deck, and riders bend their knees on landing.
-- Typecheck, 981 tests and web export passed. Reviewed the bowl and stepped through Kickflip, Indy and Method in Chrome. Next, check hand visibility with different character builds and on phones.
-
-### 2026-12-27T22:05:34-05:00 — Codex
-
-- Enlarged the stair rail and cleared the skate ramp channel. Added solid kerbs and wider Jamal pavements, a walkable Rani Pokhari bridge, marked Mayalu traffic behind the hall, shared police uniforms, moving shoppers and white market tiles. StreetContact stops traffic and walkers near the player. Guided walks slow through crowds. Chautari patrol and clinic staff also yield.
-- Soltini practice roulette accepts multiple equal-stake selections and shows up to ten recent spins. Typecheck, 979 tests and web export passed. Checked the walk onto the bridge, Chautari, market, park, police and multi-bet roulette in Chrome. Next, playtest crowded crossings and rail clearance on phones.
-
-### 2026-12-27T21:26:51-05:00 — Codex
-
-- Rebuilt Chautari around walkable terraces. Facing downhill, the market, rentals, police and health centre are left, homes and sports right. The bus runs between the central tunnel and the gate steps. Play badges and nearby buttons open game menus. Former highland excursions are inactive.
-- Monkey Skate Park now covers the side road and houses with a fourth bowl, mini ramp, rails and rebound wall. Dallu traffic loops by the bus park. Kathmandu has map, cycle, emote and photo shortcuts.
-- Typecheck, 973 tests and web export passed. Checked Chautari, Play Marriage, skating and 740 × 360 shortcuts in Chrome. Layout follows the references by eye. Next, check performance, ramp timing and camera clearance on physical phones.
-
-### 2026-12-27T21:00:57-05:00 — Codex
-
-- Rebuilt Chautari home around an unnamed painted gate. src/lounge/foothills.ts supplies spawn, stairs, walkable pastures and homesteads. The market has card houses, tea, a tunnel bus, clothing and saved shoe colours. The residential green groups children’s games and four sports. Gamepal Jewellery opens on Durbar Marg. Fishing and horse riding remain in source for a future Pokhara.
-- Typecheck, 971 tests and web export passed. Checked the gate, descent, herds, market, bus, Dandi Biyo, courts and shoe save in Chrome including 740 × 360. Layout is an interpretation of the supplied views. Next, check frame pacing and camera clearance on physical phones.
-
-### 2026-12-27T20:17:35-05:00 — Codex
-
-- Monkey Jam v3 uses arrows to move and W/A/S/D for Manual, Flip, Jump and Grab. Bank 2,000 points to unlock six specials through directional taps, Space or the glowing meter. Releasing forward on a fast bowl ascent gives more vertical lift. Pause lists the moves. Previous Jam bests carry over.
-- Typecheck, 968 tests and web export passed. Verified the 900, Darkslide and a touch-triggered Handstand Manual in Chrome. Next, playtest the 350 ms inputs and balance on phones and revisit the 2,500-point Jam target now that specials score higher.
-
-### 2026-12-27T20:00:00-05:00 — Codex
-
-- Monkey Skate Park uses the football and volleyball GamePad. WASD or the stick selects tricks and balances. Arrow keys or four buttons handle jump, flip, grab and manual, including double taps, rail switches and reverts. Rail landings grind automatically. Pause lists the combinations. The v2 Jam reads the previous best.
-- Typecheck, 952 tests and web export passed. Checked an automatic nosegrind, held Method, double kickflip with keyboard and emulated touch, trick chart and return to walking in Chrome. Next, tune stick thresholds and combo timing on phones.
-
-### 2026-12-27T19:29:08-05:00 — Codex
-
-- Added Monkey Skate Park past the Swayambhu momo stalls. Walk in, use Park view, or skate three bowls and the street section with the saved avatar. The solo 60s Jam and free skate share Kathmandu’s scene and src/games/skate. See docs/KATHMANDU_HANDOFF.md for controls.
-- Typecheck, 918 tests and web export passed. Checked the walk from the bus, gate, park view, tricks, grind, full Jam, retry and saved best after reload in Chrome. The 2,500 target and park layout are provisional. Next, playtest steering, camera clearance and frame rate on phones.
-
-### 2026-12-27T19:06:34-05:00 — Codex
-
-- Gold PLAY badges mark game houses and activities in Chautari, Rosie and both Soltini entrances. Mint VISIT badges identify other Chautari destinations. Add future Kathmandu venues in src/kathmandu/playSigns.ts.
-- Typecheck, 908 tests and web export passed. Previewed Chautari, Rosie and Soltini in Chrome and adjusted spacing and scale. Next, check small phone legibility.
-
-### 2026-12-27T18:59:33-05:00 — Codex
-
-- Rosie now has walnut ceiling coffers, brass fixtures, red pleated shades and aisle lights. The shader approximates lamp reflections in smoked glass.
-- Typecheck, 908 tests and web export passed. Inspected aisle and side views in Chrome. Next, check reflections and frame pacing on phones.
-
-### 2026-12-27T18:54:55-05:00 — Codex
-
-- Walk into Rosie through the Jamal arch and leave Soltini through the Durbar Marg doors. Both transitions share their button handlers. Returning from Rosie places the avatar outside the entry trigger.
-- Typecheck, 908 tests and web export passed. Verified Rosie entry and return and Soltini exit with keyboard movement in headless Chrome. Next, check angled joystick approaches on phones.
-
-### 2026-12-27T18:49:43-05:00 — Codex
-
-- Soltini’s Sky Bar and Rosie share eight evening guests in src/lounge/barGuests.ts. Four pairs chat, toast and sip from four styles of glass. Both counters keep the center aisle open.
-- Typecheck, 906 tests and web export passed. Checked both bars in the browser. Next, check frame pacing and guest clearance on physical phones.

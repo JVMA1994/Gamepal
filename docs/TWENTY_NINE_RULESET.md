@@ -14,3 +14,8 @@ Gamepal’s `nepali-twenty-nine-v1` preset follows the defaults in the [Nepali G
 `src/games/twenty-nine/engine.ts` owns the auction, legal turns, trump visibility, and settlement. `computer.ts` receives the acting seat’s four or eight cards, legal options, and public trick history. Only the bidder sees an unrevealed trump. Easy has random play and looser bids, Medium tracks tactical value and partner position, and Hard also counts known cards for leads.
 
 `app/play/twenty-nine.tsx` reuses the Call Break felt, trick collection, and hand layout. The active local hand appears automatically. Solo uses one computer partner and two computer opponents.
+
+## Agent notes (moved from AGENTS.md, 2026-12-28)
+
+- 29 uses `nepali-twenty-nine-v1`. Follow the Nepali Games defaults for bids from 16 to 28, optional trump reveal, the trump-pair adjustment, and match scores of ±6. See `docs/TWENTY_NINE_RULESET.md`.
+- 29 uses `src/games/twenty-nine/engine.ts` for two-stage dealing, bidding, hidden trump, trick legality, and team settlement. `computer.ts` projects each bot’s private hand and public history. `app/play/twenty-nine.tsx` reuses the Call Break trick felt, card transfer, and full-size hand targets. The auction and hidden trump choices appear on the felt. Opposite seats partner and the active hand appears automatically.

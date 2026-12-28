@@ -16,3 +16,7 @@ Owner clarification, 2026-11-28: Jutpatti uses one chosen **rank** as wild, so a
 Easy chooses random draws/discards but recognizes legal declarations. Medium prefers lower Dhumbal totals or more Jutpatti pairs/wilds. Hard evaluates one-turn expectations over unknown cards and avoids risky Dhumbal calls against short opposing hands unless its total is at most two. These are bounded heuristics, not perfect play. All levels use the same rules.
 
 The decision API receives only its own hand, the public discard pile/indicator, stock count and opponent hand sizes. It never receives other hands or stock order. Timed turns cancel on navigation blur, setup or exit confirmation; local multiplayer remains available. Both games commit accepted actions once after playback or on navigation blur. Computer stock draws travel face down.
+
+## Agent notes (moved from AGENTS.md, 2026-12-28)
+
+- Dhumbal and Jutpatti share `src/components/DrawPairsTable.tsx` for deal, draw, discard, and settlement playback. Tap either pile or drag from stock or the top discard into the highlighted hand. Stock stays face-down until it reaches the hand. After drawing, double-tap or double-click one card to discard it, drag it to the discard pile, or use Discard selected. Dhumbal also accepts same-rank sets through the selection controls. `src/games/drawpairs/presentation.ts` projects private and public card flights. `src/components/DrawPairsReveal.tsx` flips all Dhumbal hands or the three Jutpatti pairs validated by `src/games/drawpairs/engine.ts`. See `docs/DRAW_PAIR_RULESETS.md`.

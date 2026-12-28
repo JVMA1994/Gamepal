@@ -19,3 +19,8 @@ The two search levels use alpha-beta pruning, yield between chunks of work, and 
 ## Implementation
 
 `src/games/chess/engine.ts` wraps [chess.js](https://github.com/jhlywa/chess.js), which provides the legal move generator. Game state contains the current FEN, repetition counts, last move, and result. `computer.ts` searches copies from the public position. `src/components/chess/ChessBoard.tsx` renders the board and uses the shared drag gesture. `app/play/chess.tsx` handles setup, promotion, computer turns, and the result.
+
+## Agent notes (moved from AGENTS.md, 2026-12-28)
+
+- Chess uses `gamepal-chess-v1` with FIDE move legality and an untimed casual draw policy. Threefold repetition and 50 moves per side without a capture or pawn move end the game automatically. See `docs/CHESS_RULESET.md`.
+- Chess uses the chess.js library in `src/games/chess/engine.ts` for validation, position snapshots, and results. `computer.ts` supplies Easy random moves and bounded Medium/Hard searches without a server. `ChessBoard.tsx` renders move highlights and shares drag handling with the other board games. `app/play/chess.tsx` handles setup, board orientation, the large legal move list, promotion, and bot turn cancellation on blur.

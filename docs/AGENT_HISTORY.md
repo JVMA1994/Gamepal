@@ -2,6 +2,92 @@
 
 Older entries retained verbatim; current status is in `AGENTS.md`.
 
+### 2026-12-27T23:53:55-05:00 — Codex
+
+- Parked market bikes stay visible and solid. Tight spaces raise the third-person camera. Shoppers turn and step around players in front of them. Added walking routes in Janbahal, Yogbir Singh Marg, Sukra Path and New Road, plus marked asphalt and a Sukra Path stop. Manual motorbike riders get a brief notice at restricted paths. Guides still continue on foot.
+- Typecheck, 1,002 tests and web export passed. Checked Bhotahity bike approaches, street crowds, crossings and both Swayambhu warnings in Chrome. Next, check the camera and passing space on a phone.
+
+### 2026-12-27T23:42:22-05:00 — Codex
+
+- Added motorbike speed and independent rental cancellation with no refund. Replaced the Soltini monuments and left wing with a garden and cascading fountain. The Durbar Mall crossing leads into a walkable gallery with staff, six cars, six motorcycles, orbit and zoom. Cash prices are provisional labels only.
+- Typecheck, 997 tests and web export passed. Checked the walk in and out at 740 × 360, inspection, rental replacement, speed and courtyard lighting in Chrome. Next, profile gallery loading and reflections on physical phones and review prices before enabling purchases.
+
+### 2026-12-27T23:10:25-05:00 — Codex
+
+- Hold cycle to manage a bicycle and motorbike. Blocked traffic nudges idle players. Soltini adds a lit entrance, landmarks, fountains, reception and chip exchange. Removed duplicate Chautari tables from the casino. Solo chips persist locally with a provisional 100 chips per in-game cash and 1% return fee. Online play remains disabled.
+- Typecheck, 993 tests and web export passed. Checked rentals, day and night frontage, reception, empty-stack entry, blackjack, reload and chip returns in Chrome. Next, playtest traffic nudges and lobby performance on phones.
+
+### 2026-12-27T22:50:18-05:00 — Codex
+
+- Aligned both sections of the school fence outside the pavement, restricted yellow night lighting to glass, and added fine follow distance controls to View. Game List returns to the originating world and adds six World shortcuts.
+- Typecheck, 988 tests and web export passed. Checked school lighting, camera controls, both return paths and all six shortcuts in Chrome. Next, check the catalog layout and camera distances on phones.
+
+### 2026-12-27T22:40:58-05:00 — Codex
+
+- Added zoom and reset to Kathmandu and Chautari, revised the ridges and mountain shader, widened the school pavement and restricted motorbikes on footpaths. Jamal and lakeside crowds walk, shoppers sidestep, and Ason and Jamal use tighter parked bike collisions.
+- Typecheck, 987 tests and web export passed. Checked the three controls in Chrome at the school, Jamal and Chautari bus stop. Next, playtest high-speed passing and shoulder clearance on phones.
+
+### 2026-12-27T22:24:35-05:00 — Codex
+
+- Added optional camera lock above the Kathmandu and Chautari sticks. Left and right steer while locked. Drag to look around and release to recenter. Trimmed hidden leg geometry under shorts and short dresses and closed the shorts at the hips.
+- Typecheck, 983 tests and web export passed. Checked bicycle turns, rear clothing coverage, drag return and unlocked view in Chrome at Swayambhu. Next, test simultaneous touch input and more outfits on phones.
+
+### 2026-12-27T22:21:33-05:00 — Codex
+
+- Removed the striped shell and supports from the far bowl at Monkey Skate Park. Flips now animate the flick and catch, grabs use hand targets on the deck, and riders bend their knees on landing.
+- Typecheck, 981 tests and web export passed. Reviewed the bowl and stepped through Kickflip, Indy and Method in Chrome. Next, check hand visibility with different character builds and on phones.
+
+### 2026-12-27T22:05:34-05:00 — Codex
+
+- Enlarged the stair rail and cleared the skate ramp channel. Added solid kerbs and wider Jamal pavements, a walkable Rani Pokhari bridge, marked Mayalu traffic behind the hall, shared police uniforms, moving shoppers and white market tiles. StreetContact stops traffic and walkers near the player. Guided walks slow through crowds. Chautari patrol and clinic staff also yield.
+- Soltini practice roulette accepts multiple equal-stake selections and shows up to ten recent spins. Typecheck, 979 tests and web export passed. Checked the walk onto the bridge, Chautari, market, park, police and multi-bet roulette in Chrome. Next, playtest crowded crossings and rail clearance on phones.
+
+### 2026-12-27T21:26:51-05:00 — Codex
+
+- Rebuilt Chautari around walkable terraces. Facing downhill, the market, rentals, police and health centre are left, homes and sports right. The bus runs between the central tunnel and the gate steps. Play badges and nearby buttons open game menus. Former highland excursions are inactive.
+- Monkey Skate Park now covers the side road and houses with a fourth bowl, mini ramp, rails and rebound wall. Dallu traffic loops by the bus park. Kathmandu has map, cycle, emote and photo shortcuts.
+- Typecheck, 973 tests and web export passed. Checked Chautari, Play Marriage, skating and 740 × 360 shortcuts in Chrome. Layout follows the references by eye. Next, check performance, ramp timing and camera clearance on physical phones.
+
+### 2026-12-27T21:00:57-05:00 — Codex
+
+- Rebuilt Chautari home around an unnamed painted gate. src/lounge/foothills.ts supplies spawn, stairs, walkable pastures and homesteads. The market has card houses, tea, a tunnel bus, clothing and saved shoe colours. The residential green groups children’s games and four sports. Gamepal Jewellery opens on Durbar Marg. Fishing and horse riding remain in source for a future Pokhara.
+- Typecheck, 971 tests and web export passed. Checked the gate, descent, herds, market, bus, Dandi Biyo, courts and shoe save in Chrome including 740 × 360. Layout is an interpretation of the supplied views. Next, check frame pacing and camera clearance on physical phones.
+
+### 2026-12-27T20:17:35-05:00 — Codex
+
+- Monkey Jam v3 uses arrows to move and W/A/S/D for Manual, Flip, Jump and Grab. Bank 2,000 points to unlock six specials through directional taps, Space or the glowing meter. Releasing forward on a fast bowl ascent gives more vertical lift. Pause lists the moves. Previous Jam bests carry over.
+- Typecheck, 968 tests and web export passed. Verified the 900, Darkslide and a touch-triggered Handstand Manual in Chrome. Next, playtest the 350 ms inputs and balance on phones and revisit the 2,500-point Jam target now that specials score higher.
+
+### 2026-12-27T20:00:00-05:00 — Codex
+
+- Monkey Skate Park uses the football and volleyball GamePad. WASD or the stick selects tricks and balances. Arrow keys or four buttons handle jump, flip, grab and manual, including double taps, rail switches and reverts. Rail landings grind automatically. Pause lists the combinations. The v2 Jam reads the previous best.
+- Typecheck, 952 tests and web export passed. Checked an automatic nosegrind, held Method, double kickflip with keyboard and emulated touch, trick chart and return to walking in Chrome. Next, tune stick thresholds and combo timing on phones.
+
+### 2026-12-27T19:29:08-05:00 — Codex
+
+- Added Monkey Skate Park past the Swayambhu momo stalls. Walk in, use Park view, or skate three bowls and the street section with the saved avatar. The solo 60s Jam and free skate share Kathmandu’s scene and src/games/skate. See docs/KATHMANDU_HANDOFF.md for controls.
+- Typecheck, 918 tests and web export passed. Checked the walk from the bus, gate, park view, tricks, grind, full Jam, retry and saved best after reload in Chrome. The 2,500 target and park layout are provisional. Next, playtest steering, camera clearance and frame rate on phones.
+
+### 2026-12-27T19:06:34-05:00 — Codex
+
+- Gold PLAY badges mark game houses and activities in Chautari, Rosie and both Soltini entrances. Mint VISIT badges identify other Chautari destinations. Add future Kathmandu venues in src/kathmandu/playSigns.ts.
+- Typecheck, 908 tests and web export passed. Previewed Chautari, Rosie and Soltini in Chrome and adjusted spacing and scale. Next, check small phone legibility.
+
+### 2026-12-27T18:59:33-05:00 — Codex
+
+- Rosie now has walnut ceiling coffers, brass fixtures, red pleated shades and aisle lights. The shader approximates lamp reflections in smoked glass.
+- Typecheck, 908 tests and web export passed. Inspected aisle and side views in Chrome. Next, check reflections and frame pacing on phones.
+
+### 2026-12-27T18:54:55-05:00 — Codex
+
+- Walk into Rosie through the Jamal arch and leave Soltini through the Durbar Marg doors. Both transitions share their button handlers. Returning from Rosie places the avatar outside the entry trigger.
+- Typecheck, 908 tests and web export passed. Verified Rosie entry and return and Soltini exit with keyboard movement in headless Chrome. Next, check angled joystick approaches on phones.
+
+### 2026-12-27T18:49:43-05:00 — Codex
+
+- Soltini’s Sky Bar and Rosie share eight evening guests in src/lounge/barGuests.ts. Four pairs chat, toast and sip from four styles of glass. Both counters keep the center aisle open.
+- Typecheck, 906 tests and web export passed. Checked both bars in the browser. Next, check frame pacing and guest clearance on physical phones.
+
 ### 2026-12-27T18:40:45-05:00 — Codex
 
 - Soltini reels cycle faster over 4.3 seconds. Pays toggles two diagonal lines, enabled by default. See [house multipliers](docs/GAME_RULES.md).
