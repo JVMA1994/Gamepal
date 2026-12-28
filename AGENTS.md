@@ -54,6 +54,7 @@ Each ruleset doc ends with "Agent notes": code locations and owner decisions tha
 
 - Repository `https://github.com/nirwan1265/Gamepal.git`, branch `main`.
 - Commit as `nirwan1265 <tandukar.nirwan@gmail.com>`. Never add an AI as author or co-author. Commit and push only when authorized.
+- Work on `main` only. Do not create feature branches; commit and push straight to `main`. Old code that is replaced or split up goes in `old_files/`.
 - Run `git status --short` first and inspect `git diff` before committing. Do not overwrite unrelated local changes; a fresh clone has pushed work only.
 
 ## Handoff log

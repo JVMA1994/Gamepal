@@ -1,0 +1,5 @@
+# Old files
+
+Copies of code from before it was split up, kept for reference. The game does not use them.
+
+- `kathmandu/render.ts.txt`: the original single-file Kathmandu renderer (1,992 lines) from before it was split into `src/kathmandu/render.ts`, the `render*.ts` modules and the per-place `draw*.ts` files. Saved as `.txt` so the build and typecheck ignore it.
