@@ -2,6 +2,11 @@
 
 Older entries retained verbatim; current status is in `AGENTS.md`.
 
+### 2026-12-28T00:54:54-05:00 — Codex
+
+- Durbar Mall now opens on Fashion with ten free temporary fittings. The lift serves Cars with driver views, Motorcycles and Watches with eight designs under glass. Sales staff can start previews. Prices and model names are fictional. Durbar Marg keeps close trees visible, adds nearby car details and blocks footpath motorbike rentals at Soltini. Slots charge per active line and roulette supports individual stakes. See [house rules](docs/GAME_RULES.md).
+- Typecheck, 1,012 tests and web export passed. Checked the stores, sellers, elevator, vehicle views, street access, rental warning and mixed-stake spins in Chrome. Real brand use remains undecided. Next, profile the galleries and street traffic on physical phones.
+
 ### 2026-12-28T00:05:34-05:00 — Codex
 
 - Soltini exchanges 1 coin for 1 chip or 1 cash for 10,000 chips. Returns keep the 1% fee and carry fractional credits separately. The yellow walkway splits around the colour-changing waterfall. The grand chandelier hangs by Sky Bar. Durbar Mall has a VISIT sign and an entrance lift connecting the street, ground-floor cars and upstairs motorcycles. Both interiors share bicycle, photo, emote and camera controls.

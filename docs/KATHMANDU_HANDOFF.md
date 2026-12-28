@@ -72,7 +72,7 @@ Local (x, z) in metres, north toward decreasing x. When looking down the lane to
 
 ## Where to edit
 
-- The renderer is split by feature. render.ts (`cityRenderer`) uploads the static meshes, draws buildings and scenery, and calls the modules below at fixed points in each frame. cityShader.ts holds the fragment shader: paving, shadows, warm night light and street lamps. renderTraffic.ts draws Dallu, Jamal and Sukra Path vehicles, parked and moving. renderPeople.ts draws walkers, pilgrims, shoppers and the square crowds and pigeons. renderSkate.ts draws Monkey Skate Park and the skating player. renderDash.ts draws Kathmandu Dash. scene.ts defines the shared `Scene` and per-frame `Frame` types. Draw order and StreetContact call order matter, so add new calls in the same place in the frame.
+- The renderer is split by place and by feature. Each place has a draw file in src/kathmandu: drawSwayambhu.ts (stairs, base, summit court and monkeys), drawBusPark.ts, drawDallu.ts (Dallu road to the Bishnumati bridge and Yatkha), drawBasantapur.ts (lane, Durbar Square and houses), drawNewRoad.ts (New Road and the Ganga Path right-hand market), drawBazaar.ts (the sukraScene chain: Sukra Path, Indra Chowk, Janbahal, Ason, Jamal and lakeside) and drawDurbarMarg.ts. Features that cross places have render files: renderTraffic.ts, renderPeople.ts, renderSkate.ts and renderDash.ts. cityShader.ts holds the fragment shader (paving, shadows, warm night light, street lamps). render.ts (`cityRenderer`) builds the shared meshes, creates each renderer and calls them in a fixed order each frame. scene.ts defines `Scene`, `Frame` and the shared mesh `kit`. To add a place, follow [Add a new place](#add-a-new-place).
 - In src/kathmandu, bhairav.ts builds the six-armed relief, arch, domes, lions, lamps and offerings. northTemples.ts builds the bell, octagonal gallery and sculpture. durbarFront.ts owns the short white frontage. maruSouth.ts owns the timber hall, Garuda and gold shrine. See temples.ts, maruCourt.ts, maruMarket.ts and basantapur.ts for the surrounding streets and pagodas.
 - gangaPath.ts defines the market walk, sites, obstacles and terrace height. gangaBuildings.ts builds the white return, brick wings and Kumari Ghar. nautalle.ts builds the tower at its own origin. marketHouses.ts builds the shop houses and ticket court in square coordinates. craftMarket.ts models the displays. The paving pattern is in cityShader.ts. Keep the corner posts and the gaps between rows clear in gangaPath.test.ts.
 - newRoad.ts builds the left-hand houses, cables, cart and junction backdrop. Its shop rows use pasal.ts and the shared frontage width uniform. juddha.ts builds the monument facing +Z before the half-turn in render.ts. gangaPath.ts supplies the paving bounds and fixture positions. gangaRight.ts builds 26 bays facing −X from the shared market corner to the lodge. Dimensions and infill follow the screenshots by eye.
@@ -87,6 +87,37 @@ Local (x, z) in metres, north toward decreasing x. When looking down the lane to
 - northCourt.ts holds the northern walk, solids and levels. oldTown.ts translates sites, combines both courts and resolves walking and ground height. dallu.ts runs straight from world z 14 to 230 before bending toward the Bishnumati crossing at z 346. Yatkha curves back behind the palace and ends at world (872, 260). Keep local coordinates unchanged when adjusting the world origin. Check inOldTown, avenue bounds, terrain and rendering together when moving these limits.
 - Keep CityMap.tsx detail labels aligned with heritageStops, including the inserted bridge at index 1. render.ts handles visibility, lighting and motion. app/kathmandu.tsx handles arrival, camera and tours. The shared frontage shader is in src/lounge/worldVertex.ts.
 - Extend northCourt.test.ts when moving geometry. It checks route clearance, stairs, gallery and hall access, collisions and finite geometry. Keep all three guided routes and the return path walkable.
+
+
+## Add a new place
+
+Each Kathmandu place gets its own draw file. The bus park (src/kathmandu/drawBusPark.ts, 32 lines) is the smallest working example to copy.
+
+1. **Layout and models.** Put coordinates, walking bounds, stops and obstacles in a `<place>Path.ts` file and the mesh builders in `<place>.ts`, as the existing places do. Add movement tests the way northCourt.test.ts and sukraPath.test.ts do.
+2. **Draw file.** Create `src/kathmandu/draw<Place>.ts` exporting `<place>Renderer(scene: Scene)`. Build the meshes only this place uses at the top with `upload(...)`. Return one method per point in the frame where the place draws, each taking a `Frame`. This example is for a Patan square that doesn't exist yet:
+
+   ```ts
+   import type { Frame, Scene } from './scene';
+   import { templeMesh, temples } from './patan';
+
+   /** Patan Durbar Square: temples and courtyard. */
+   export function patanRenderer({ draw, upload, kit: { pigeons, woodland } }: Scene) {
+     const temple = upload(templeMesh());
+     return {
+       square({ cam, facing }: Frame) {
+         if (Math.hypot(cam.x - 400, cam.z - 120) > 150) return; // skip when far away
+         for (const t of temples) if (facing(t.x, t.z, 12)) draw(temple, t.x, 0.075, t.z, 1, t.yaw);
+       },
+     };
+   }
+   ```
+
+   Return early when the camera is far away, and use `facing` to skip objects behind the camera. Both keep the phone frame rate up.
+3. **Shared meshes.** Reuse trees, pigeons, monkeys, guardian statues, shopfronts, vehicles and uniforms from `scene.kit` instead of uploading them again. If a second place needs a mesh that one place owns, move its `upload` into render.ts and add it to `kit` in scene.ts.
+4. **Hook it up.** In render.ts, create the renderer next to the others under "Places, one file each" and call its method in the frame. Opaque places go before `crowd.court(frame)`; anything transparent, like glass, goes after the player, beside `marg.glass(frame)`.
+5. **People and traffic.** Pedestrians belong in renderPeople.ts and vehicles in renderTraffic.ts, because they share StreetContact, which stops walkers and traffic around the player. A bazaar street that continues the Sukra Path chain can instead add entries to `sukraScene` (see janbahal.ts), and drawBazaar.ts draws it with no new draw file.
+6. **Map and travel.** Add Places stops to CityMap.tsx and the arrival framing in app/kathmandu.tsx, as the existing stops do.
+7. **Verify.** Run `npm run typecheck`, `npm test` and `npx expo export --platform web`, then walk the place in the browser (`npm run web -- --localhost --port 8104`) by day and at night.
 
 ## Verification
 

@@ -43,6 +43,7 @@ Guest profiles are device-local. The loopback-only Firebase account and Chess pi
 | Shuffle, cut and deal | | [DECK_PREPARATION](docs/DECK_PREPARATION.md) |
 | Card tables, catalog, shop, wallet, settings, orientation | | [SHARED_UI](docs/SHARED_UI.md) |
 | Kathmandu, Dash, skate park, Soltini | | [KATHMANDU_HANDOFF](docs/KATHMANDU_HANDOFF.md), [MAPS](docs/MAPS.md) |
+| Adding a Kathmandu place | | [Add a new place](docs/KATHMANDU_HANDOFF.md#add-a-new-place) |
 | Rosie snooker, pool, darts | | [ROSIE](docs/ROSIE.md) |
 | Art assets | | [VISUAL_ASSETS](docs/VISUAL_ASSETS.md), [NEPVILLE_ART](docs/NEPVILLE_ART.md) |
 
@@ -58,6 +59,11 @@ Each ruleset doc ends with "Agent notes": code locations and owner decisions tha
 
 Add one newest-first entry per substantial session: ISO timestamp, what changed, verification, open decisions, next action. Keep only the three newest here and move older entries to the top of [docs/AGENT_HISTORY.md](docs/AGENT_HISTORY.md).
 
+### 2026-12-28T13:49:53-05:00 — Claude
+
+- Split the per-place drawing out of src/kathmandu/render.ts, which is now about 330 lines. Each place has its own file: drawSwayambhu.ts, drawBusPark.ts, drawDallu.ts, drawBasantapur.ts, drawNewRoad.ts, drawBazaar.ts and drawDurbarMarg.ts. Meshes used by one place are built in that file. Shared meshes reach them through `scene.kit`. Added [Add a new place](docs/KATHMANDU_HANDOFF.md#add-a-new-place) as the checklist for the planned new places.
+- Typecheck, 1,018 tests and web export passed. Twenty-one fixed scenes, including New Road, Indra Chowk, Ason, the Durbar Marg palace end and the Bishnumati bridge, rendered pixel-identical to the original code in headless Chrome. The exported app loaded the skate park, White Durbar and Dash without errors. Next, playtest on a phone before merging the branch.
+
 ### 2026-12-28T12:58:54-05:00 — Claude
 
 - Split src/kathmandu/render.ts (1,992 lines) by feature with no behaviour change: cityShader.ts (fragment shader), renderTraffic.ts, renderPeople.ts, renderSkate.ts, renderDash.ts and shared types in scene.ts. render.ts is now about 1,100 lines and calls each module at its original point in the frame. Motorbike riders in Dallu and Jamal traffic share one helper. See [Kathmandu handoff](docs/KATHMANDU_HANDOFF.md#where-to-edit).
@@ -67,8 +73,3 @@ Add one newest-first entry per substantial session: ISO timestamp, what changed,
 
 - Added [Kathmandu Dash](docs/KATHMANDU_HANDOFF.md) between Swayambhu and Jamal with seven obstacle types and two or three lanes. Reopened the motorbike cross street by Paila Cycles, added close vehicle details, doubled the skate charge requirement and added stick sweeps and a direct Walk button.
 - Typecheck, 1,018 tests and web export passed. Simulated three full legs, checked route views and Walk in Chrome, and cleared the opening three obstacles with emulated touch. Pacing is provisional. Next, playtest turns, gestures and traffic frame times on physical phones.
-
-### 2026-12-28T00:54:54-05:00 — Codex
-
-- Durbar Mall now opens on Fashion with ten free temporary fittings. The lift serves Cars with driver views, Motorcycles and Watches with eight designs under glass. Sales staff can start previews. Prices and model names are fictional. Durbar Marg keeps close trees visible, adds nearby car details and blocks footpath motorbike rentals at Soltini. Slots charge per active line and roulette supports individual stakes. See [house rules](docs/GAME_RULES.md).
-- Typecheck, 1,012 tests and web export passed. Checked the stores, sellers, elevator, vehicle views, street access, rental warning and mixed-stake spins in Chrome. Real brand use remains undecided. Next, profile the galleries and street traffic on physical phones.
