@@ -4,7 +4,7 @@ import { pave } from './jamalJunction';
 import { wire } from './newRoad';
 import { label } from './pasal';
 import { letters } from './shops';
-import { flights, flyoverHeight, pond, pier } from './lakesidePath';
+import { kerbs, flights, flyoverHeight, pond, pier } from './lakesidePath';
 import { school, schoolBay, lakeShrine, reservoir } from './lakeLandmarks';
 import { flight, flyover, flyoverSigns, forkGarden, hall } from './jamalFlyover';
 import { mayalu, bishwo, dental, block, tower, gateway } from './jamalShops';
@@ -13,25 +13,49 @@ const white = '#fff7df',
   black = '#28282f',
   green = '#164637',
   brick = '#974630',
-  road = '#716f6b';
+  road = '#504c56';
 function paving() {
   const m = villageMesh(true);
   pave(m, -393, 23, 16, 106, road);
   pave(m, -496, 32, 190, 22, road);
   pave(m, -570, 35, 56, 34, road, -0.001);
   pave(m, -537, 15, 24, 12, road);
+  // Continue around the ends of the market hall and along its rear wall.
+  pave(m, -575, 5, 62, 12, road);
+  pave(m, -549.6, 14, 7, 22, road, 0.003);
+  pave(m, -601, 22, 8, 44, road, 0.003);
+  for (let i = 0; i < 12; i++) {
+    m.box(-597 + i * 4, 0.016, 5, 2, 0.014, 0.12, white);
+    m.box(-527 - i * 4, 0.016, 40 + Math.min(4, i * 0.5), 2, 0.014, 0.12, white);
+  }
+  for (let i = 0; i < 6; i++) m.box(-549.6, 0.016, 11 + i * 4, 0.12, 0.014, 2, white);
+  for (const [cx, cz, r, sign] of [
+    [-559, 59, 21, -1],
+    [-555, 11, 5.4, 1],
+  ]) {
+    for (let i = 0; i < 10; i++) {
+      const a = ((i + 0.5) * Math.PI) / 20;
+      m.branch(
+        [cx + sign * r * Math.cos(a - 0.043), 0.022, cz - r * Math.sin(a - 0.043)],
+        [cx + sign * r * Math.cos(a + 0.043), 0.022, cz - r * Math.sin(a + 0.043)],
+        0.065,
+        0.065,
+        white,
+      );
+    }
+  }
   m.box(-386, -0.302, 0, 34, 0.292, 156, '#ae9377');
   m.box(-494, -0.63, 48, 222, 0.52, 48, '#a38f75');
   for (const s of [-1, 1]) {
-    m.box(-393 + s * 9, -0.2, -27, 1.98, 0.26, 89, '#cbad90');
-    m.box(-466, -0.2, 32 + 9.26 * s, 121, 0.27, 3.6, '#cbb79c');
+    m.box(-393 + s * 8.25, -0.2, -27, 3.86, 0.26, 89, '#cbad90');
+    m.box(-466, -0.2, 32 + 8.7 * s, 121, 0.27, 5, '#cbb79c');
     for (let i = 0; i < 20; i++) m.box(-393 + s * 2.65, 0.013, -27 + i * 4.22, 0.094, 0.012, 2, white);
     for (let i = 0; i < 26; i++) m.box(-410 - i * 4.26, 0.016, 32 + s * 2.48, 2, 0.009, 0.087, white);
   }
   // Carry the pavements beneath both flights at every corner. Leave
   // the Ason lane clear under the raised eastern landing.
   for (const s of [-1, 1]) {
-    m.box(-393 + s * 8.3, -0.18, 13, 3.62, 0.245, 25, '#cbb79c');
+    m.box(-393 + s * 8.3, -0.18, 13, 4.06, 0.245, 25, '#cbb79c');
     m.box(-393 + s * 8.3, -0.18, 50, 3.62, 0.245, 23, '#cbb79c');
     m.box(-409, -0.17, 32 + s * 8.46, 26, 0.242, 4.07, '#cbb79c');
   }
@@ -41,14 +65,10 @@ function paving() {
   m.box(-345, -0.169, 32, 78, 0.17, 7, '#afa18b');
   return m.vertices();
 }
-function fence(low = false) {
+function fence() {
   const m = villageMesh(true);
   m.box(0, 0, 0, 6, 0.47, 0.37, brick);
   for (let i = 0; i < 4; i++) m.box(0, i * 0.109, 0.194, 6, 0.018, 0.027, '#cb8a64');
-  if (low) {
-    m.box(0, 0.63, 0, 6, 0.073, 0.11, green);
-    return m.vertices();
-  }
   for (const y of [0.47, 1.99]) m.box(0, y, 0, 6, 0.08, 0.17, green);
   for (let i = 0; i < 24; i++) {
     const x = -2.92 + i * 0.25;
@@ -123,14 +143,11 @@ export function addLakeside(put: Place, trees: (() => Float32Array)[]) {
   put(lakeShrine, pond.x, pond.z, 15, 0, 0, 170);
   put(lakeSign, -402.74, -27.85, 3, across, 1.64);
   for (let i = 0; i < 15; i++) {
-    put(i === 8 ? () => fence(true) : fence, -403, -65 + 6 * i, 4, across);
+    if (i !== 7) put(fence, -403, pond.z + (i - 7) * 6, 4, across);
     put(fence, -406 - 6 * i, 20, 4);
     if (i > 0 && i < 8) put(fence, -384.72, -37 + i * 6, 4, -across);
-    if (i < 11) put(rail, -400.78, -65 + 6 * i, 4, across);
-    if (i < 10) put(rail, -414 - 6 * i, i < 2 ? 38.23 : 39.8, 4);
-    if (i < 14) put(rail, -410 - 6 * i, i < 3 ? 25.77 : 24.16, 4);
   }
-  for (let i = 0; i < 8; i++) if (i !== 2 && i !== 3) put(rail, -474 - i * 6, 39.8, 4);
+  for (const k of kerbs) put(rail, k.x, k.z, 4, k.alongZ ? across : 0);
   for (let i = 0; i < 4; i++) {
     put(light, -402, -63 + 18 * i, 9, across);
     put(cables, -402, -63 + 18 * i, 19, -across);

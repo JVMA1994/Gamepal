@@ -6,7 +6,7 @@ import { head } from './head';
 
 export type Bib = { color: string; shorts: string };
 
-export type CastLook = Look & { evening?: 'cocktail' | 'ruffles' | 'dinner'; police?: { stick: boolean }; signature?: 'sari' | 'shawl' | 'guide' | 'waistcoat' | 'plume' | 'rosette' | 'satchel' | 'dhaka' | 'brocade' | 'wrap' | 'turban' | 'saffron' };
+export type CastLook = Look & { evening?: 'cocktail' | 'ruffles' | 'dinner'; police?: { stick: boolean }; scrubs?: boolean; signature?: 'sari' | 'shawl' | 'guide' | 'waistcoat' | 'plume' | 'rosette' | 'satchel' | 'dhaka' | 'brocade' | 'wrap' | 'turban' | 'saffron' };
 export function buildModel(l: CastLook, compact = false, bib?: Bib, dealerProp?: 'idle' | 'drink' | 'card', teamBand?: string, foldedLegs = false) {
   const m = new Model();
   m.compact = compact;
@@ -184,6 +184,14 @@ export function buildModel(l: CastLook, compact = false, bib?: Bib, dealerProp?:
     layer(shawl ? '#c9a36c' : t, .074, .12, .009);
     if (shawl) layer('#ad635b', -.09, -.055, .009);
   }
+  if(l.scrubs){
+    // Piped V neck, contrasting ID tag and pen pocket on the scrub top.
+    for(const side of [-1,1])m.stroke(white,[[side*.24,3.14,.27,.03],[side*.15,3,.406,.028],[0,2.81,.46,.024]]);
+    m.ball(white,-.26,2.65,.409,.122,.084,.018);
+    m.ball('#208490',-.26,2.68,.428,.095,.017,.012);
+    m.stroke('#243a62',[[.22,2.57,.411,.023],[.22,2.78,.427,.023]]);
+    m.ball(c,.25,2.49,.393,.14,.14,.025);
+  }
   if (l.police) {
     m.rings('#171f32', [[1.78,hip+.08,.39],[1.97,hip+.08,.39]]);
     m.ball(gold,0,1.87,.396,.12,.079,.025);
@@ -308,14 +316,18 @@ export function buildModel(l: CastLook, compact = false, bib?: Bib, dealerProp?:
         [0.958, leg * 0.78, 0.183, 0.031, x],
         [1.02, leg * 0.758, 0.182, 0.021, x],
         [1.118, leg * 0.821, 0.203, 0.009, x],
+        // End bare legs inside the hem so bent hips cannot pierce the garment.
         [1.203, leg * 0.89, 0.215, 0, x],
-        [1.531, leg, 0.24, 0, x],
-        [1.806, leg, 0.236, 0, x],
+        ...(jersey || shortDress ? [] : [
+          [1.531, leg, 0.24, 0, x],
+          [1.806, leg, 0.236, 0, x],
+        ] as Ring[]),
       ]);
       if (jersey) {
         m.rings(pants, [
           [1.137, leg * 1.08, 0.266, 0, x],
           [1.775, leg * 1.12, 0.265, 0, x],
+          [1.83, leg * 0.68, 0.18, 0, x * 0.85],
         ]);
         m.rings(t, [
           [1.145, leg * 1.092, 0.268, 0, x],
@@ -351,7 +363,8 @@ export function buildModel(l: CastLook, compact = false, bib?: Bib, dealerProp?:
           [x + s * leg, 1.65, 0, 0.024],
         ]);
     }
-    const shoe = l.police ? '#151e2b' : armor ? metal : daura || skirt ? '#462738' : c;
+    const defaultShoe = armor ? metal : daura || skirt ? '#462738' : c;
+    const shoe = l.police ? '#151e2b' : l.shoeColor && l.shoeColor !== 'Original' ? l.shoeColor : defaultShoe;
     m.rings(
       shoe,
       [

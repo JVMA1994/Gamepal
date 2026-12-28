@@ -270,3 +270,55 @@ export function roadPose(distance: number, side: number) {
   const yaw = Math.atan2(b.x - a.x, b.z - a.z);
   return { ...p, x: p.x + Math.cos(yaw) * side, z: p.z - Math.sin(yaw) * side, yaw };
 }
+
+// One continuous circuit. Distance zero is the inbound mouth of Swayambhu Marg.
+const lane = 1.49;
+const islandRadius = 1.95;
+const nearTurn = ((3 - lane) * Math.PI) / 2;
+const farTurn = ((3 + lane) * Math.PI) / 2;
+const islandTurn = islandRadius * Math.PI;
+const turnaround = trafficEnd - 5; // straight section beyond the bridge
+export const trafficLength = nearTurn + 70 + islandTurn + farTurn + 2 * turnaround + Math.PI * lane;
+
+export function trafficAt(distance: number) {
+  let t = ((distance % trafficLength) + trafficLength) % trafficLength;
+  if (t < nearTurn) {
+    const a = t / (3 - lane);
+    return { x: -3 + (3 - lane) * Math.cos(a), z: 14 - (3 - lane) * Math.sin(a), yaw: a - Math.PI };
+  }
+  t -= nearTurn;
+  if (t < 70 + islandTurn) {
+    if (t >= 35 && t < 35 + islandTurn) {
+      const a = (t - 35) / islandRadius;
+      return {
+        x: -38 - islandRadius * Math.sin(a),
+        z: 11 + islandRadius * Math.cos(a),
+        yaw: -Math.PI / 2 - a,
+      };
+    }
+    const dir = t < 35 ? -1 : 1;
+    const x = dir < 0 ? -3 - t : -38 + t - 35 - islandTurn;
+    const u = Math.max(0, (-33 - x) / 5);
+    const spread = lane + (islandRadius - lane) * u * u * (3 - 2 * u);
+    return {
+      x,
+      z: 11 - dir * spread,
+      yaw: (dir * Math.PI) / 2 - dir * Math.atan((6 * u * (1 - u) * (islandRadius - lane)) / 5),
+    };
+  }
+  t -= 70 + islandTurn;
+  if (t < farTurn) {
+    const a = t / (3 + lane);
+    return { x: -3 + (3 + lane) * Math.sin(a), z: 14 - (3 + lane) * Math.cos(a), yaw: Math.PI / 2 - a };
+  }
+  t -= farTurn;
+  if (t < turnaround) return roadPose(t, lane);
+  t -= turnaround;
+  if (t < Math.PI * lane) {
+    const center = along(turnaround);
+    const a = t / lane;
+    return { x: center.x + lane * Math.cos(a), z: center.z + lane * Math.sin(a), yaw: -a };
+  }
+  const q = roadPose(turnaround - (t - Math.PI * lane), -lane);
+  return { ...q, yaw: q.yaw + Math.PI };
+}

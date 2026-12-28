@@ -24,6 +24,8 @@ import {
   raiseBy,
   canStart,
   initial,
+  picks,
+  totalStake,
   instructions,
   options,
   play,
@@ -36,8 +38,8 @@ import {
 
 const numbers = Array.from({ length: 80 }, (_, i) => i + 1);
 const pockets = [
-  0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18,
-  29, 7, 28, 12, 35, 3, 26,
+  0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22,
+  18, 29, 7, 28, 12, 35, 3, 26,
 ];
 function Wheel({
   big,
@@ -108,6 +110,66 @@ function Wheel({
     </View>
   );
 }
+function toggleBet(s: Round, bet: string): Round {
+  const list = picks(s);
+  return { ...s, bets: list.includes(bet) ? list.filter((b) => b !== bet) : [...list, bet] };
+}
+
+// Five rows per digit. Each bit lights one diode in the history strip.
+const digits = [
+  [7, 5, 5, 5, 7],
+  [2, 6, 2, 2, 7],
+  [7, 1, 7, 4, 7],
+  [7, 1, 7, 1, 7],
+  [5, 5, 7, 1, 1],
+  [7, 4, 7, 1, 7],
+  [7, 4, 7, 5, 7],
+  [7, 1, 2, 2, 2],
+  [7, 5, 7, 5, 7],
+  [7, 5, 7, 1, 7],
+];
+function SpinLog({ history }: { history: number[] }) {
+  const { width } = useWindowDimensions();
+  const visible = history.slice(0, Math.max(1, Math.floor((width - 246) / 34)));
+  return (
+    <View
+      accessible
+      accessibilityLabel={'Latest spins first, ' + history.join(', ')}
+      style={{
+        flexDirection: 'row',
+        backgroundColor: '#050a13',
+        borderWidth: 2,
+        borderColor: '#455361',
+        borderRadius: 6,
+        padding: 2,
+        gap: 2,
+      }}
+    >
+      {visible.map((n, i) => {
+        const color = n === 0 ? '#54ffae' : reds.includes(n) ? '#ff5775' : '#b9edff';
+        const dots = String(n)
+          .split('')
+          .flatMap((d, j) =>
+            digits[Number(d)].flatMap((bits, row) =>
+              [0, 1, 2].map((col) => {
+                if (!(bits & (4 >> col))) return '';
+                const x = (n < 10 ? 10 : 3 + j * 14) + col * 3.5;
+                return 'M' + x + ' ' + (2 + row * 3.5) + 'h2.7v2.7h-2.7Z';
+              }),
+            ),
+          )
+          .join('');
+        return (
+          <Svg width={31} height={21} key={i}>
+            <Path d={dots} fill={color} stroke={color} strokeOpacity={0.24} strokeWidth={1.4} />
+            {i === 0 && <Path d="M2 20H29" stroke="#ffc952" strokeWidth={2} />}
+          </Svg>
+        );
+      })}
+    </View>
+  );
+}
+
 function Numerals({ s, set, pick }: { s: Round; set: (s: Round) => void; pick: (n: number) => void }) {
   const keno = s.id === 'keno';
   const { width } = useWindowDimensions();
@@ -115,7 +177,7 @@ function Numerals({ s, set, pick }: { s: Round; set: (s: Round) => void; pick: (
   return (
     <View style={[ui.row, { gap: 0, maxWidth: cell * (keno ? 16 : 13) + 1, alignSelf: 'center' }]}>
       {(keno ? numbers : pockets.slice().sort((a, b) => a - b)).map((n) => {
-        const selected = keno ? s.selected.includes(n) : String(n) === s.choice;
+        const selected = keno ? s.selected.includes(n) : picks(s).includes(String(n));
         const hit = s.phase === 'done' && s.numbers.includes(n);
         return (
           <Pressable
@@ -123,14 +185,20 @@ function Numerals({ s, set, pick }: { s: Round; set: (s: Round) => void; pick: (
             accessibilityRole="button"
             accessibilityLabel={String(n)}
             accessibilityState={{ selected }}
-            onPress={() => (keno ? pick(n) : set({ ...s, choice: String(n) }))}
+            onPress={() => (keno ? pick(n) : set(toggleBet(s, String(n))))}
             style={{
               width: cell,
               height: 44,
               alignItems: 'center',
               justifyContent: 'center',
               borderRadius: keno ? 22 : 3,
-              backgroundColor: keno ? '#21343a' : n === 0 ? '#0b775b' : reds.includes(n) ? '#ab1a36' : '#140d21',
+              backgroundColor: keno
+                ? '#21343a'
+                : n === 0
+                  ? '#0b775b'
+                  : reds.includes(n)
+                    ? '#ab1a36'
+                    : '#140d21',
               borderWidth: selected ? 3 : 1,
               borderColor: selected ? '#ffcf68' : '#76726a',
             }}
@@ -151,7 +219,10 @@ export function Salon({ station, leave }: { station: Station; leave: () => void 
   const { cue } = useGameFeedback();
   const reduce = useReducedMotion();
   const inset = useSafeAreaInsets();
-  const [s, set] = useState(() => initial(station.game!, balance, station.bank));
+  const [s, set] = useState(() => ({
+    ...initial(station.game!, balance, station.bank),
+    ...(station.game === 'roulette' ? { bets: [] as string[] } : {}),
+  }));
   const { id, phase } = s;
   const [tick, spin] = useState(0),
     [quit, ask] = useState(false),
@@ -252,6 +323,7 @@ export function Salon({ station, leave }: { station: Station; leave: () => void 
   const unguard = usePreventRemove((busy || rolling) && !leaving, () => {
     if (!rolling) ask(true);
   });
+  const compact = roulette && expanded && !rolling && height < 480;
   const wheelGame = roulette || id === 'wheel';
   const space = height - inset.top - inset.bottom - (short ? 152 : 211);
   const size = Math.max(119, Math.min(space, width * 0.45, 448));
@@ -290,7 +362,7 @@ export function Salon({ station, leave }: { station: Station; leave: () => void 
             {stationLabel(station)}
           </Text>
           <Text style={ui.sub}>
-            {rolling ? s.chips - (busy ? 0 : s.stake) : s.chips} play chips
+            {rolling ? s.chips - (busy ? 0 : totalStake(s)) : s.chips} play chips
             {busy ? '   ·   ' + s.wager + ' in play' : ''}
           </Text>
         </View>
@@ -313,7 +385,9 @@ export function Salon({ station, leave }: { station: Station; leave: () => void 
         }}
       >
         {info ? (
-          <View style={{ maxWidth: 540, gap: 15, backgroundColor: '#0c1022e6', padding: 20, borderRadius: 16 }}>
+          <View
+            style={{ maxWidth: 540, gap: 15, backgroundColor: '#0c1022e6', padding: 20, borderRadius: 16 }}
+          >
             <Text style={ui.title}>Soltini house rules</Text>
             <Text style={[ui.text, { fontSize: 17, lineHeight: 25 }]}>{instructions[id]}</Text>
             <Text style={ui.sub}>Practice chips only · No cash value</Text>
@@ -322,32 +396,43 @@ export function Salon({ station, leave }: { station: Station; leave: () => void 
           <>
             {wheelGame ? (
               <View style={[ui.row, { gap: width > 710 ? 40 : 10 }]}>
-                <Wheel
-                  rolling={rolling}
-                  rotation={rotation}
-                  result={s.numbers[0]}
-                  big={!roulette}
-                  size={expanded ? Math.min(size, 170) : size}
-                />
-                <View style={{ maxWidth: Math.min(width - 34, roulette ? 283 : 194), gap: 7 }}>
-                  <Text style={ui.title}>
-                    {roulette ? 'Bet on ' + s.choice : 'Payout · ' + s.choice + ' to 1'}
+                {!compact && (
+                  <Wheel
+                    rolling={rolling}
+                    rotation={rotation}
+                    result={s.numbers[0]}
+                    big={!roulette}
+                    size={expanded ? Math.min(size, Math.max(119, space - 144)) : size}
+                  />
+                )}
+                <View
+                  style={[
+                    { maxWidth: Math.min(width - 34, roulette ? 350 : 194), gap: 7 },
+                    compact && [ui.row, { maxWidth: width - 34 }],
+                  ]}
+                >
+                  <Text style={[ui.title, compact && { fontSize: 15 }]}>
+                    {roulette
+                      ? totalStake(s) > s.chips
+                        ? 'Over balance'
+                        : picks(s).length + ' × ' + s.stake + ' = ' + totalStake(s)
+                      : 'Payout · ' + s.choice + ' to 1'}
                   </Text>
                   <View style={ui.row}>
                     {betOptions?.map((c) => (
                       <Button
                         key={c}
-                        title={c}
-                        active={c === s.choice}
+                        title={roulette && picks(s).includes(c) ? '✓ ' + c : c}
+                        active={roulette ? picks(s).includes(c) : c === s.choice}
                         disabled={rolling}
-                        onPress={() => set({ ...s, choice: c })}
+                        onPress={() => set(roulette ? toggleBet(s, c) : { ...s, choice: c })}
                       />
                     ))}
                   </View>
                   {roulette && (
                     <Button
                       disabled={rolling}
-                      title={expanded ? 'Hide numbers' : 'Pick a number'}
+                      title={expanded ? 'Hide numbers' : 'Pick numbers'}
                       onPress={() => expand(!expanded)}
                     />
                   )}
@@ -398,7 +483,7 @@ export function Salon({ station, leave }: { station: Station; leave: () => void 
                 onPress={() => set({ ...s, phase: 'ready', selected: [], message: '' })}
               />
             )}
-            {(keno || (roulette && expanded)) && (
+            {(keno || (roulette && expanded && (!rolling || height >= 480))) && (
               <Numerals
                 s={s}
                 set={(v) => {
@@ -410,7 +495,15 @@ export function Salon({ station, leave }: { station: Station; leave: () => void 
           </>
         )}
       </ScrollView>
-      <View style={{ alignItems: 'center', minHeight: short ? 29 : 42, justifyContent: 'center' }}>
+      <View
+        style={{
+          alignItems: 'center',
+          flexDirection: 'row',
+          gap: 6,
+          minHeight: short ? 29 : 42,
+          justifyContent: 'center',
+        }}
+      >
         <Text
           accessibilityLiveRegion="polite"
           style={[
@@ -429,6 +522,7 @@ export function Salon({ station, leave }: { station: Station; leave: () => void 
             ? 'Forfeit ' + s.wager + ' chips in play?'
             : label + (!rolling && result ? '   ·   ' + result : '')}
         </Text>
+        {roulette && !!s.history?.length && !quit && <SpinLog history={s.history} />}
       </View>
       <View style={[ui.row, { minHeight: short ? 64 : 89, paddingVertical: 6, gap: width < 500 ? 6 : 18 }]}>
         <Finish colors={['#48211f', '#1d101b', '#0c0913']} />
@@ -456,7 +550,9 @@ export function Salon({ station, leave }: { station: Station; leave: () => void 
               active={a !== 'Fold'}
               title={a + (a === 'Raise' || a === 'Call' ? ' +' + raiseBy(s) : '')}
               disabled={
-                rolling || (a === 'Raise' && s.chips < raiseBy(s)) || (id === 'pai' && s.selected.length !== 2)
+                rolling ||
+                (a === 'Raise' && s.chips < raiseBy(s)) ||
+                (id === 'pai' && s.selected.length !== 2)
               }
               onPress={() => perform(a)}
             />
@@ -466,7 +562,10 @@ export function Salon({ station, leave }: { station: Station; leave: () => void 
             title="New practice stack · 500"
             onPress={() => {
               setBalance(rules.start);
-              set(initial(id, rules.start, station.bank));
+              set({
+                ...initial(id, rules.start, station.bank),
+                ...(roulette ? { bets: [], history: s.history } : {}),
+              });
             }}
           />
         ) : (
@@ -486,7 +585,7 @@ export function Salon({ station, leave }: { station: Station; leave: () => void 
               />
             ))}
             <Button
-              title={starting(id) + ' · ' + s.stake}
+              title={starting(id) + ' · ' + totalStake(s)}
               active
               disabled={rolling || !canStart(s)}
               onPress={() => perform(starting(id))}

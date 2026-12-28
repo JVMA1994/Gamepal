@@ -1,3 +1,4 @@
+import { courtyard as inPark, onApron, inside, height as deckHeight, parkWalkable } from '../games/skate/park';
 import { parkWalk } from './transit';
 import { aisleRoute } from '../nepville/plot';
 import { leftRim, rightRim, rearRim, precinctBlocked, wheelBanks } from './summit';
@@ -36,6 +37,7 @@ export const allWheels = [...wheels, ...pavilionWheels];
 export type Point = { x: number; z: number };
 export const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 export const ground = (z: number, x = 0, deck = false) => {
+  if (inside(x, z)) return deckHeight(x, z);
   if (z <= 0) return stepAt(z) * rise;
   if (inOldTown(x, z)) return oldTownGround(x, z, deck);
   if (!inMarg({ x, z })) return 0;
@@ -45,13 +47,14 @@ export const ground = (z: number, x = 0, deck = false) => {
   return Math.abs(x) > 9 ? 0.075 : 0;
 };
 export function canWalk(x: number, z: number) {
+  if (onApron(x,z)) return true;
+  if (inPark(x, z)) return parkWalkable(x, z);
   if (z >= 14 || inOldTown(x, z)) return onAvenue(x, z);
   if (z >= 0) {
     if (x < -13) return parkWalk(x, z);
     if (x > 13) return false;
-    if (x > 4 && x < 8.54 && z > 0.78 && z < 4.25) return false;
     if (x < -4.34 && x > -7.88 && z > 0.65 && z < 4.53) return false;
-    return !(Math.abs(x) > 7.8 && z > 1 && z < 3);
+    return true;
   }
   if (z > -run) {
     const stair = stairAt(-z);

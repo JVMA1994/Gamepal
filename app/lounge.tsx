@@ -1,9 +1,8 @@
 import { DerbyScreen } from '@/src/lounge/DerbyScreen';
-import { isHighland, stops, type Highland } from '@/src/lounge/highlands';
 import { vehicles } from '@/src/lounge/rentals';
 import { useRental } from '@/src/lounge/useRental';
 import { RentalPanel } from '@/src/lounge/RentalPanel';
-import { FishingPier } from '@/src/lounge/FishingPier';
+
 import { ChallengeHud, RecordBoard, useLaneRecords } from '@/src/lounge/ChallengeHud';
 import { challenges, isChallenge, makeRound, type Round } from '@/src/lounge/challenges';
 import { Shop } from '@/src/arcade/ShopModal';
@@ -24,21 +23,6 @@ import { babaName } from '@/src/lounge/terrain';
 import { ValleyStage, type Visit } from '@/src/lounge/ValleyStage';
 import { districtNames, houses } from '@/src/lounge/village';
 
-const provisions = {
-  'Potato fields':'potatoes','Chicken farm':'eggs','Goat farm':'goat cheese','Yak pasture':'yak butter',
-} as const;
-const trailNotes:Record<Highland,string>={
-  'Potato fields':'Help with the harvest. Gather four ingredients across the valley for a picnic at Pine lake.',
-  'Chicken farm':'Pick up fresh eggs at the east farm. Follow the trail uphill to Ochre pass.',
-  'Goat farm':'Collect cheese from the goat herders. The pack donkeys are up the western trail.',
-  'Yak pasture':'Pick up butter from the herders, then follow the pine trail to the lakeshore.',
-  'Cow pasture':'The dairy herd grazes up the slope. Visit Nepville to raise your own dairy cow.',
-  'Donkey stop':'The caravan is resting here. Follow the western trail to the yak pasture or ride east to the temple.',
-  'Hill temple':'Pause beneath the prayer flags. The horse track is just east of the temple.',
-  'Ochre pass':'Ride between the sandstone towers. The track runs parallel to the west.',
-  'Pine lake':'Bring potatoes, eggs, goat cheese and yak butter for a lakeside picnic.',
-  'Horse race':'Travel to the Highland Derby circuit for two laps against three riders. Take the inside jumps or the longer outside line. Two clean jumps earn a burst.',
-};
 const districts = ['Outdoor', 'Card', 'Board'] as const;
 const nameOf = (game: Game) => game.name.split(' / ')[0];
 const findGame = (slug: string) => games.find(g => g.slug === slug)!;
@@ -96,7 +80,7 @@ export default function Lounge() {
   const [notice,setNotice]=useState('');
   const [shop,setShop]=useState<Game | 'all'>();
   const account=useWallet();
-  const [basket,pack]=useState<string[]>([]);
+  const [playHere,setPlayHere]=useState<Game>();
   const [horse,saddle]=useState(false);
   const [race,setRace]=useState(0);
   function startRace(){
@@ -133,16 +117,16 @@ export default function Lounge() {
     if(compact)setChat(false);
     if(name==='Bus stop')setBoarded(false);
     if(near!==name){setVisit({place:name});return;}
-    if(isChallenge(name)||name==='Fishing pier'){mount(false);saddle(false);}
+    if(name==='Mountain gate'){setVisit({place:name,reverse:true});return;}
+    if(name==='Terraces'){setVisit({place:name});return;}
+    if(isChallenge(name)){mount(false);saddle(false);}
     if(isChallenge(name)){
       if(!board.loaded){setNotice('Loading records…');return;}
       setChat(false);setNotice('');setTurn({id:1,round:makeRound(name)});
-    }else if(name==='Falls bridge')setNotice('Cross the bridge to reach the stadiums.');
-    else if(name==='Clothing'||name==='Jewellery'){
+    }
+    else if(name==='Clothing'||name==='Shoes'){
       router.push({pathname:'/character',params:{section:name.toLowerCase()}});
-    }else if(name==='Linge ping')pose('Swing');
-    else if(name==='Bus bridge')setNotice('Follow the footpath beside the bus lane to the stadiums.');
-    else if(name==='Suspension bridge')setNotice('Cross to Board Garden. The highland trail starts behind the houses.');
+    }
     else setPanel(name);
   }
   async function treat(name:string){
@@ -225,8 +209,8 @@ export default function Lounge() {
   const partyLabel=party ? nameOf(findGame(party.slug))+' · '+party.members.length+'/'+party.capacity : '';
   return <View style={s.screen}>
     <View style={[s.grow,{marginRight:chat&&!cover?chatWidth:0}]}>
-        <ValleyStage holdBus={panel==='Bus stop'} onBusDoors={setDoors} horse={horse} bike={bike} round={turn?.round} speech={speech} left={left} teaGuests={locals.slice(-2)} action={action} onNear={setNear} onPlace={openPlace} onPhoto={uri=>uri?setPhoto(uri):setNotice('Photo unavailable')} active={focused && !race} onEnter={game=>router.push(`/game/${game.slug}`)} guests={visible} members={party?.members || []} host={host} partyLabel={partyLabel} visit={visit}
-          paused={!focused || interacting || directory || !!inspect || invitation || (cover && chat)} onDoor={select} onPerson={name=>{
+        <ValleyStage holdBus={panel==='Bus stop'} onBusDoors={setDoors} horse={horse} bike={bike} round={turn?.round} speech={speech} left={left} teaGuests={locals.slice(-2)} action={action} onNear={setNear} onGame={setPlayHere} onPlace={openPlace} onPhoto={uri=>uri?setPhoto(uri):setNotice('Photo unavailable')} active={focused && !race} onEnter={game=>router.push(`/game/${game.slug}`)} guests={visible} members={party?.members || []} host={host} partyLabel={partyLabel} visit={visit}
+          paused={!focused || interacting || directory || !!inspect || invitation || (cover && chat)} onDoor={game=>router.push(`/game/${game.slug}`)} onPerson={name=>{
             if(name===host || (name==='You' && joined)){setInspect(null);showInvitation(true);}
             else if(name!=='You')say(name,'Namaste! See you in the village.');
           }}/>
@@ -241,8 +225,8 @@ export default function Lounge() {
       <Shortcut icon="emote" label="Emotes" onPress={()=>setPanel('Emotes')}/>
       {worldWidth>350 && <Shortcut icon="camera" label="Group selfie" onPress={()=>pose('Group selfie')}/>}
     </View>}
-    {near && (!cover || !chat) && <View style={{position:'absolute',bottom:worldWidth<640?bottom+65:bottom,alignSelf:'center'}}>
-      <Button gold label={near==='Linge ping'?'Swing':isChallenge(near)?'Play '+near:near} onPress={()=>openPlace(near)}/>
+    {(near||playHere) && (!cover || !chat) && <View style={{position:'absolute',bottom:worldWidth<640?bottom+65:bottom,alignSelf:'center'}}>
+      {playHere?<Button gold label={'Play '+nameOf(playHere)} onPress={()=>router.push(('/game/'+playHere.slug) as `/game/${Game['slug']}`)}/>:near&&<Button gold label={near==='Mountain gate'?'Turn around':isChallenge(near)?'Play '+near:near} onPress={()=>openPlace(near)}/>}
     </View>}
     </>}
     </View>
@@ -280,29 +264,10 @@ export default function Lounge() {
     {shop && <Shop initial="games" game={shop==='all'?undefined:shop} close={()=>setShop(undefined)}/>}
     {!!photo && <View style={overlay}><Image source={{uri:photo}} style={{flex:1}} resizeMode="contain"/>
       <Button label="Close photo" onPress={()=>setPhoto('')}/></View>}
-    {panel==='Fishing pier' && <FishingPier close={()=>setPanel(undefined)}/>}
-    {panel && panel!=='Fishing pier' && <View style={overlay}><ScrollView contentContainerStyle={s.modalWrap}><View style={[s.panel,panel==='Cycle rental'&&!rental&&{maxWidth:870}]}>
+    {panel && <View style={overlay}><ScrollView contentContainerStyle={s.modalWrap}><View style={[s.panel,panel==='Cycle rental'&&!rental&&{maxWidth:870}]}>
       <Text style={s.heading}>{panel}</Text>
       {panel==='Cycle rental' && <RentalPanel rental={rental} remaining={remaining} riding={!!bike} mount={toggleRide}/>}
-      {isHighland(panel) && <>
-        <Text style={s.copy}>{trailNotes[panel]}</Text>
-        {panel==='Horse race' && <>
-          <Button gold label="Start race" onPress={startRace}/>
-          <Button label="Ride a horse freely" onPress={()=>{
-            setPanel(undefined);mount(false);saddle(true);setNotice('Use the movement controls to ride · Sprint to gallop');
-          }}/>
-        </>}
-        {panel in provisions && <Button gold label={basket.includes(panel)?'Packed · '+provisions[panel as keyof typeof provisions]:'Collect '+provisions[panel as keyof typeof provisions]}
-          onPress={()=>{
-            const items=[...new Set([...basket,panel])];
-            pack(items);pose('Clap');setNotice(items.length===4?'Picnic ready · Head to Pine lake':items.length+'/4 picnic ingredients');
-          }}/>}
-        {panel==='Hill temple' && <Button gold label="Namaste" onPress={()=>pose('Namaste')}/>}
-        {panel==='Donkey stop' && <Button label="Wave to the caravan" onPress={()=>pose('Wave')}/>}
-        {panel==='Ochre pass' && <Button label="Take a trail photo" onPress={()=>pose('Group selfie')}/>}
-        {panel==='Pine lake' && <Button gold label={basket.length===4?'Enjoy picnic':'Sit by the lake'}
-          onPress={()=>{pose(basket.length===4?'Picnic':'Sit');if(basket.length===4){pack([]);setNotice('Picnic complete · Thank you, farmers!');}}}/>}
-      </>}
+      {panel==='Health centre' && <Button label="Greet the team" onPress={()=>pose('Namaste')}/>}
       {panel==='Emotes' && <View style={s.houseList}>{gestures.map(name=><Button key={name} label={name} onPress={()=>pose(name)}/>)}</View>}
       {panel==='Chiya Pasal' && <>
         <Button label="Sit together" onPress={()=>pose('Tea')}/>
@@ -313,8 +278,7 @@ export default function Lounge() {
         <Button label="Sit beside Baba" onPress={()=>pose('Sit')}/>
         <Button gold label="Receive daily blessing" onPress={bless}/>
       </>}
-      {panel==='Sports shop' && games.filter(game=>game.kind==='Outdoor').map(game=>
-        <Button key={game.slug} label={game.name} onPress={()=>{setPanel(undefined);setShop(game);}}/>)}
+
       {panel==='Bus stop' && (boarded?<><Text style={s.copy}>Choose your destination</Text>
         <Button label="Chautari" onPress={()=>{setPanel(undefined);setVisit({place:'Bus stop'});}}/>
         <Button gold label="Kathmandu · Swayambhunath" onPress={()=>{setPanel(undefined);router.push('/kathmandu');}}/>
@@ -333,16 +297,14 @@ export default function Lounge() {
         <Button gold label="Bus station · Kathmandu & Nepville" onPress={()=>{setDirectory(false);setChat(false);setVisit({place:'Bus stop'});}}/>
       </View>
       <Text style={s.copy}>For Soltini Casino, board the bus and choose Kathmandu · Soltini Casino.</Text>
+      <View style={s.houseList}>
+        {(['Mountain gate','Terraces','Bishnu Baba','Chiya Pasal'] as const).map(place=>
+          <Button key={place} label={place} onPress={()=>{setDirectory(false);setChat(false);setVisit({place});}}/>)}
+      </View>
       <Text style={s.author}>Chautari Market</Text>
       <View style={s.houseList}>{stores.map(name=><Button key={name} gold label={name}
         onPress={()=>{setDirectory(false);setVisit({place:name});}}/>)}</View>
-      <Text style={s.author}>Highlands · Beyond Board Garden</Text>
-      <Text style={s.copy}>Cross the farm bridges or take a shortcut. Picnic basket · {basket.length}/4</Text>
-      <View style={s.houseList}>
-        {stops.map(name=><Button key={name} gold={name==='Horse race'} label={name+(basket.includes(name)?' ✓':'')}
-          onPress={()=>{setDirectory(false);setChat(false);setVisit({place:name});}}/>)}
-      </View>
-      <Text style={s.author}>Street games · West lane</Text>
+      <Text style={s.author}>Children’s games · Village green</Text>
       <View style={s.houseList}>
         {challenges.map(name=><Button key={name} label={name} onPress={()=>{setDirectory(false);setVisit({place:name});}}/>)}
         <Button gold label="Records" onPress={()=>{setDirectory(false);setRecords(true);}}/>
@@ -352,7 +314,7 @@ export default function Lounge() {
           onPress={()=>{setDirectory(false);setChat(!compact && chat);setVisit({house:h});}}/>)}</View></View>)}
       <Text style={s.author}>Around Chautari</Text>
       <View style={s.houseList}>
-        {placeNames.filter(name=>name!=='Bus stop'&&!isHighland(name)&&!isChallenge(name)&&!stores.includes(name)).map(name=><Button key={name} label={name} onPress={()=>{setDirectory(false);setVisit({place:name});}}/>)}
+        {placeNames.filter(name=>!['Bus stop','Mountain gate','Terraces','Bishnu Baba','Chiya Pasal'].includes(name)&&!isChallenge(name)&&!stores.includes(name)).map(name=><Button key={name} label={name} onPress={()=>{setDirectory(false);setVisit({place:name});}}/>)}
         <Button label="Police station" onPress={()=>{setDirectory(false);setVisit('station');}}/>
       </View>
       <Button label="Back to Chautari" onPress={()=>setDirectory(false)}/>

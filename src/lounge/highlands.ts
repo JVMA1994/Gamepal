@@ -21,7 +21,7 @@ export const highlands = {
   'Pine lake': {x:12,z:236},
 } as const;
 export type Highland = keyof typeof highlands;
-export const stops = Object.keys(highlands) as Highland[];
+export const stops = (Object.keys(highlands) as Highland[]).filter(n=>n!=='Horse race');
 export const isHighland = (name:string):name is Highland => Object.hasOwn(highlands,name);
 export const pasture = {
   'Cow pasture':'cow','Goat farm':'goat','Chicken farm':'hen','Donkey stop':'donkey','Yak pasture':'yak',
@@ -80,8 +80,6 @@ export const pines = [...lakePines,...groves.flatMap(([x,z],i)=>Array.from({leng
 const treeBands = Array.from({length:30},(_,i)=>pines.filter(t=>t.z>=i*10-1 && t.z<=(i+1)*10+1));
 export function highlandBlock(x:number,z:number,m:number) {
   if(z<46)return false;
-  const stable=highlands['Horse race'];
-  if(Math.abs(x-stable.x-8)<3.1+m && Math.abs(z-stable.z+2)<1.6+m)return true;
   if(Math.abs(x-12)<4.5+m && Math.abs(z-136)<4.5+m)return true;
   if(lodges.some(([a,b])=>Math.abs(x-a)<3.3+m && Math.abs(z-b)<2.4+m))return true;
   if(treeBands[Math.floor(z/10)]?.some(t=>Math.abs(t.z-z)<.27+m && Math.abs(t.x-x)<.27+m))return true;

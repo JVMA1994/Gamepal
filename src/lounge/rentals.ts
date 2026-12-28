@@ -1,7 +1,7 @@
 import type { Wallet } from '../arcade/shop';
 
 export const rentalDuration = 6 * 60 * 60 * 1000;
-export const rentalStand = { x: 23.4, z: 15 };
+export const rentalStand = { x: 49, z: 10 };
 export const vehicles = {
   city: { name: 'City bicycle', color: '#16D9DE', price: 10, speed: 9, motor: false },
   trail: { name: 'Mountain bike', color: '#FFB848', price: 15, speed: 10, motor: false },

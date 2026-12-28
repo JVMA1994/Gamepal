@@ -2,6 +2,46 @@
 
 Older entries retained verbatim; current status is in `AGENTS.md`.
 
+### 2026-12-27T13:11:17-05:00 — Codex
+
+- The Mayalu ride exposed riverbank houses and rails crossing the fork. Extended Yatkha by 90 m, moved the square origin to (838, 90), adjusted the map and skyline, split long paving panels and kept pedestrians and traffic clear of the follow camera.
+- Typecheck, 853 tests and web export passed. Ran 600 guided legs and separate keyboard, joystick and bridge checks through the screen’s frame loop offline. Reviewed walk and motorbike renders with approximate lighting. Live touch input and frame rate remain unverified. Next, check the turns and traffic on a phone.
+
+### 2026-12-27T11:04:35-05:00 — Codex
+
+- Extended Jamal under the first skybridge past Durbar High School and Rani Pokhari. The other Ason lane meets the climbable three-way bridge. The guide turns right past Bishwo Jyoti Mall and Mayalu Center, then left at the planted fork. Added Pond view and nine Places stops. Yatkha grew by 234 m for clearance.
+- Typecheck, 809 tests and web export passed. Checked 272 routes, nine local links and ten fixed renders. Browser access was unavailable. The shortcut and distances are estimates. Next, test the ride on phones and continue from the merge toward the existing statue with new views.
+
+### 2026-12-27T10:20:37-05:00 — Codex
+
+- Opened the right fork at Ason through Chittadhar Marg and Bhotahity to the Jamal turn. Added the police post, clothing and brass shops, white shrine, bookstores, climbable skybridge and one-way traffic. Yatkha grew by 144 m to fit the junction.
+- Typecheck, 803 tests and web export passed. Reviewed ten fixed renders and checked six local links. Browser access was unavailable. Spacing and the divider bust are estimates. Next, check the ride and bridge on phones and continue left from the junction with new references.
+
+### 2026-12-27T01:05:10-05:00 — Codex
+
+- Extended Yogbir Singh Marg from the pink house through Balkumari to Ason Chowk. Walking, riding and Places reach both sides of the square and the front of Annapurna. The lane ends at local x −282. Yatkha grew by 126 m to clear the new market. See [Kathmandu handoff](docs/KATHMANDU_HANDOFF.md) for recovery and coordinates.
+- Typecheck, 799 tests and web export passed. Reviewed ten fixed mesh renders and confirmed the three local links returned HTTP 200. Browser access was unavailable. Spacing follows the references by eye. Next, check night lighting and phone controls, confirm the timber building and smaller temple names, and get references for the next exit.
+
+### 2026-12-27T00:24:53-05:00 — Codex
+
+- Opened Yogbir Singh Marg across the paving change at x −101 for walking and riding through Janbahal to x −184. Added Janbahal and Daura Suruwal stops in Places and the eye-level Janbahal link. The temple gate remains locked and the Ason junction is deferred.
+- Typecheck, 797 tests and web export passed. The local link returned HTTP 200. Browser access was unavailable. Next, check the map pins and camera near the rickshaw on a phone.
+
+### 2026-12-27T00:15:57-05:00 — Codex
+
+- Extended the Yogbir Singh Marg scenery through Janbahal with copperware and textile stalls, timber galleries, the recessed temple, a three-tier Machindranath pagoda with a locked gate, and a pink house with Daura Suruwal and brass shops beside the lane toward Ason. Spacing follows the supplied views by eye.
+- Typecheck, three scenery tests and web export passed. Reviewed fixed mesh renders. Movement was unchanged and untested by request. The playable lane still ends at local x −101. Next, review the art before extending the route.
+
+### 2026-12-26T23:55:13-05:00 — Codex
+
+- Cleared the backdrop hills from Sukra Path and Indra Chowk. Rebuilt the fork around the red pavilion, rickshaw rank and dark stone temple. Places now guides walkers and riders to Indra Chowk and the copperware shops past the scarves and shoes on Yogbir Singh Marg.
+- Typecheck, 794 tests and web export passed. Walked from Basantapur in Chrome, rode through the fork and checked the eye-level view and 740 × 360 map. Dimensions are estimates from the photos. Next, continue toward Ason and check frame pacing on a physical phone.
+
+### 2026-12-26T23:35:39-05:00 — Codex
+
+- Extended the left turn at Juddha Shamsher along Sukra Path past New Road Mall, Bishal Bazar and two rows of ten shop houses. Added Indra Chowk, Akash Bhairav and the fork toward Ason. Dimensions and shop order are estimated from the supplied views. The raised footpaths and parking entrance are scenery.
+- Typecheck and four focused geometry checks passed. Reviewed eight static renders with simplified lighting. In-game and movement checks remain on the [batch review checklist](docs/MAPS.md). Next, continue along the right lane toward Ason from the owner’s next references.
+
 ### 2026-12-26T22:16:49-05:00 — Codex
 
 - Built the right side of Ganga Path with 26 shop bays, metalware, a garlanded pottery arcade, tea cart, overhead wires and lodge balconies. Infill and dimensions are estimated from the supplied views.

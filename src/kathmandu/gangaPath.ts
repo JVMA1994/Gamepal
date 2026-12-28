@@ -134,6 +134,15 @@ const fixtures = [
   ...displays.map((d) => [d.x, d.z, 0.97, 1.98]),
 ];
 export function pathBlocked(x: number, z: number) {
+  // Sukra Path rails leave gaps at the three crossings and the taxi entrance.
+  if (
+    Math.abs(Math.abs(z + 63) - 5.14) < 0.42 &&
+    x >= -37.9 &&
+    x <= 80.4 &&
+    ![-40, -10, 50].some((start) => x > start + 0.4 && x < start + 2.1) &&
+    !(z < -63 && x > 20.4 && x < 24.6)
+  )
+    return true;
   if (x < -60 && x >= -63 && z > -66.5 && z < -58.4) return true; // rickshaw rank
   if (Math.hypot(x - junction.x, z - junction.z) < junction.radius + 0.32) return true;
   return (

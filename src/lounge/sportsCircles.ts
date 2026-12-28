@@ -14,7 +14,7 @@ export const circles: Circle[] = (['football','volleyball','table-tennis'] as co
   const count = sport === 'football' ? 6 : sport === 'volleyball' ? 4 : 2;
   const first = nextPlayer;
   nextPlayer += count;
-  return { sport, count, first, x: house.x - 2.55, z: houseFront(house) + 3.42 };
+  return { sport, count, first, x: house.x - (sport==="table-tennis"?2.55:0), z: sport==="table-tennis"?houseFront(house)+4.4:7 };
 });
 export const crowdSize = nextPlayer;
 export const tennis = circles.find(c => c.sport === 'table-tennis')!;
@@ -58,10 +58,13 @@ function rondo(clock:number):Rally {
   return {players,ball:{...ball,y:.14+.05*Math.sin(t*Math.PI)}};
 }
 
-const volleyOrder=[0,2,1,3,2,0,3,1,0];
+const volleyOrder=[0,3,2,1,2,3,0,1,0];
 const volleyBeat=1.24, rallyTime=(volleyOrder.length-1)*volleyBeat;
 function volleyball(clock:number):Rally {
   const players=ring(4,1.66);
+  players.forEach((p,i)=>{
+    p.x=i%2?1.76:-1.76;p.z=i<2?1.14:-1.14;p.yaw=Math.atan2(-p.x,-p.z);
+  });
   const time=clock%(rallyTime+4.8);
   if(time<rallyTime){
     const beat=time/volleyBeat, step=Math.floor(beat), t=beat-step;

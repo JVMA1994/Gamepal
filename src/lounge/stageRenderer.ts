@@ -1,21 +1,22 @@
 import { vertex } from './worldVertex';
-import { landscape, farmland, upperTrail, forest, picnicMesh } from './highlandMesh';
-import { farmers, lake, elevation, hillside } from './highlands';
-import { animalMesh, herds, type Breed } from './livestock';
+import { picnicMesh } from './highlandMesh';
+import {staff, roundsAt} from './healthCentre';
+
+import { animalMesh, type Breed } from './livestock';
 import { cycleMesh } from './cycles';
 import { vehicles,type Vehicle } from './rentals';
-import { fishers } from './pier';
+import { mountainFloor, shepherds } from './foothills';
+import { skyBox } from './valleyTerrain';
 import { farmerStart, residentCount } from './ambient';
 import { laneFrame, type LaneActor } from './playLane';
 import { biyoView, type Round } from './challenges';
 import { laneStart, animalState, motionMesh, residents } from './ambient';
-import { busMesh,lampPools } from './riverside';
+import { busMesh,lampPools } from './market';
 import { busAt, patrol, weather, type Gesture } from './life';
 import { crowdSize } from './sportsCircles';
 import type { ExpoWebGLRenderingContext as GL } from 'expo-gl';
 import { officers, station } from './station';
-import { presets } from '@/src/character/catalog';
-import type { CastLook } from '@/src/character/model';
+import { uniforms } from './uniforms';
 import type { Look } from '@/src/character/catalog';
 import { athlete, program } from '@/src/components/sports/athletes';
 import { courtyard } from './scenery';
@@ -34,10 +35,33 @@ varying vec3 col;
 varying float distanceFog;
 uniform float surfaceDetail;
 uniform vec4 sky;
+uniform highp vec3 camera;
 float hash(vec2 p){return fract(sin(mod(dot(p,vec2(17.17,41.73)),6.28318))*1437.54);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
 void main(){
+ if(surfaceDetail>2.5){
+   vec3 ray=normalize(world-camera);
+   vec2 az=normalize(ray.xz+vec2(.0001));
+   vec2 uv=ray.xz/(.17+max(ray.y,0.)) + vec2(sky.w*.006,0.);
+   float vapour=.57*noise(uv*1.7)+.25*noise(uv*4.)+.13*noise(uv*10.)+.05*noise(uv*25.);
+   vec3 blue=mix(vec3(.84,.91,.95),vec3(.24,.59,.88),smoothstep(.03,.69,ray.y));
+   vec3 clouds=mix(vec3(.74,.81,.90),vec3(1.,.995,.96),smoothstep(.38,.8,vapour));
+   vec3 horizon=mix(blue,clouds,smoothstep(.35,.58,vapour+sky.z*.35));
+   float ridge=.064+.208*noise(az*5.)+.083*noise(az*21.)+.029*noise(az*65.)+.018*noise(az*147.);
+   vec2 crag=az*vec2(52.,61.)+vec2(ray.y*19.,-ray.y*22.);
+   float rock=.69*noise(crag)+.37*noise(crag*3.6)+.25*noise(crag*10.)+.19*noise(crag*22.);
+   if(ray.y<ridge){
+     vec3 face=mix(vec3(.29,.39,.54),vec3(.57,.64,.74),rock);
+     float snow=smoothstep(.245,.273,ray.y+.095*rock-.5*(ridge-ray.y));
+     face=mix(face,mix(vec3(.75,.86,.95),vec3(1.),rock),snow);
+     face=mix(vec3(.70,.82,.87),face,smoothstep(.015,.24,ray.y));
+     horizon=mix(face,clouds,.81*smoothstep(.38,.68,vapour)*smoothstep(.11,.24,ray.y));
+   }
+   vec3 tint=mix(vec3(.09,.13,.29),vec3(1.),sky.x)+sky.y*vec3(.39,.06,-.14);
+   gl_FragColor=vec4(horizon*tint*(1.-.26*sky.z),1.);
+   return;
+ }
  if(surfaceDetail>1.5){
    float glow=pow(max(0.,1.-dot(col.xy,col.xy)),2.6)*(1.-sky.x)*.61;
    gl_FragColor=vec4(glow*vec3(1.,.69,.16),1.);
@@ -47,27 +71,13 @@ void main(){
  float detail=.90+.13*noise(uv*2.)+.07*noise(uv*27.);
  float shade=1.-.24*exp(-.13*dot(uv-vec2(-4.1,2.),uv-vec2(-4.1,2.)));
  vec3 surface=col*mix(1.,detail*shade,surfaceDetail);
- if(surfaceDetail>.5 && world.z< -46. && world.y>5.){
+ if(surfaceDetail>.5 && world.z< -46. && world.y>18.){
    // Broken snow gullies follow the mountain faces down to the rock band.
    float ribs=noise(vec2(world.x*1.45+world.y*.34,world.y*.22));
-   float snow=smoothstep(.51,.73,ribs+.08*noise(world.xy*3.))*smoothstep(6.,14.,world.y);
+   float snow=smoothstep(.51,.73,ribs+.08*noise(world.xy*3.))*smoothstep(18.,27.,world.y);
    surface=mix(surface,vec3(.96,.97,1.),snow*.79);
  }
  float day=sky.x,dusk=sky.y,rain=sky.z,clock=sky.w;
- if(surfaceDetail>.5 && world.z>237. && world.y<8.09 && col.b>col.r*1.32){
-   vec2 p=(world.xz-vec2(${lake.x}.0,${lake.z}.0))/vec2(${lake.rx}.0,${lake.rz}.0);
-   float ripple=noise(world.xz*vec2(.94,6.)+vec2(clock*.4,clock*.85));
-   surface=mix(vec3(.04,.38,.46),vec3(.46,.88,.77),smoothstep(.32,1.,length(p)));
-   surface+=.16*(ripple-.42)+.27*smoothstep(.72,.96,ripple);
- }
- if(world.z>24. && world.z<32. && world.y<-.86 && surfaceDetail>.5){
-   float current=noise(vec2(world.x*.65-clock*.83,world.z*6.));
-   surface+=vec3(.19,.32,.31)*smoothstep(.49,.83,current);
- }
- if(world.x>53. && world.x<65. && surfaceDetail>.5 && (world.y<-.85 || (world.z<0. && col.b>.78))){
-   float stream=noise(vec2(world.x*6.,world.y*1.6-world.z*.8+clock*3.));
-   surface+=vec3(.32,.34,.32)*smoothstep(.43,.8,stream);
- }
  if(rain>0. && abs(world.y)<.03){
    float puddle=smoothstep(.57,.71,noise(world.xz*.78));
    surface=mix(surface,vec3(.36,.54,.61)+.06*sin(length(fract(world.xz)-.5)*35.-clock*8.),rain*puddle*.83);
@@ -96,28 +106,19 @@ function soleOffset(stride: number) {
 }
 
 export function stageRenderer(gl:GL, spectators:Look[]) {
-  const uniforms:CastLook[]=officers.map(({stick},i)=>({
-    ...presets[0].look, frame:'Male', build:'Regular', height:170,
-    face: (['Oval','Square','Round','Angular','Long'] as const)[i],
-    hair:'Buzz', hat:stick?'Beret':'Captain', earrings:'None', lashes:'Natural',
-    beard:i===2?'Moustache':'None', skin:['#c47e4f','#e6a878','#aa653e','#d79260','#be7442'][i],
-    fabric:'#4899ef',trim:'#192d55',lipstick:'Natural',police:{stick},
-  }));
-  const shader=program(gl,vertex,fragment);
+  const shader=program(gl,'#define VILLAGE\n'+vertex,fragment);
   const bind=[shader.attr('pos',3,11,0),shader.attr('normal',3,11,3),shader.attr('pigment',3,11,6),shader.attr('joint',1,11,10)];
-  const uniform=Object.fromEntries(['grade','riding','tilt','orbit','sky','motion','sportPose','tablePose','surfaceDetail','camera','origin','aspect','sizing','yaw','stride','material'].map(key=>[key,shader.loc(key)]));
+  const uniform=Object.fromEntries(['rigidGrade','grazing','grade','riding','tilt','orbit','sky','motion','sportPose','tablePose','surfaceDetail','camera','origin','aspect','sizing','yaw','stride','material'].map(key=>[key,shader.loc(key)]));
   function upload(data:Float32Array){
     const buffer=gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
     return {buffer,count:data.length/11};
   }
   const bikes=new Map<Vehicle,ReturnType<typeof upload>>();
-  const terrain=upload(landscape()),trees=upload(forest()),picnic=upload(picnicMesh());
-  const districts=[{min:46,max:225,build:farmland},{min:125,max:295,build:upperTrail}]
-    .map(d=>({...d,part:undefined as ReturnType<typeof upload>|undefined}));
+  const picnic=upload(picnicMesh());
   const livestock=new Map<Breed,ReturnType<typeof upload>>();
   const lane=upload(new Float32Array());
-  const land=upload(courtyard()),lights=upload(lampPools());
+  const sky=upload(skyBox()),land=upload(courtyard()),lights=upload(lampPools());
   const bus=upload(busMesh()),moving=upload(new Float32Array());
   const animals=animalState();
   let previous=-1;
@@ -146,9 +147,9 @@ export function stageRenderer(gl:GL, spectators:Look[]) {
   const shadow=disk(false),bikeShadow=disk(false,true),leaf=disk(true);
   const models=new Map<string,ReturnType<typeof athlete>>();
   function place(p:Position,size:number,angle=0,walk=0,material=0,grounded=false){
-    if(grounded && p.z>=46){
+    if(grounded && p.z<1){
       const {x,z}=p;
-      gl.uniform2f(uniform.grade,hillside(x+.5,z)-hillside(x-.5,z),hillside(x,z+.5)-hillside(x,z-.5));
+      gl.uniform2f(uniform.grade,mountainFloor(x+.5,z)-mountainFloor(x-.5,z),mountainFloor(x,z+.5)-mountainFloor(x,z-.5));
     }else gl.uniform2f(uniform.grade,0,0);
     gl.uniform3f(uniform.origin,p.x,p.y,p.z);gl.uniform1f(uniform.sizing,size);
     gl.uniform1f(uniform.yaw,angle);gl.uniform1f(uniform.stride,walk);gl.uniform1f(uniform.material,material);
@@ -175,15 +176,18 @@ export function stageRenderer(gl:GL, spectators:Look[]) {
     if(!part){part=upload(animalMesh(kind));livestock.set(kind,part);}
     mesh(bikeShadow.buffer);place({...p,y:p.y+.062},size*.98,yaw,0,1,true);
     gl.drawArrays(gl.TRIANGLES,0,bikeShadow.count);
+    const grazing=p.z< -27 && (kind==='cow'||kind==='yak');
+    if(grazing)gl.uniform1f(uniform.grazing,Math.max(0,Math.min(1,.66+.66*Math.sin(yaw*3+p.z))));
     mesh(part.buffer);place({...p,y:p.y+lift},size,yaw,stride,0,true);
     gl.drawArrays(gl.TRIANGLES,0,part.count);
+    if(grazing)gl.uniform1f(uniform.grazing,0);
   }
-  function drawLocal(model:ReturnType<typeof athlete>,person:LaneActor,step=0){
+  function drawLocal(model:ReturnType<typeof athlete>,person:LaneActor,step=0,size=.36){
     mesh(shadow.buffer);place({...person,y:.025},.37,0,0,1);
     gl.drawArrays(gl.TRIANGLES,0,shadow.count);
     gl.uniform3f(uniform.sportPose,person.kick,0,person.arm);
     gl.uniform4f(uniform.tablePose,person.low?1:0,person.low?1:0,person.low?.45:0,person.cheer);
-    mesh(model.buffer);place({...person,y:person.low?-.48:.01},.36,person.yaw,step);
+    mesh(model.buffer);place({...person,y:person.low?-1.33*size:.01},size,person.yaw,step);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,model.elements);
     gl.drawElements(gl.TRIANGLES,model.count,gl.UNSIGNED_SHORT,0);
     gl.uniform3f(uniform.sportPose,0,0,0);
@@ -250,7 +254,7 @@ export function stageRenderer(gl:GL, spectators:Look[]) {
     gl.uniform4f(uniform.tablePose,0,0,0,0);
   }
   return {
-    draw(camera:Position & {angle:number},figures:Figure[],looks:Record<string,Look>,leaves:Leaf[],clock:number,rallies:Rally[],ride:ReturnType<typeof busAt>,round?:Round,racing=false){
+    draw(camera:Position & {angle:number;tilt?:number},figures:Figure[],looks:Record<string,Look>,leaves:Leaf[],clock:number,rallies:Rally[],ride:ReturnType<typeof busAt>,round?:Round,racing=false,people?:{guard:ReturnType<typeof patrol>;medics:ReturnType<typeof roundsAt>}){
       const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;
       const {day,dusk,rain}=weather(clock);
 
@@ -260,21 +264,20 @@ export function stageRenderer(gl:GL, spectators:Look[]) {
       gl.enable(gl.DEPTH_TEST);gl.useProgram(shader.pr);gl.uniform3f(uniform.camera,camera.x,camera.y,camera.z);
       const tilt=round?.game==='Dandi Biyo'
         ? biyoView.tilt+(round.range?0:.48*Math.max(0,1-round.age/.34)**2)
-        : round?.game==='Guchha'?Math.PI/2:pitch;
+        : round?.game==='Guchha'?Math.PI/2:camera.tilt??pitch;
       gl.uniform1f(uniform.tilt,tilt);
       gl.uniform1f(uniform.aspect,w/h);
       gl.uniform4f(uniform.sky,round || racing?Math.max(day,.75):day,dusk,rain,clock);
       gesture(undefined,clock);
-      gl.uniform1f(uniform.orbit,camera.angle);gl.uniform1f(uniform.surfaceDetail,1);
+      gl.uniform1f(uniform.orbit,camera.angle);
+      gl.uniform1f(uniform.surfaceDetail,3);
+      gl.depthMask(false);
+      mesh(sky.buffer);place(camera,1);
+      gl.drawArrays(gl.TRIANGLES,0,sky.count);
+      gl.depthMask(true);
+      gl.uniform1f(uniform.surfaceDetail,1);
       place({x:0,y:0,z:0},1);
-      if(camera.z<175){mesh(land.buffer);gl.drawArrays(gl.TRIANGLES,0,land.count);}
-      mesh(terrain.buffer);gl.drawArrays(gl.TRIANGLES,0,terrain.count);
-      mesh(trees.buffer);gl.drawArrays(gl.TRIANGLES,0,trees.count);
-      for(const d of districts){
-        if(camera.z<d.min-85 || camera.z>d.max+85)continue;
-        d.part??=upload(d.build());
-        mesh(d.part.buffer);gl.drawArrays(gl.TRIANGLES,0,d.part.count);
-      }
+      mesh(land.buffer);gl.drawArrays(gl.TRIANGLES,0,land.count);
       if(day<1&&!round){
         gl.uniform1f(uniform.surfaceDetail,2);
         gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);
@@ -284,7 +287,7 @@ export function stageRenderer(gl:GL, spectators:Look[]) {
       }
       gl.uniform1f(uniform.surfaceDetail,0);
       const viewer=figures[0];
-      if(ride.visible){mesh(bus.buffer);place({...ride,y:0},1);gl.drawArrays(gl.TRIANGLES,0,bus.count);}
+      if(ride.visible){gl.uniform1f(uniform.rigidGrade,1);mesh(bus.buffer);place({...ride,y:mountainFloor(ride.x,ride.z)},1,ride.yaw,0,0,true);gl.drawArrays(gl.TRIANGLES,0,bus.count);gl.uniform1f(uniform.rigidGrade,0);}
       mesh(moving.buffer);
       if(dt>=1/30){
         const data=motionMesh(clock,dt,viewer,animals,rain,viewer.gesture==='Tea',ride);
@@ -293,7 +296,7 @@ export function stageRenderer(gl:GL, spectators:Look[]) {
         previous=clock;
       }
       place({x:0,y:0,z:0},1);gl.drawArrays(gl.TRIANGLES,0,moving.count);
-      if(round || (viewer.x < 2 && viewer.z<20 && viewer.z> -16)){
+      if(round || (viewer.x > -62 && viewer.x<0 && viewer.z<44 && viewer.z> -6)){
         const scene=laneFrame(viewer,clock,round);
         mesh(lane.buffer);
         gl.bufferData(gl.ARRAY_BUFFER,scene.data,gl.DYNAMIC_DRAW);
@@ -301,28 +304,10 @@ export function stageRenderer(gl:GL, spectators:Look[]) {
         gl.drawArrays(gl.TRIANGLES,0,scene.data.length/11);
         for(const person of scene.actors){
           const model=crowdModel(crowdSize+laneStart+person.slot,clock);
-          if(model)drawLocal(model,person);
+          if(model)drawLocal(model,person,0,round?.36:.296);
         }
       }
       builtAudienceModel=false;
-      if(viewer.z>38){
-        for(const a of herds(clock)){
-          if(Math.hypot(a.x-viewer.x,a.z-viewer.z)<37)drawAnimal(a.kind,a,a.size,a.yaw,a.stride);
-        }
-        farmers.forEach(([x,z],i)=>{
-          if(Math.hypot(x-viewer.x,z-viewer.z)>31)return;
-          const model=crowdModel(crowdSize+farmerStart+i,clock);
-          if(!model)return;
-          const y=elevation(z),bend=.5+.5*Math.sin(clock*2.7+i);
-          mesh(shadow.buffer);place({x,y:y+.02,z},.4,0,0,1);
-          gl.drawArrays(gl.TRIANGLES,0,shadow.count);
-          gl.uniform4f(uniform.tablePose,2,.57*bend,3.7*bend,0);
-          mesh(model.buffer);place({x,y:y-.081*bend+.02,z},.36,i%2?1.3:-1.3);
-          gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,model.elements);
-          gl.drawElements(gl.TRIANGLES,model.count,gl.UNSIGNED_SHORT,0);
-          gl.uniform4f(uniform.tablePose,0,0,0,0);
-        });
-      }
       for(const p of figures){
         if(Math.hypot(p.x-viewer.x,p.z-viewer.z)>40)continue;
         if(round?.game==='Dandi Biyo')continue;
@@ -367,11 +352,19 @@ export function stageRenderer(gl:GL, spectators:Look[]) {
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,baba.elements);gl.drawElements(gl.TRIANGLES,baba.count,gl.UNSIGNED_SHORT,0);
       }
       // Only nearby tables in view need posed, high-detail character meshes.
-      fishers.forEach((person,i)=>{
-        if(Math.hypot(viewer.x-person.x,viewer.z-person.z)>27)return;
-        const model=crowdModel(crowdSize+residentCount-fishers.length+i,clock);
+      if(viewer.z<1) shepherds.forEach(([x,z],i)=>{
+        if(Math.hypot(viewer.x-x,viewer.z-z)>42)return;
+        for(let j=0;j<6;j++){
+          const phase=j*2.3+clock*.24;
+          const ax=x-4+(j%3)*3.1+.68*Math.sin(phase),az=z+3.5-7*Math.floor(j/3)+.45*Math.cos(phase);
+          drawAnimal((j+i)%3?'cow':'yak',{x:ax,y:mountainFloor(ax,az),z:az},j===2?.72:1,phase+Math.PI/2,.09*Math.sin(clock*3+j));
+        }
+        const a=clock*.76+i*2,dx=x+1.52*Math.sin(a),dz=z+1.52*Math.cos(a);
+        drawAnimal('dog',{x:dx,y:mountainFloor(dx,dz),z:dz},.9,a+Math.PI/2,.33*Math.sin(clock*8));
+        const person={x,z,y:mountainFloor(x,z),yaw:1.8+.4*Math.cos(clock*.58+i)};
+        const model=crowdModel(crowdSize+residentCount-shepherds.length+i,clock);
         if(!model)return;
-        gl.uniform3f(uniform.sportPose,0,i===2?.64:.03,.5+.09*Math.sin(clock*2+i));
+        gl.uniform3f(uniform.sportPose,0,.03,.24+.09*Math.sin(clock*2+i));
         mesh(model.buffer);place(person,.36,person.yaw);
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,model.elements);
         gl.drawElements(gl.TRIANGLES,model.count,gl.UNSIGNED_SHORT,0);
@@ -388,7 +381,23 @@ export function stageRenderer(gl:GL, spectators:Look[]) {
         gl.drawElements(gl.TRIANGLES,model.count,gl.UNSIGNED_SHORT,0);
       }
       gesture(undefined,clock);
-      const guard=patrol(clock);
+      for(const [i,person] of (people?.medics??roundsAt(clock)).entries()){
+        if(Math.hypot(viewer.x-person.x,viewer.z-person.z)>26)continue;
+        const key='medic-'+i;
+        let model=models.get(key);
+        if(!model){
+          if(builtAudienceModel)continue;
+          model=athlete(gl,staff[i],true);
+          models.set(key,model);
+          builtAudienceModel=true;
+        }
+        mesh(shadow.buffer);place({...person,y:.03},.39,0,0,1);
+        gl.drawArrays(gl.TRIANGLES,0,shadow.count);
+        mesh(model.buffer);place({...person,y:soleOffset(person.stride)},.36,person.yaw,person.stride);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,model.elements);
+        gl.drawElements(gl.TRIANGLES,model.count,gl.UNSIGNED_SHORT,0);
+      }
+      const guard=people?.guard??patrol(clock);
       if(Math.hypot(viewer.x-station.x,viewer.z-station.z)<36 || Math.hypot(viewer.x-guard.x,viewer.z-guard.z)<20){
         for(const [i,home] of officers.entries()){
           const officer=i===3?guard:home;
@@ -436,8 +445,7 @@ export function stageRenderer(gl:GL, spectators:Look[]) {
     },
     dispose(){
       for(const model of [...models.values(),...audience.values()]){gl.deleteBuffer(model.buffer);gl.deleteBuffer(model.elements);}
-      for(const d of districts)if(d.part)gl.deleteBuffer(d.part.buffer);
-      for(const part of [terrain,trees,picnic,...livestock.values(),land,lights,lane,...bikes.values(),bus,moving,shadow,bikeShadow,leaf,...pieces,...balls,paddle])gl.deleteBuffer(part.buffer);
+      for(const part of [sky,picnic,...livestock.values(),land,lights,lane,...bikes.values(),bus,moving,shadow,bikeShadow,leaf,...pieces,...balls,paddle])gl.deleteBuffer(part.buffer);
       gl.deleteProgram(shader.pr);
     }
   };

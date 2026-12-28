@@ -101,6 +101,14 @@ describe('Soltini floor', () => {
 describe('Soltini house rounds', () => {
   const draw = (id: GameId, n: number, change: Partial<Round> = {}) =>
     play({ ...initial(id, 500), ...change }, starting(id), () => n);
+  it('charges each roulette pick once, adds overlapping returns and logs newest first', () => {
+    const bets = ['Black', 'Even', '20', '0'];
+    const first = draw('roulette', 20 / 37, { bets });
+    expect(first).toMatchObject({ chips: 680, wager: 20, net: 180, history: [20] });
+    expect(play(first, starting('roulette'), () => 0)).toMatchObject({ chips: 840, history: [0, 20] });
+    for (const list of [[], ['Red', 'Red'], ['37'], bets])
+      expect(canStart({ ...initial('roulette', 15), bets: list })).toBe(false);
+  });
   it('rejects underfunded deals, second deals, and invalid actions', () => {
     expect(canStart(initial('three', 5))).toBe(false);
     expect(canStart(initial('keno', 500))).toBe(false);
@@ -146,7 +154,9 @@ describe('Soltini house rounds', () => {
     expect(winningRuns({ bank: 4, numbers: [...row, ...row, ...row] })).toEqual([0, 0, 0]);
     for (const [bank, spec] of slots.entries()) {
       const s = draw('slot', 0, { bank });
-      expect(winningRuns(s)).toEqual(spec.lines === 3 ? [spec.width, spec.width, spec.width] : [0, spec.width, 0]);
+      expect(winningRuns(s)).toEqual(
+        spec.lines === 3 ? [spec.width, spec.width, spec.width] : [0, spec.width, 0],
+      );
       expect(new Set(spec.icons).size).toBe(spec.icons.length);
     }
   });
@@ -169,7 +179,11 @@ describe('Soltini house rounds', () => {
       let seed = 37;
       const rng = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
       for (let i = 0; i < 20; i++) {
-        let s = play({ ...initial(id, 500), selected: id === 'keno' ? [1, 2, 3, 4, 5] : [] }, starting(id), rng);
+        let s = play(
+          { ...initial(id, 500), selected: id === 'keno' ? [1, 2, 3, 4, 5] : [] },
+          starting(id),
+          rng,
+        );
         const first = s;
         if (id === 'pai') {
           for (const a of first.hand)

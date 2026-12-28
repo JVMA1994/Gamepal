@@ -1,5 +1,21 @@
 # Game rules research
 
+[Monkey Skate Park](../src/games/skate/engine.ts) uses the original Gamepal house preset `monkey-jam-v3`. Free skate is untimed. The solo Jam gives you 60 seconds to reach 2,500 points and saves your best Jam score on the current profile. Trick points and time on a rail or manual build a combo. Multiply the rounded base by the number of distinct moves. Each repeat within that combo earns 25 percentage points less, down to 25%. Landing a first ollie plus kickflip earns (60 + 150) × 2 = 420. Roll for 0.28 seconds to bank the combo. A revert within 200 ms of a vert landing extends the window by 0.35 seconds. The [four-button controls](../src/games/skate/controls.ts) retain released directions for 120 ms and allow 250 ms for paired manual inputs. Tap Flip twice within 260 ms to upgrade a kickflip, heelflip or varial kickflip. A held grab scores after 80 ms. Rail landings select the grind from the current direction and give 150 ms to start balancing. An airborne rebound against the marked back wall below 4 m with a sufficient approach angle adds 450 base points. A bail loses the open combo. At time, grounded points count and airborne points are lost. [Tests](../src/games/skate/engine.test.ts) cover scoring, balance, travel and landing.
+
+[Monkey Jam specials](../src/games/skate/specials.ts) are Gamepal house moves. The meter gains 1% per 20 banked points and unlocks at 100%. It stays active across tricks until a bail or complete drain. After three seconds of idle riding it loses five percentage points per second. Space or tapping the meter selects the displayed move. To choose a move directly, tap the directions separately and hit the action within 350 ms of the first tap. A held diagonal still selects an ordinary trick.
+
+| Move | Input | Requirement | Base points |
+| --- | --- | --- | ---: |
+| The 900 | → ↓ + D | Vert above 3.5 m | 9,000 |
+| McTwist | ↓ → + D | Vert above 3 m | 5,000 |
+| Misty Flip | ↑ → + D | Air above 2.2 m | 4,500 |
+| Ghetto Bird | ↓ ← + A | Air above 1.8 m | 3,500 |
+| Darkslide | ↑ ↓ | Descend onto a rail | 3,000 |
+| Handstand Manual | ↑ ↓ | Roll on flat ground and balance through the inversion | 2,500 |
+
+Clearance is measured above the local skating surface. Contact before the air rotation finishes causes a bail. Darkslide doubles balance instability and Handstand Manual increases it by 65%. [Special tests](../src/games/skate/specials.test.ts) cover input timing, charge, motion and scoring.
+
+
 [Soltini practice slots](../src/casino/round.ts) default to the house option `soltini-cross-lines-v1`. Pays switches between rows only and rows plus two diagonals. From the left, rows need two matches and diagonals need three. Diagonals reverse at the opposite edge on wider cabinets. Each line pays its longest run. Returns of 2×, 8×, 25× and 75× for 2–5 matches add across lines for one practice stake. The Lotus wild substitutes on either path.
 
 [Rosie Darts](ROSIE.md#darts) follows the [Nepal Darts Association board specification](https://nepaldarts.wordpress.com/dartboard/), [WDF rules and measurements](https://site.dartswdf.com/wp-content/uploads/2020/05/2018-02-28_WDF_Playing_and_Tournament_Rules_rev20.pdf) and [PDC 501 overview](https://www.pdc.tv/play-darts/rules-of-darts). The nine-dart high-score game, player order, four-player option, swipe calibration and dart attributes are local arcade choices.
@@ -16,7 +32,9 @@
 
 The [catalog and recipes](../src/nepville/farm.ts) define prices and times for 25 crops, four trees, four animals and mill products. Tomatoes take 30 seconds, cost 10 and sell for 12. The juice house makes apple juice. The grinder mill processes harvested wheat or rice into the matching flour. Fence styles cost 10–50 play coins on first purchase. The starter fence and previously equipped style are available without charge. Four storage house tiers add visible storage wings. Only selling from the barn pays coins. Drag a translucent bed onto an open field site and confirm to spend 25 coins. Each placement offers another preview. Fields open at farm levels 5, 15 and 30, with 220 possible beds in total. Riverside fishing opens at farm level 10. Walk east to the bank and tap the water. Harvest XP and the 10 XP per dish count toward both Nepville and profile XP, without adding catalog plays. Land, stock, timestamps, XP and play coins share one wallet save. The [illustrations](NEPVILLE_ART.md) are specific to Nepville.
 
-The [Highlands](../src/lounge/highlands.ts) extend Chautari beyond Board Garden. Two farm bridges connect the west lane and stadiums to the same trails. Collect potatoes, eggs, goat cheese and yak butter once each during a visit, then use Enjoy picnic at Pine lake. The basket resets after the picnic or when the lounge unmounts. The horse at the race start is free to ride and leaves the timer on any paid cycle rental unchanged. Riding does not add walking distance.
+[Chautari](../src/lounge/foothills.ts) starts on the gate landing. Turn around to face downhill. The bus stops beside the steps and returns to the tunnel through the open terraces. The market to the left has the [card houses](../src/lounge/village.ts), board games, Chiya Pasal, clothing and shoe shops, rentals, police and a health centre. The homes to the right have Carrom, table tennis, football, volleyball, street games and Bishnu Baba. Tap Play at a game or walk through its doorway. Jewellery is on Durbar Marg in Kathmandu.
+
+The old [highland trails](../src/lounge/highlands.ts) are no longer part of this village. Horse riding and the [fishing pier](../src/lounge/fishing.ts) are retained for future use in Pokhara and are unavailable in Chautari.
 
 [Highland Gallop](../src/lounge/gallop.ts) is an original local arcade sprint, preset `highland-gallop-v1`. The player runs 98 metres at 7 m/s after a three-second countdown. Press Jump or Space before each of five rails. Each jump lasts one second and must clear 0.65 m when crossing the rail. A miss adds 0.85 seconds. Two computer riders finish in 14.70 and 15.55 seconds. The best time is saved on the device, separate from the wallet and catalog results.
 

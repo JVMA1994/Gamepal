@@ -23,7 +23,7 @@ import {
 } from './northCourt';
 import { courtLevel, templeFootprints } from './maruCourt';
 import { bridge, streetAt, onStreet, yatkhaEnd } from './dallu';
-import { shortcut, upperLevel, lakeStops, lakeBounds, lakeBlocked, lakeLabel } from './lakesidePath';
+import { pondLevel, shortcut, upperLevel, lakeStops, lakeBounds, lakeBlocked, lakeLabel } from './lakesidePath';
 import {
   onSpan,
   underSpan,
@@ -179,7 +179,7 @@ export function oldTownGround(x: number, z: number, deck = false) {
   }
   x -= squareX;
   z -= squareZ;
-  if (x < -282) return 0.075 + (deck ? upperLevel(x, z) : 0) + bridgeLevel(x, z, deck);
+  if (x < -282) return 0.075 + pondLevel(x,z) + (deck ? upperLevel(x, z) : 0) + bridgeLevel(x, z, deck);
   const level = courtLevel(x, z) ?? northLevel(x, z);
   if (level !== undefined && level >= 0) return 0.075 + level;
   return 0.075 + terraceLevel(x, z);

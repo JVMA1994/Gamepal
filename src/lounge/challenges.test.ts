@@ -2,14 +2,10 @@ import { expect, it } from 'vitest';
 import { advance, aim, flick, makeRound, period, sweetSpot, tap, swing, biyoView, tossHeight, windowSize, onTarget } from './challenges';
 import { travel, floorHeight } from './terrain';
 
-it('crosses the east bridge both ways and stops at the banks',()=>{
-  const start={x:51,z:8.9};
-  const end=travel(start,16,0);
-  expect(end.x).toBeCloseTo(67);
-  expect(floorHeight(59,8.9)).toBeCloseTo(-.44);
-  expect(travel(end,-16,0).x).toBeCloseTo(51);
-  expect(travel({...start,z:7},16,0).x).toBeLessThanOrEqual(53);
-  expect(travel({x:59,z:8.9},0,4).z).toBeLessThan(10.3);
+it('connects the village games to the central road on level ground',()=>{
+  const end=travel({x:5.75,z:11},-54,0);
+  expect(end.x).toBeCloseTo(-48.25);
+  expect(floorHeight(end.x,end.z)).toBe(0);
 });
 it('scores one timed hit, including catches and misses',()=>{
   for(const [t,score,reason] of [[0,68,'Past the catcher'],[-.1,0,'Caught!'],[-.6,0,'Too early']] as const){

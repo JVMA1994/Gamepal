@@ -8,16 +8,16 @@ function bank(f: (typeof flights)[number], s: number, end: boolean, offset: numb
   const width = end ? f.nextWidth : f.width;
   const x = f.x + (end ? f.shift : 0) + s * (width + offset);
   const d = end ? f.next : f.start;
-  return [
-    x,
+  const y =
     h -
-      0.28 -
-      Math.min(
-        h + 0.5,
-        offset * (0.14 + 0.008 * offset) + Math.min(offset, 5) * 0.28 * Math.sin(d * 0.127 + s),
-      ),
-    -d,
-  ];
+    0.28 -
+    Math.min(
+      h + 0.5,
+      offset * (0.14 + 0.008 * offset) + Math.min(offset, 5) * 0.28 * Math.sin(d * 0.127 + s),
+    );
+  // Taper the hillside down behind the park retaining wall, including tree roots.
+  const cut = s > 0 ? Math.min(1, Math.max(0, (x - 9) / 5), Math.max(0, (59 - d) / 14)) : 0;
+  return [x, y - Math.max(0, y + 0.1) * cut, -d];
 }
 export function hillside() {
   const m = villageMesh(true);

@@ -60,6 +60,7 @@ const labels: Record<keyof Look, string> = {
   hat: 'Hats',
   hatColor: 'Hat color',
   hatTrim: 'Hat trim',
+  shoeColor:'Shoes',
   fabric: 'Main color',
   trim: 'Accent color',
   glasses: 'Glasses',
@@ -120,6 +121,7 @@ const names: Record<keyof typeof palettes, string[]> = {
   shadow: ['None', 'Copper', 'Rose', 'Violet', 'Ocean', 'Jade', 'Smoky', 'Bronze'],
   glitter: ['None', 'Gold', 'Silver', 'Pink', 'Lilac', 'Mint'],
   blush: ['None', 'Rose', 'Peach', 'Berry', 'Clay', 'Orchid'],
+  shoeColor:['Match outfit','Ivory','Black','Leather','Red','Blue','Green','Gold'],
   fabric: ['Blue', 'Teal', 'Purple', 'Cherry', 'Orange', 'Yellow', 'Slate', 'Ivory', 'Burgundy', 'Black'],
   trim: ['Cream', 'Gold', 'Red', 'Pink', 'Mint', 'Blue', 'Purple', 'Black'],
 };
@@ -161,7 +163,8 @@ export default function Character() {
   const { width, height } = useWindowDimensions();
   const wide = width > height || width >= 820;
   const {section}=useLocalSearchParams<{section?:string}>();
-  const [tab, setTab] = useState<Tab>(section==='jewellery'?'Gear':section==='clothing'?'Style':'Looks');
+  const villageShop = section === 'clothing' || section === 'shoes';
+  const [tab, setTab] = useState<Tab>(section === 'jewellery' ? 'Gear' : villageShop ? 'Style' : 'Looks');
   const [gear, setGear] = useState<GearTab>(section==='jewellery'?'earrings':'glasses');
   const [customizing, setCustomizing] = useState(false);
   const [focus, setFocus] = useState<Focus>(section==='jewellery'?'Face':'Full');
@@ -368,10 +371,10 @@ export default function Character() {
         <View style={s.header}>
           {action('Back without saving', back, '‹')}
           <Text style={[s.title, { flex: 1, fontSize: width < 430 ? 19 : 24 }]}>
-            {width < 350 ? 'Studio' : width < 520 ? 'Character' : 'Character studio'}
+            {villageShop ? (section === 'shoes' ? 'Shoe shop' : 'Clothing shop') : width < 350 ? 'Studio' : width < 520 ? 'Character' : 'Character studio'}
           </Text>
           {action('Reset changes', () => saved && setLook(saved), 'Reset')}
-          {action('Randomize', () => setLook(shuffleLook(look.frame)), width < 370 ? '⚄' : 'Shuffle')}
+          {!villageShop && action('Randomize', () => setLook(shuffleLook(look.frame)), width < 370 ? '⚄' : 'Shuffle')}
           {action('Save character', save, 'Save', true, !saved)}
         </View>
         {!!error && (
@@ -385,7 +388,7 @@ export default function Character() {
               <Stage look={look} focus={focus} setFocus={setFocus} />
             </View>
             <View style={[s.panel, wide && { flex: 1.11 }]}>
-              <View style={s.nav}>
+              {!villageShop && <View style={s.nav}>
                 {tabs.map((item) => (
                   <Pressable
                     key={item}
@@ -415,7 +418,7 @@ export default function Character() {
                     </Text>
                   </Pressable>
                 ))}
-              </View>
+              </View>}
               {tab === 'Gear' && (
                 <View style={s.gearNav}>
                   {gearTabs.map((key) => (
@@ -525,10 +528,13 @@ export default function Character() {
                 )}
                 {tab === 'Style' && (
                   <>
-                    {row('outfit')}
-                    {colors('fabric')}
-                    {colors('trim')}
-                    {action(
+                    {section !== 'shoes' && <>
+                      {row('outfit')}
+                      {colors('fabric')}
+                      {colors('trim')}
+                    </>}
+                    {section !== 'clothing' && colors('shoeColor')}
+                    {!villageShop && action(
                       'Choose a hat',
                       () => {
                         setGear('hat');

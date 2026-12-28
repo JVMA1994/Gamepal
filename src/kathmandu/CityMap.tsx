@@ -1,3 +1,4 @@
+import { inside, skateStop } from '../games/skate/park';
 import { stairApproach } from './transit';
 import { pond, pier, flights, landings } from './lakesidePath';
 import { bridgeZ, foot, farFoot, police, whiteShrine } from './jamalPath';
@@ -46,6 +47,7 @@ const searchLabel = (d: Place) =>
   d.name + ' ' + (d.local ?? '') + (inMarg(d) ? ' Durbar Marg दरबार मार्ग' : '');
 const places: Place[] = [
   maru,
+  skateStop,
   hillStop,
   destinations[0],
   ...heritageStops.slice(1),
@@ -173,11 +175,13 @@ export function CityMap({
   const results = places.filter((d) => searchLabel(d).toLowerCase().includes(query.trim().toLowerCase()));
   const route = useMemo(() => {
     const side = Math.sign(player.x - stairAt(-player.z).x) || 1;
-    if (player.z < 0 && selected === hillStop) return [player, ...stairPath(player.z, side, true), hillStop];
+    if (player.z < 0 && !inside(player.x, player.z) && selected === hillStop)
+      return [player, ...stairPath(player.z, side, true), hillStop];
     const approach = { ...stairApproach, x: side * stairApproach.x };
-    const start = player.z < 0 ? approach : player;
+    const start = player.z < 0 && !inside(player.x, player.z) ? approach : player;
     const points = streetRoute(start, selected === hillStop ? approach : selected, canWalk);
-    if (player.z < 0) points.unshift(player, ...stairPath(player.z, side, false), start);
+    if (player.z < 0 && !inside(player.x, player.z))
+      points.unshift(player, ...stairPath(player.z, side, false), start);
     if (selected === hillStop) points.push(...stairPath(0, side, true), hillStop);
     return points;
   }, [player, selected]);

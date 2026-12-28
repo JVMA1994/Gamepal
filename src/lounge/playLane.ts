@@ -25,14 +25,7 @@ export function laneGround(m:VillageMesh){
       m.box(x+.9,.012,z, .07,.01,2.6,'#E35639');
     }
     if(game==='Chungi')ring(m,x,z,.94,'#FFFDF1');
-    // Bamboo bunting behind the play area.
-    for(const s of [-1,1])m.box(x+4.35*s,0,z-3.01,.08,3.5,.08,'#805A30');
-    for(let i=0;i<18;i++){
-      const at=(j:number):V=>[x-4.35+j*8.7/18,3.46-.64*Math.sin(j*Math.PI/18),z-3];
-      const [a,b,c]=at(i+.5);
-      m.branch(at(i),at(i+1),.015,.015,'#613B26');
-      m.tri(at(i),at(i+.9),[a,b-.38,c+.065],colors[i%7]);
-    }
+
   }
 }
 

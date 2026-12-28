@@ -2,15 +2,15 @@ import type { VillageMesh, V } from './mesh';
 
 // The entrance looks east along the sports lane. Depth is positive toward
 // the village, and lateral offsets run to the right when looking at the door.
-export const station = { x: -53, z: 6.3, half: 5.65, depth: 5.2 };
+export const station = { x: 22, z: 26, half: 5.65, depth: 5.2 };
 const van = { x: station.x + 1, z: station.z + 7.75 };
 export const stationView = {x:station.x+6.3,z:station.z+1.6,angle:Math.PI/2};
 export const officers = [
-  { x:-50.9, z:3.2, yaw:1.15, stick:true },
-  { x:-49.6, z:4.2, yaw:3.78, stick:false },
-  { x:-50.4, z:8.6, yaw:1.83, stick:true },
-  { x:-48.1, z:10.7, yaw:2.54, stick:false },
-  { x:-49.6, z:12, yaw:1.35, stick:true },
+  { x:24.1, z:22.9, yaw:1.15, stick:true },
+  { x:25.4, z:23.9, yaw:3.78, stick:false },
+  { x:24.6, z:28.3, yaw:1.83, stick:true },
+  { x:26.9, z:30.4, yaw:2.54, stick:false },
+  { x:25.4, z:31.7, yaw:1.35, stick:true },
 ];
 
 export function stationHeight(x:number,z:number) {

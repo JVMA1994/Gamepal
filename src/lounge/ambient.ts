@@ -1,35 +1,26 @@
 import { elevation, farmers } from './highlands';
-import { fishers } from './pier';
+import { shepherds, marketLevel, roadCenter,stopZ, mountainFloor } from './foothills';
 import { lanePlayers } from './playLane';
-import { busAt, clamp01, swingAt, type Gesture, type Point } from './life';
+import { busAt, clamp01, type Gesture, type Point } from './life';
 import { villageMesh, type V } from './mesh';
 
 type Resident=Point & {y:number;yaw:number;stride:number;slot:number;size:number;gesture?:Gesture};
 export const laneStart=9;
 export const farmerStart=laneStart+lanePlayers;
-export const residentCount=farmerStart+farmers.length+fishers.length;
+export const residentCount=farmerStart+farmers.length+shepherds.length;
 export function residents(clock:number,rain:number,bus=busAt(clock)){
   const people:Resident[]=[];
   function add(slot:number,x:number,z:number,yaw:number,gesture?:Gesture,size=.36,y=0,stride=0){
     people.push({slot,x,z,yaw,gesture,size,y,stride});
   }
-  add(0,-14.19,16.32,.54,'Tea');
-  add(1,-10.1,16.32,-.6,'Tea');
-  add(2,-12.2,14,0,'Wave');
+  add(0,20.81,12.32,.54,'Tea');
+  add(1,24.9,12.32,-.6,'Tea');
+  add(2,22.8,10,0,'Wave');
   for(let i=0;i<2;i++){
-    const t=clamp01((bus.time-9.3-i*1.4)/5);
-    if(t===0)continue;
-    const returnTrip=clamp01((bus.time-16-i*.7)/3);
-    const f=t-returnTrip;
-    if(f<=0)continue;
-    add(3+i,-22.7-(3.05+i*1.55)*f,20.42+1.04*f,returnTrip>0?1.92:-1.22,undefined,.34,0,f<1?.65*Math.sin(clock*8):0);
+    const f=clamp01((bus.time-11.2-i*.7)/2.7)-clamp01((bus.time-16-i*.7)/3);
+    if(f>0)add(3+i,roadCenter+1.3+(2.3+i*1.5)*f,stopZ-1.25-1.55*f,bus.time>16?-1:2,undefined,.34,marketLevel,f<1?.65*Math.sin(clock*8):0);
   }
-  const shelter=clamp01(rain);
-  for(let i=0;i<4;i++){
-    const x=[16.38,17.68,9,20][i], z=[15,15,14,13][i];
-    add(5+i,x+(22+i*.94-x)*shelter,z+(12.99-z)*shelter,i===0?1.57:i===1?-1.57:0,
-      shelter>0 && shelter<1?undefined:i<2?'Sit':'Wave',.26,0,shelter>0 && shelter<1?Math.sin(clock*11):0);
-  }
+  for(let i=0;i<4;i++)add(5+i,[-17,-16,-39,-29][i],22,i%2?-1.5:1.5,rain?'Namaste':'Wave',.26);
   return people;
 }
 
@@ -39,28 +30,24 @@ export function animalState(){
 
 export function motionMesh(clock:number,dt:number,viewer:Point,state:ReturnType<typeof animalState>,rain:number,tea:boolean,bus=busAt(clock)){
   const m=villageMesh(true),{box,crown,branch,tri}=m;
-  const swing=swingAt(clock);
-  box(13,swing.y-.09,swing.z,1.04,.09,.47,'#914928');
-  for(const side of [-1,1])branch([13+.42*side,4.6,15],[13+.49*side,swing.y,swing.z],.026,.026,'#f4d491');
   for(let i=0;i<2;i++){
-    const x=(i?20:9)+Math.sin(clock*.8+i)*1.3+1,z=i?13:14,y=6+i+Math.sin(clock+i)*.51;
+    const x=(i?-29:-39)+Math.sin(clock*.8+i)*1.3+1,z=22,y=6+i+Math.sin(clock+i)*.51;
     if(rain>0)continue;
-    branch([i?20:9,1.12,z],[x,y,z-1],.008,.008,'#f9edcb');
+    branch([i?-29:-39,1.12,z],[x,y,z-1],.008,.008,'#f9edcb');
     const top:V=[x,y+.68,z-1], bottom:V=[x,y-.78,z-1];
     for(const side of [-1,1])tri(top,bottom,[x+side*.62,y+.05,z-1.1],side>0?'#ef4944':'#ffc738');
     branch(bottom,[x+.35*Math.sin(clock*4),y-1.63,z-1],.032,.016,'#d03941');
   }
   for(let i=0;i<5;i++){
     const t=(clock*.52+i/5)%1;
-    crown(-11.53+.1*Math.sin(4*t+clock),1.57+.8*t,14.84,.06+t*.063,'#e7dfce');
+    crown(23.47+.1*Math.sin(4*t+clock),1.57+.8*t,10.84,.06+t*.063,'#e7dfce');
   }
-  for(const x of [-14.19,-10.1,...(tea?[-13.18]:[])]){
-    box(x,.86,16.79,.14,.17,.14,'#e7d3ae');
-    box(x,1.031,16.79,.114,.01,.114,'#94543a');
+  for(const x of [20.81,24.9,...(tea?[21.82]:[])]){
+    box(x,.86,12.79,.14,.17,.14,'#e7d3ae');
+    box(x,1.031,12.79,.114,.01,.114,'#94543a');
   }
-  if(!bus.open && bus.x>-60 && bus.visible)box(bus.x+1.3,.56,bus.z+1.23,.92,2.42,.05,'#348a91');
   for(let i=0;i<9;i++){
-    const bird=i>=4, homeX=bird?2+(i-6)*.57:-8+i*.68,homeZ=bird?5+i%2:9+i%2;
+    const bird=i>=4, homeX=bird?-16+(i-6)*.57:-33+i*.68,homeZ=bird?5+i%2:22+i%2;
     if(Math.hypot(viewer.x-homeX,viewer.z-homeZ)<2 && clock-state.fright[i]>5)state.fright[i]=clock;
     const age=clock-state.fright[i],away=Math.sin(Math.PI*clamp01(age/5));
     const x=homeX+away*(i%2?2:-2),z=homeZ+away*2.1,y=.18+(bird?away*3.6:Math.abs(Math.sin(clock*13))*.1*away);
@@ -82,7 +69,7 @@ export function motionMesh(clock:number,dt:number,viewer:Point,state:ReturnType<
   dog.x+=(target.x-dog.x)*speed*dt/(gap||1);
   dog.z+=(target.z-dog.z)*speed*dt/(gap||1);
   for(let i=0;i<4;i++){
-    const goat=i>1, x=goat?i*2+2:i?-4:dog.x,z=goat?13+i: i?10:dog.z;
+    const goat=i>1, x=goat?i*2-24:i?-9:dog.x,z=goat?13+i: i?10:dog.z;
     const sleep=!goat && (i===1||!follow&&gap<.2);
     const y=sleep?.18:goat?.64:.45,color=['#ba7438','#efe1c5','#f5e9cf','#62473c'][i];
     const head=goat?y-.15+.31*Math.sin(clock*1.4+i):sleep?.16:y+.24;
@@ -101,9 +88,9 @@ export function motionMesh(clock:number,dt:number,viewer:Point,state:ReturnType<
   for(let i=0;i<240*rain;i++){
     const x=viewer.x+((i*31.81)%22)-11;
     const z=viewer.z+((i*23.53)%24)-12;
-    const y=elevation(z)+8-((clock*8+i*5.39)%8);
-    if(y<3 && ((Math.abs(x+12)<3 && Math.abs(z-14)<2) ||
-       (Math.abs(x-23.4)<3.65 && Math.abs(z-14.55)<2.09)))continue;
+    const y=mountainFloor(x,z)+8-((clock*8+i*5.39)%8);
+    if(y<3 && ((Math.abs(x-23)<3 && Math.abs(z-10)<2) ||
+       (Math.abs(x-49)<3.65 && Math.abs(z-10)<2.09)))continue;
     tri([x,y,z],[x+.016,y,z],[x-.065,y+.34,z+.028],'#d4e6ed');
   }
   return m.vertices();

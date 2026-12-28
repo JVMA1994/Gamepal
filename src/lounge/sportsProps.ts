@@ -2,6 +2,27 @@ import { villageMesh, type VillageMesh, type V } from './mesh';
 import { circles, tennis, type Sport } from './sportsCircles';
 
 export function dressSports(m:VillageMesh) {
+  for(const c of circles){
+    if(c.sport==='table-tennis')continue;
+    const football=c.sport==='football', half=football?4.9:4.15;
+    m.box(c.x,-.035,c.z,2*half+.85,.04,7.55,'#be874e','#d6ac75');
+    for(const s of [-1,1]){
+      m.box(c.x,.006,c.z+3.2*s,half*2,.009,.046,'#f5dfbb');
+      m.box(c.x+half*s,.006,c.z,.05,.009,6.4,'#f5dfbb');
+      if(football){
+        for(const d of [-1,1])m.box(c.x+half*s,0,c.z+d*1.18,.104,1.74,.106,'#805134');
+        m.box(c.x+half*s,1.7,c.z,.12,.1,2.55,'#e5c690');
+      }else{
+        m.box(c.x,0,c.z+s*3.18,.094,2.28,.1,'#8e5f31');
+        m.box(c.x,2.22,c.z+s*3.18,.12,.12,.13,'#bd3423');
+      }
+    }
+    if(!football){
+      for(let i=-20;i<=20;i++)m.box(c.x,1.4,c.z+i*.15,.016,.59,.014,'#443934');
+      for(let i=0;i<=4;i++)m.box(c.x,1.4+i*.145,c.z,.02,.017,6.24,'#443934');
+      m.box(c.x,1.98,c.z,.04,.064,6.34,'#fff1dc');
+    }
+  }
   const {x,z}=tennis;
   for(const dx of [-1.03,1.03])for(const dz of [-.57,.57])
     m.box(x+dx,0,z+dz,.09,.73,.09,'#444b48');

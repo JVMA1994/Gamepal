@@ -2,7 +2,7 @@ import { retailFront } from './retail';
 import { mallGlass, showrooms } from './durbarMall';
 import { street, monument } from './boulevard';
 import { hotel, waterShow } from './soltini';
-import { officer } from './trafficPolice';
+import { station } from './trafficPolice';
 import { lakeTraffic, trafficLengths } from './jamalPath';
 import { stairApproach, bays, banyan, busPark } from './transit';
 import {
@@ -166,8 +166,7 @@ describe('Durbar Marg', () => {
       hotel,
       waterShow,
       mallGlass,
-      () => officer(true),
-      () => officer(false),
+      station,
       ...shops.map((shop) => () => retailFront(shop)),
     ]) {
       const mesh = make();
@@ -238,7 +237,7 @@ describe('Basantapur', () => {
         }
     }
     for (const p of [yatkhaDog, yatkhaTree]) expect(canWalk(p.x, p.z)).toBe(false);
-    expect(canWalk(6.2, 3.2)).toBe(false);
+    expect(canWalk(6.2, 3.2)).toBe(true); // cleared approach to the skate gate
     expect(canWalk(-6.31, 2.05)).toBe(false);
   });
   it('can resume travel from either side of the narrow lane', () => {

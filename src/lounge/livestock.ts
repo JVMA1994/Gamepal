@@ -1,14 +1,28 @@
 import { hillside, highlands, pasture, pens } from './highlands';
 import { villageMesh } from './mesh';
 
-export type Breed='cow'|'goat'|'hen'|'horse'|'donkey'|'yak'|'grey'|'bay';
-const coats:Record<Breed,string>={cow:'#FFEDD0',goat:'#EFDDAD',hen:'#DC6525',horse:'#B45D30',donkey:'#89786D',yak:'#3A2929',grey:'#CCC3B5',bay:'#64302A'};
+export type Breed='dog'|'cow'|'goat'|'hen'|'horse'|'donkey'|'yak'|'grey'|'bay';
+const coats:Record<Breed,string>={dog:'#513831',cow:'#FFEDD0',goat:'#EFDDAD',hen:'#DC6525',horse:'#B45D30',donkey:'#89786D',yak:'#3A2929',grey:'#CCC3B5',bay:'#64302A'};
 const dark='#291E21', cream='#FFF1CC', red='#BF2923', gold='#FFBD37';
 export function animalMesh(kind:Breed) {
   const m=villageMesh(true);
   const {box,branch,crown}=m;
   const coat=coats[kind],hen=kind==='hen',goat=kind==='goat',yak=kind==='yak',pack=kind==='donkey';
-  if(hen){
+  const dog=kind==='dog';
+  if(dog){
+    branch([0,.49,-.3],[0,.51,.25],.16,.2,coat);
+    crown(0,.55,.24,.226,cream);
+    crown(0,.74,.35,.213,coat);
+    branch([0,.7,.45],[0,.66,.63],.13,.088,cream);
+    crown(0,.69,.63,.064,dark);
+    branch([0,.55,-.35],[.04,.86,-.49],.088,.073,coat);
+    branch([.04,.86,-.49],[0,.89,-.25],.086,.036,cream);
+    for(const s of [-1,1]){
+      branch([.14*s,.83,.32],[.21*s,1.05,.27],.105,0,coat);
+      crown(s*.112,.786,.49,.042,dark);
+      crown(s*.115,.826,.49,.026,'#da9955');
+    }
+  }else if(hen){
     crown(0,.31,0,.27,coat);crown(0,.53,.19,.151,coat);
     branch([0,.49,.3],[0,.46,.45],.077,0,gold);
     for(let i=0;i<3;i++)crown(0,.64,.12+i*.067,.062,red);
@@ -64,7 +78,11 @@ export function animalMesh(kind:Breed) {
     }
   }
   const legs=m.length;
-  if(!hen)for(const s of [-1,1])for(const d of [-1,1]){
+  if(dog)for(const s of [-1,1])for(const d of [-1,1]){
+    branch([s*.113,.5,d*.26],[s*.113,.08,d*.26],.075,.046,coat);
+    crown(s*.113,.059,d*.26,.076,cream);
+  }
+  if(!hen&&!dog)for(const s of [-1,1])for(const d of [-1,1]){
     const x=s*.2,z=d*.48;
     branch([x,1,z],[x,.43,z-.065],.142,.077,coat);
     branch([x,.46,z-.065],[x,.08,z],.077,.055,goat?dark:coat);

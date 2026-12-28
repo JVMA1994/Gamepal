@@ -1,20 +1,6 @@
 import {expect,it} from 'vitest';
 import { fishingWallet,initialWallet,readWallet } from '../arcade/shop';
 import { aimPoint, cooldown, hooked, targets,fishTypes,fishing,spearRound,swimming,thrust } from './fishing';
-import { arrival,nearby } from './life';
-import { travel,floorHeight } from './terrain';
-
-it('walks out from Volleyball, stops at the edge and returns to land',()=>{
-  const start=arrival('Fishing pier');
-  expect(nearby(start)).toBe('Fishing pier');
-  const end=travel({x:91,z:10},0,23);
-  expect(end.z).toBeGreaterThan(28);
-  expect(end.z).toBeLessThan(28.7);
-  expect(floorHeight(end.x,end.z)).toBeCloseTo(.06);
-  expect(travel(end,0,-9).z).toBeLessThan(20);
-  expect(travel({x:97,z:23},0,5).z).toBeLessThanOrEqual(24);
-});
-
 it('charges once for five minutes and credits each timed reel once, even on reload',()=>{
   const poor={...initialWallet,coins:4};
   expect(fishingWallet(poor,'start',0,()=>0)).toBe(poor);

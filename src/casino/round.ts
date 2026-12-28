@@ -21,7 +21,7 @@ export const instructions: Record<GameId, string> = {
   video:
     'Hold any cards and draw once. From a pair to a straight flush, returns are 2, 3, 4, 5, 7, 10, 16 and 30×.',
   roulette:
-    'Red, black, odd or even return 2×. A single number returns 36×. Zero wins only on a straight pick.',
+    'Tap to add or remove bets. Each costs one stake. Red, black, odd or even return 2×. A single number returns 36×. Zero wins only on a straight pick.',
   wheel:
     'Pick a multiplier. The wheel has 24 slices. 1, 2, 5, 10, 20 and 40 appear 12, 6, 3, 1, 1 and 1 times. Win the multiple plus your stake.',
   craps:
@@ -118,6 +118,8 @@ export type Round = {
   stake: number;
   wager: number;
   choice: string;
+  bets?: string[];
+  history?: number[];
   selected: number[];
   phase: 'ready' | 'turn' | 'done';
   deck: number[];
@@ -175,7 +177,19 @@ export const starting = (id: GameId) =>
       : id === 'keno'
         ? 'Draw'
         : 'Deal';
+export const picks = (s: Round) => s.bets ?? [s.choice];
+export const totalStake = (s: Round) => s.stake * (s.id === 'roulette' ? picks(s).length : 1);
 export function canStart(s: Round) {
+  if (s.id === 'roulette') {
+    const list = picks(s);
+    return (
+      s.phase !== 'turn' &&
+      list.length > 0 &&
+      new Set(list).size === list.length &&
+      list.every((b) => options.roulette!.includes(b)) &&
+      totalStake(s) <= s.chips
+    );
+  }
   return (
     s.phase !== 'turn' &&
     s.chips >= s.stake * (['three', 'stud'].includes(s.id) ? 2 : 1) &&
@@ -238,12 +252,14 @@ export function play(state: Round, action: string, rng: () => number): Round {
   if (extra > state.chips) return state;
   const s: Round = first
     ? {
-        ...initial(id, state.chips - stake, bank),
+        ...initial(id, state.chips - totalStake(state), bank),
+        bets: state.bets,
+        history: state.history,
         phase: 'turn',
         selected: id === 'keno' ? selected : [],
         choice,
         stake,
-        wager: stake,
+        wager: totalStake(state),
       }
     : {
         ...state,
@@ -278,8 +294,16 @@ export function play(state: Round, action: string, rng: () => number): Round {
     s.numbers = [n];
     if (id === 'wheel') return done(Number(choice) === n ? 1 + n : 0, 'Big Six · ' + n);
     const color = n === 0 ? 'Green' : reds.includes(n) ? 'Red' : 'Black';
-    const win = n > 0 && (choice === color || choice === (n % 2 ? 'Odd' : 'Even'));
-    return done(win ? 2 : String(n) === choice ? 36 : 0, color + ' ' + n);
+    const returns = picks(s).reduce((sum, bet) => {
+      const outside = n > 0 && (bet === color || bet === (n % 2 ? 'Odd' : 'Even'));
+      return sum + stake * (outside ? 2 : bet === String(n) ? 36 : 0);
+    }, 0);
+    return {
+      ...done(0, color + ' ' + n),
+      history: [n, ...(s.history ?? [])].slice(0, 10),
+      chips: s.chips + returns,
+      net: returns - s.wager,
+    };
   }
   if (id === 'keno') {
     s.numbers = shuffled(80, rng)

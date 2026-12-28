@@ -1,3 +1,4 @@
+import { inside, onApron } from '../games/skate/park';
 import { busPark, parkWalk } from './transit';
 import { shortcut, lakeLine, guideIndex, upperLevel, flyoverExit } from './lakesidePath';
 import { bridgeLevel, forkLine, onSpan, underSpan, foot, bridgeZ } from './jamalPath';
@@ -217,7 +218,11 @@ export const beds = [-1, 1].flatMap((side) =>
 export const fountains = [-17, 17];
 export const stairStart = palaceZ - 8;
 export const canRide = (z: number, x = 0, deck = false) =>
-  !deck && z >= 0 && (!inMarg({ x, z }) || z < stairStart) && !bridgeLevel(x - squareX, z - squareZ);
+  !deck &&
+  !inside(x, z) &&
+  z >= 0 &&
+  (!inMarg({ x, z }) || z < stairStart) &&
+  !bridgeLevel(x - squareX, z - squareZ);
 export function palaceHeight(x: number, z: number) {
   if (Math.abs(x) > 5 || z < stairStart || z > palaceZ) return 0;
   return Math.min(14, Math.floor((z - stairStart) / 0.4) + 1) * 0.16;
@@ -355,7 +360,7 @@ export function streetRoute(
   // centre through bends instead of cutting through the Durbar Marg links.
   function anchor(p: Point) {
     if (inSquare(p)) return { d: roadLength, point: along(roadLength), endpoint: true };
-    if (p.z <= 14 || (p.x < -13 && p.z < 34)) return { d: 0, point: along(0), endpoint: true };
+    if (p.z <= 14 || inside(p.x,p.z) || onApron(p.x,p.z) || (p.x < -13 && p.z < 34)) return { d: 0, point: along(0), endpoint: true };
     const q = streetAt(p.x, p.z);
     if (q) return { d: q.distance, point: along(q.distance), endpoint: false };
   }
@@ -469,7 +474,8 @@ function searchGrid(from: Point, to: Point, clear: (x: number, z: number) => boo
       const x = node.x + dx,
         z = node.z + dz,
         id = key(x, z);
-      if (z < 0 || seen.has(id) || !clear(x, z) || !clear(x - dx * 0.5, z - dz * 0.5)) continue;
+      if ((z < 0 && !inside(x, z)) || seen.has(id) || !clear(x, z) || !clear(x - dx * 0.5, z - dz * 0.5))
+        continue;
       seen.add(id);
       queue.push({ x, z, parent: i });
     }

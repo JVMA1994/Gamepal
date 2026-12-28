@@ -10,7 +10,7 @@ import { cropMesh, orchardTree } from './plants';
 import { fieldMesh, valleyMesh, yardMesh } from './valley';
 
 import {sites,layout,requiredLevel,level} from './land';
-import {busMesh} from '../lounge/riverside';
+import {busMesh} from '../lounge/market';
 const fragment=`
 precision highp float;
 varying vec3 world;

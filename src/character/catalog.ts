@@ -231,6 +231,7 @@ export const palettes = {
     '#881636',
     '#15202d',
   ],
+  shoeColor: ['Original','#fff6df','#252334','#9c5032','#d03339','#1b65ce','#0a886e','#ffc132'],
   trim: ['#fff4cc', '#ffce39', '#fc3c42', '#ff84ae', '#53f0ea', '#4082ff', '#712dba', '#161531'],
 } as const;
 export type Look = { [K in keyof typeof choices]: (typeof choices)[K][number] } & {
@@ -290,6 +291,7 @@ const base: Look = {
   iris: '#46231e',
   lipstick: '#951b38',
   fabric: '#1561cd',
+  shoeColor:'Original',
   trim: '#ffce39',
 };
 function preset(name: string, frame: Look['frame'], look: Partial<Look>) {

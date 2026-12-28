@@ -1,7 +1,17 @@
 import { describe, it, expect } from 'vitest';
 import { canRide, streetRoute } from './avenue';
 import { canWalk, ground, type Point } from './hill';
-import { enteringRosie, rosieDoorstep, ason, bridgeStep, oldTownLabel, lakeViews, jamalViews, squareX, squareZ } from './oldTown';
+import {
+  enteringRosie,
+  rosieDoorstep,
+  ason,
+  bridgeStep,
+  oldTownLabel,
+  lakeViews,
+  jamalViews,
+  squareX,
+  squareZ,
+} from './oldTown';
 import { lakeBounds, flights, landings, pier, pond, flyoverHeight } from './lakesidePath';
 import { houses, laneMesh } from './basantapur';
 import { inCameraPath, lakeTraffic, trafficLengths } from './jamalPath';
@@ -32,6 +42,24 @@ function follow(start: Walker, path: Point[], ride = false) {
   return p;
 }
 describe('Rani Pokhari and the two Jamal bridges', () => {
+  it('walks through the aligned gate, up the eleven steps and back without stepping into water', () => {
+    const start = { ...w(-398, pond.z), deck: false };
+    const end = follow(start, [w(-432, pond.z)]);
+    expect(oldTownLabel(end)).toBe('Rani Pokhari');
+    expect(ground(end.z, end.x)).toBeCloseTo(1.885);
+    expect(canWalk(end.x, end.z + 1.7)).toBe(false);
+    follow(end, [w(-398, pond.z)]);
+    for (const x of [-399.35, -386.65]) expect(canWalk(squareX + x, squareZ - 46)).toBe(false);
+    expect(canWalk(squareX - 469, squareZ + 38.22)).toBe(false);
+  });
+  it('takes both westbound lanes past the back of Mayalu hall before recycling', () => {
+    for (const lane of [2, 3]) {
+      const end = lakeTraffic(lane, trafficLengths[lane]);
+      expect(end.x).toBeGreaterThan(-595);
+      expect(end.x).toBeLessThan(-553);
+      expect(end.z).toBeLessThan(11);
+    }
+  });
   it('enters Rosie on the final step toward either door and returns outside', () => {
     expect(enteringRosie(lakeViews[5], 1)).toBe(false);
     expect(enteringRosie(rosieDoorstep, 1)).toBe(false);

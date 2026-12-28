@@ -4,14 +4,15 @@ import { games } from '../data/games';
 import { facing, houses, houseFront, enteredHouse, porch, doorway } from './village';
 import { expect, it } from 'vitest';
 import { freeSpot, moveWalkers, avatarDiameter } from './walking';
-import { platform, floorHeight, stair, travel, tree } from './terrain';
+import { platform, floorHeight, travel, tree } from './terrain';
 
-it('crosses seven treads both ways and stops at the retaining wall',()=>{
-  const top=travel({x:5,z:1},0,-6);
-  expect(floorHeight(top.x,top.z)).toBeCloseTo(stair.count*stair.rise);
-  const bottom=travel(top,0,6);
-  expect(floorHeight(bottom.x,bottom.z)).toBe(0);
-  expect(floorHeight(0,travel({x:0,z:1},0,-6).z)).toBe(0);
+it('crosses all four curved terrace risers without a retaining wall',()=>{
+  for(const x of [-29,27]){
+    const p=travel({x,z:-26.95},0,21.15);
+    expect(p.z).toBeCloseTo(-5.8);
+    expect(floorHeight(x,p.z)).toBe(0);
+    expect(travel(p,0,-21.15).z).toBeCloseTo(-26.95);
+  }
 });
 it('reports a trunk impact without crossing it even during a long move',()=>{
   const result=travel({x:tree.x+3,z:tree.z},-5,0);
@@ -24,11 +25,12 @@ it('places every catalog game at a distinct house with a reachable front lane', 
   expect(new Set(houses.map(h => [h.x,h.z].join(','))).size).toBe(games.length);
   for(const h of houses){
     const dir=facing(h), lane = h.z + dir*5.7;
-    // Approach Board Garden from the bridge and the upper street from the stairs.
-    const street = h.game.kind === 'Card' ? -4.2 : 8.9;
-    let p = h.game.kind==='Board' ? travel({x:0,z:20},0,13.5) : travel({x:5,z:5.8},0,street-5.8);
-    p = travel(p,h.x-p.x,0);
-    p = travel(p,0,lane-p.z);
+    const street=h.z===40?32.6:h.z===39?32:h.z===24?15:5;
+    let p=travel({x:5.75,z:-27},0,42);
+    if(h.z===40)p=travel(p,21.65,0);
+    p=travel(p,0,street-p.z);
+    p=travel(p,h.x-p.x,0);
+    p=travel(p,0,lane-p.z);
     expect(p.x).toBeCloseTo(h.x);
     expect(p.z).toBeCloseTo(lane);
     const inside = travel(p,0,-6*dir);
@@ -82,13 +84,12 @@ it('reaches the brick platform from the square and blocks the tall front wall',(
   expect(travel({x:tree.x-1,z:front+1},0,-2).z).toBeGreaterThanOrEqual(front);
 });
 
-it('reaches the station steps from the Chungi lane and can pass the van on grass',()=>{
-  const laneStart={x:-38,z:11.4};
-  const lawn=travel(laneStart,0,6);
+it('reaches the station steps from the shops and can pass the van on grass',()=>{
+  const lawn=travel({x:27.4,z:15},0,21.5);
   const pastVan=travel(lawn,station.x-lawn.x,0);
   expect(pastVan.x).toBeCloseTo(station.x);
   expect(travel(pastVan,0,-8).z).toBeGreaterThan(station.z+8);
-  const approach=travel(lawn,stationView.x-lawn.x,0);
+  const approach=travel({x:27.4,z:15},stationView.x-27.4,0);
   const lane=travel(approach,0,station.z-approach.z);
   const landing=travel(lane,-9,0);
   expect(landing.x).toBeGreaterThan(station.x);

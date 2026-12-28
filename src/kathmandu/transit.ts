@@ -11,6 +11,7 @@ export const gateX = -26;
 export const parkAngle = Math.atan2(busPark.x - bays[0].x, busPark.z - (bays[0].z + bays[1].z) / 2);
 export function parkWalk(x: number, z: number) {
   if (x < -42.3 || z > 32.4) return false;
+  if (Math.hypot(x + 38, z - 11) < .85) return false;
   if (z < 13.6) return z >= 8.35;
   if (Math.hypot(x - banyan.x, z - banyan.z) < 3.05) return false;
   // The shop row borders the east side. Keep the foot gate and driveway open.

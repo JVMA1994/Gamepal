@@ -1,4 +1,4 @@
-import { villageMesh, type V } from '../lounge/mesh';
+import { villageMesh } from '../lounge/mesh';
 import { letters } from './shops';
 const blue = '#187fc4',
   navy = '#21395e',
@@ -54,31 +54,5 @@ export function station() {
   m.box(-7, 0.12, -1.84, 3.66, 3.62, 3.12, cream);
   m.box(-7, 1.19, -0.18, 3.22, 2.12, 0.24, glass);
   m.box(-7, 3.59, -1.64, 4.1, 0.3, 3.92, blue);
-  return m.vertices();
-}
-
-export function officer(traffic: boolean) {
-  const m = villageMesh(true),
-    shirt = traffic ? '#b3daed' : '#3d6598',
-    skin = '#a86545';
-  for (const s of sides) {
-    m.branch([s * 0.17, 0.11, 0], [s * 0.11, 0.94, 0], 0.082, 0.121, navy);
-    m.box(0.17 * s, 0.02, 0.066, 0.19, 0.12, 0.33, '#171e26');
-    const elbow: V = [s * 0.34, 1.11, 0.09];
-    m.branch([0.214 * s, 1.41, 0], elbow, 0.113, 0.087, shirt);
-    const hand: V = traffic && s > 0 ? [0.59, 1.46, 0.18] : [s * 0.25, 0.88, 0.19];
-    m.branch(elbow, hand, 0.084, 0.061, shirt);
-    m.crown(...hand, 0.089, skin);
-  }
-  m.branch([0, 0.84, 0], [0, 1.46, 0], 0.21, 0.266, shirt);
-  m.branch([0, 0.89, 0], [0, 0.986, 0], 0.231, 0.231, glass);
-  m.box(0, 0.92, 0.229, 0.092, 0.057, 0.041, '#e4bc5e');
-  if (traffic) m.branch([-0.14, 0.99, 0.17], [0.158, 1.46, 0.19], 0.041, 0.041, cream);
-  m.crown(0, 1.647, 0, 0.209, skin);
-  for (const s of sides) m.crown(0.073 * s, 1.66, 0.181, 0.02, glass);
-  m.branch([0, 1.73, 0], [0, 1.86, 0], 0.202, 0.23, traffic ? cream : navy);
-  m.branch([0, 1.86, 0], [0, 1.91, 0], 0.23, 0.008, traffic ? cream : navy);
-  m.box(0, 1.733, 0.19, 0.33, 0.034, 0.25, glass);
-  m.crown(0, 1.811, 0.219, 0.045, '#ffbe54');
   return m.vertices();
 }

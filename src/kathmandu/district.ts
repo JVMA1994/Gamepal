@@ -117,21 +117,39 @@ export function approach() {
   const m = villageMesh(true);
   // Tessellate the forecourt for low camera angles at the bottom step.
   for (let x = -17; x < 17; x++)
-    for (let z = 0; z < 8; z++) m.quad([x, 0, z + 1], [x + 1, 0, z + 1], [x + 1, 0, z], [x, 0, z], '#b8afa1');
-  m.box(0, -0.54, 11, 87, 0.56, 6, '#5d5860');
-  for (let i = -10; i <= 10; i++) m.box(i * 4, 0.023, 11, 2, 0.008, 0.1, cream);
-  for (const s of [-1, 1]) {
-    for (let i = 0; i < 3; i++) house(m, s * (18 + 9 * i), 3, 8.9, 8, i + (s > 0 ? 2 : 0));
-    if (s < 0) for (const x of [-38, -29]) house(m, x, 37.5, 8.95, 8, 3);
-    for (let i = 0; i < 4; i++) {
-      const x = s * (8.9 + 1.49 * i);
-      m.box(x, 0, 2, 1.41, 1.04, 1.25, wood, '#cc8742');
-      m.box(x, 2.39, 2, 1.49, 0.15, 2.22, i % 2 ? '#ecac34' : '#b43327');
-      m.box(x - 0.65, 0, 1.53, 0.08, 2.41, 0.08, wood);
-      for (let j = 0; j < 6; j++)
-        m.crown(x - 0.47 + 0.18 * j, 1.12, 2.18, 0.134, j % 2 ? '#ff9e27' : '#ed5423');
-    }
+    for (let z = 0; z < 8; z++)
+      if (x < 14) m.quad([x, 0, z + 1], [x + 1, 0, z + 1], [x + 1, 0, z], [x, 0, z], '#b8afa1');
+  for (let i = 0; i < 20; i++) {
+    const dot = (k: number, y: number, r: number): V => [
+      -38 + r * Math.sin((k * Math.PI) / 10),
+      y,
+      11 + r * Math.cos((k * Math.PI) / 10),
+    ];
+    m.quad(
+      dot(i, 0.02, 0.55),
+      dot(i + 1, 0.02, 0.55),
+      dot(i + 1, 0.26, 0.55),
+      dot(i, 0.26, 0.55),
+      i % 2 ? cream : '#d08828',
+    );
+    m.tri(dot(i, 0.26, 0.55), dot(i + 1, 0.26, 0.55), [-38, 0.26, 11], '#657b42');
+    if (i >= 10)
+      m.quad(
+        dot(i, 0.035, 2.77),
+        dot(i + 1, 0.035, 2.77),
+        dot(i + 1, 0.035, 2.86),
+        dot(i, 0.035, 2.86),
+        cream,
+      );
   }
+  // The last lane turns toward the bus park. Continue the pedestrian paving
+  // from the stair foot to the full width of the park entrance.
+  m.box(-19.75, -0.54, 11, 47.5, 0.56, 6, '#5d5860');
+  m.box(9, -0.2, 11, 10, 0.2, 6, '#b8afa1');
+  m.box(10, -0.2, 23, 8, 0.2, 18, '#b8afa1');
+  for (let i = -9; i < -1; i++) m.box(i * 4, 0.023, 11, 2, 0.008, 0.1, cream);
+  for (let i = 0; i < 3; i++) house(m, -18 - 9 * i, 3, 8.9, 8, i);
+  for (const x of [-38, -29]) house(m, x, 37.5, 8.95, 8, 3);
   return m.vertices();
 }
 
@@ -175,6 +193,7 @@ export function landscape() {
     const x = seed(i + 12) * 368 - 184,
       z = seed(i + 2004) * 380 - 265;
     // Leave room for the shop houses behind Annapurna and the Janbahal lane.
+    if (x > 10 && x < 68 && z > -47 && z < 35) continue;
     if (x > 0 && z + 3.04 > (x > 66 ? -48 : 13)) continue;
     if (Math.abs(x) < 46 && z > center - 43) continue;
     const h = 5 + seed(i + 802) * 15;

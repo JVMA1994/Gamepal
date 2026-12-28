@@ -5,12 +5,18 @@ export const vertex = `
 attribute vec3 pos, normal, pigment;
 attribute float joint;
 uniform vec3 camera, origin;
+#ifdef VILLAGE
+uniform float grazing, rigidGrade;
+#endif
 #ifdef CITY
 uniform float reach;
 varying float luminous;
 #endif
 #ifdef SOLTINI
 uniform float surface,showTime,frontage;
+uniform vec4 skating;
+uniform vec4 skateGrab, skateFeet;
+uniform vec3 skateStunt;
 varying float verticalFace;
 #endif
 #ifdef FARM
@@ -49,7 +55,15 @@ void main(){
    p.yz=vec2(.53,.11)+rotate(nod)*(p.yz-vec2(.53,.11));
    p.y+=smoothstep(.29,.64,p.x)*.11*sin(phase*2.3);
  }
- if(surface>3.5)p.y=.23+(p.y-.23)*(.69+.2*sin(showTime*1.9+p.x*.76)+.11*cos(showTime*3.+p.z*.7));
+ if(surface>3.5 && surface<10.)p.y=.23+(p.y-.23)*(.69+.2*sin(showTime*1.9+p.x*.76)+.11*cos(showTime*3.+p.z*.7));
+#endif
+#ifdef VILLAGE
+ // Lower the muzzle about the shoulder, keeping the legs and hindquarters planted.
+ if(grazing>0. && joint<20.){
+   float bend=grazing*smoothstep(.28,.74,p.z);
+   p.yz=vec2(1.04,.29)+rotate(1.18*bend)*(p.yz-vec2(1.04,.29));
+   n.yz=rotate(1.18*bend)*n.yz;
+ }
 #endif
  if(joint>=24.){
    float swing=stride*(joint==24.?1.:-1.);
@@ -157,11 +171,120 @@ void main(){
 #ifdef BAR_GUESTS
  if(tablePose.x< -5.5)barPose(p,n);
 #endif
+#ifdef SOLTINI
+ if(skating.x>1.5){
+   float stand=skateStunt.z;
+   float h=skateFeet.w>0.?skateFeet.w:1.;
+   float level=pos.y/h;
+   float side=sign(joint);
+   bool leg=abs(joint)>0. && abs(joint)<3.;
+   bool arm=abs(joint)>3. && joint!=10.;
+   float grip=skateGrab.y;
+   float bend=(skating.z+.58*skating.w)*(1.-stand);
+   float tuck=skateFeet.y;
+   float drop=mix(.58*bend-.18*tuck,1.05,grip)*h;
+   float kick=skateFeet.x;
+   mat2 stance=rotate(1.35);
+   if(joint==10.){
+     p.xz=rotate(-1.14)*p.xz;
+     n.xz=rotate(-1.14)*n.xz;
+   }
+   if(leg){
+     // A planted sole, hinged knee and moving hip. Lead foot flicks,
+     // rear knee tucks and the rear shoe catches the grip tape first.
+     float ankle=1.-smoothstep(.34,.99,level);
+     float hip=smoothstep(.88,1.64,level);
+     float knee=1.-ankle-hip;
+     float front=step(0.,side);
+     float lift=.65*tuck;
+     lift*=mix(smoothstep(.14,.91,tuck),1.,front);
+     float toe=-.46*front*kick*ankle;
+     p.yz=rotate(toe)*(p.yz-vec2(.16*h,.1))+vec2(.16*h,.1);
+     n.yz=rotate(toe)*n.yz;
+     p.x+=side*(.36*ankle+(.27+.28*grip)*knee);
+     p.y+=lift*(ankle+.55*knee)-drop*(hip+.43*knee);
+     p.z+=knee*(.36*bend+.31*tuck+.29*grip);
+     p.z+=ankle*(front*(.88*kick)-(1.-front)*.16*kick-.13);
+     p.x+=ankle*(front*.31*abs(kick)-(1.-front)*.1*tuck);
+   }else{
+     // Tip the chest towards the toes and fold down into a grab.
+     float fold=.09*bend+.42*grip;
+     p.yz=rotate(fold)*(p.yz-vec2(1.65*h,0.))+vec2(1.65*h,0.);
+     n.yz=rotate(fold)*n.yz;
+     p.y-=drop;
+     if(arm){
+       vec3 shoulder=vec3(joint-side*3.,1.65*h+1.31*h*cos(fold)-drop,1.31*h*sin(fold));
+       bool holding=side==skateGrab.x;
+       float spread=mix(.79+.34*skating.w+.46*abs(kick),holding?0.:1.61,grip);
+       mat2 swing=rotate(side*spread);
+       p.xy=shoulder.xy+swing*(p.xy-shoulder.xy);
+       n.xy=swing*n.xy;
+       // Counter the flick with the trailing arm so the feet remain visible.
+       float counter=.53*kick*(1.-smoothstep(1.65,2.96,level));
+       p.z+=side*counter;
+       if((holding && grip>0.) || stand>0.){
+         // Solve the elbow between the shoulder and a palm anchor on
+         // the board. Keep the palm rigid while blending across the elbow.
+         vec3 target=vec3(skateGrab.z,.027+max(0.,abs(skateGrab.w)-.392)*.439,skateGrab.w)/sizing;
+         if(stand>0.)target=vec3(0.,5.59,side*.65);
+         target.xz=rotate(-1.35)*target.xz;
+         vec3 span=target-shoulder;
+         vec3 dir=normalize(span);
+         // Route side grabs outside the knee, then curl back to the edge.
+         vec3 pole=vec3(side,.12,-.45);
+         if(abs(skateGrab.z)>.1) pole=vec3(-side*.28,.12,-sign(skateGrab.z));
+         vec3 elbow=shoulder+.49*span+normalize(pole-dir*dot(dir,pole))*sqrt(max(.085,.72*h*h-.25*dot(span,span)));
+         float wrist=1.-smoothstep(1.7,2.31,level);
+         float upper=smoothstep(2.31,2.96,level);
+         float middle=1.-wrist-upper;
+         vec3 anchor=shoulder*upper+elbow*middle+target*wrist;
+         vec3 rest=vec3(side*(.252*wrist+.153*middle),h*(1.51*wrist+2.31*middle+2.96*upper),.15*wrist);
+         rest.x+=joint-side*3.;
+         p=mix(p,anchor+pos-rest,max(grip,stand));
+       }
+     }
+   }
+   p.xz=stance*p.xz;
+   n.xz=stance*n.xz;
+   if(stand>0.){
+     p.xy=rotate(3.141593*stand)*(p.xy-vec2(0.,2.83))+vec2(0.,2.83);
+     n.xy=rotate(3.141593*stand)*n.xy;
+   }
+   // The grip, soles and board share the same bank and pitch. Ease the
+   // upper body towards vertical on steep transitions.
+   float follow=1.-.57*smoothstep(.4,2.9,level)*(1.-grip)*(1.-stand);
+   p.xy=rotate(skateFeet.z)*p.xy;
+   n.xy=rotate(skateFeet.z)*n.xy;
+   p.yz=rotate(-skating.y*follow)*p.yz;
+   n.yz=rotate(-skating.y*follow)*n.yz;
+ }else if(skating.x>.5){
+   p.xy=rotate(skating.z)*p.xy;
+   n.xy=rotate(skating.z)*n.xy;
+   p.xz=rotate(skating.w)*p.xz;
+   n.xz=rotate(skating.w)*n.xz;
+   p.yz=rotate(-skating.y)*p.yz;
+   n.yz=rotate(-skating.y)*n.yz;
+ }
+ // Rotate both meshes around the same hip pivot in metres.
+ if(skating.x>.5 && (skateStunt.x!=0. || skateStunt.y!=0.)){
+   float pivot=.72/sizing;
+   p.y-=pivot;
+   p.yz=rotate(skateStunt.x)*p.yz;
+   n.yz=rotate(skateStunt.x)*n.yz;
+   p.xy=rotate(skateStunt.y)*p.xy;
+   n.xy=rotate(skateStunt.y)*n.xy;
+   p.y+=pivot;
+ }
+#endif
  p.xy=rotate(motion.w)*p.xy;
  p.xz=rotate(-yaw)*p.xz; n.xz=rotate(-yaw)*n.xz;
  world=p*sizing+origin;
  // Match feet, wheels and their shadows to the local ground plane.
- world.y+=dot(grade,world.xz-origin.xz)*(1.-smoothstep(.4,1.55,p.y*sizing));
+ float weight=1.-smoothstep(.4,1.55,p.y*sizing);
+ #ifdef VILLAGE
+ weight=max(weight,rigidGrade);
+ #endif
+ world.y+=dot(grade,world.xz-origin.xz)*weight;
 #ifdef FARM
  if(breeze>0.)world.x+=.026*min(1.,max(0.,p.y))*sin(world.x*2.+world.z+breeze*2.);
  if(shadowPlane>0.){

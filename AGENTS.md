@@ -86,6 +86,47 @@ Game-rule claims need a link in `docs/GAME_RULES.md`. Prefer established rules a
 
 ## Handoff log
 
+### 2026-12-27T22:24:35-05:00 — Codex
+
+- Added optional camera lock above the Kathmandu and Chautari sticks. Left and right steer while locked. Drag to look around and release to recenter. Trimmed hidden leg geometry under shorts and short dresses and closed the shorts at the hips.
+- Typecheck, 983 tests and web export passed. Checked bicycle turns, rear clothing coverage, drag return and unlocked view in Chrome at Swayambhu. Next, test simultaneous touch input and more outfits on phones.
+
+### 2026-12-27T22:21:33-05:00 — Codex
+
+- Removed the striped shell and supports from the far bowl at Monkey Skate Park. Flips now animate the flick and catch, grabs use hand targets on the deck, and riders bend their knees on landing.
+- Typecheck, 981 tests and web export passed. Reviewed the bowl and stepped through Kickflip, Indy and Method in Chrome. Next, check hand visibility with different character builds and on phones.
+
+### 2026-12-27T22:05:34-05:00 — Codex
+
+- Enlarged the stair rail and cleared the skate ramp channel. Added solid kerbs and wider Jamal pavements, a walkable Rani Pokhari bridge, marked Mayalu traffic behind the hall, shared police uniforms, moving shoppers and white market tiles. StreetContact stops traffic and walkers near the player. Guided walks slow through crowds. Chautari patrol and clinic staff also yield.
+- Soltini practice roulette accepts multiple equal-stake selections and shows up to ten recent spins. Typecheck, 979 tests and web export passed. Checked the walk onto the bridge, Chautari, market, park, police and multi-bet roulette in Chrome. Next, playtest crowded crossings and rail clearance on phones.
+
+### 2026-12-27T21:26:51-05:00 — Codex
+
+- Rebuilt Chautari around walkable terraces. Facing downhill, the market, rentals, police and health centre are left, homes and sports right. The bus runs between the central tunnel and the gate steps. Play badges and nearby buttons open game menus. Former highland excursions are inactive.
+- Monkey Skate Park now covers the side road and houses with a fourth bowl, mini ramp, rails and rebound wall. Dallu traffic loops by the bus park. Kathmandu has map, cycle, emote and photo shortcuts.
+- Typecheck, 973 tests and web export passed. Checked Chautari, Play Marriage, skating and 740 × 360 shortcuts in Chrome. Layout follows the references by eye. Next, check performance, ramp timing and camera clearance on physical phones.
+
+### 2026-12-27T21:00:57-05:00 — Codex
+
+- Rebuilt Chautari home around an unnamed painted gate. src/lounge/foothills.ts supplies spawn, stairs, walkable pastures and homesteads. The market has card houses, tea, a tunnel bus, clothing and saved shoe colours. The residential green groups children’s games and four sports. Gamepal Jewellery opens on Durbar Marg. Fishing and horse riding remain in source for a future Pokhara.
+- Typecheck, 971 tests and web export passed. Checked the gate, descent, herds, market, bus, Dandi Biyo, courts and shoe save in Chrome including 740 × 360. Layout is an interpretation of the supplied views. Next, check frame pacing and camera clearance on physical phones.
+
+### 2026-12-27T20:17:35-05:00 — Codex
+
+- Monkey Jam v3 uses arrows to move and W/A/S/D for Manual, Flip, Jump and Grab. Bank 2,000 points to unlock six specials through directional taps, Space or the glowing meter. Releasing forward on a fast bowl ascent gives more vertical lift. Pause lists the moves. Previous Jam bests carry over.
+- Typecheck, 968 tests and web export passed. Verified the 900, Darkslide and a touch-triggered Handstand Manual in Chrome. Next, playtest the 350 ms inputs and balance on phones and revisit the 2,500-point Jam target now that specials score higher.
+
+### 2026-12-27T20:00:00-05:00 — Codex
+
+- Monkey Skate Park uses the football and volleyball GamePad. WASD or the stick selects tricks and balances. Arrow keys or four buttons handle jump, flip, grab and manual, including double taps, rail switches and reverts. Rail landings grind automatically. Pause lists the combinations. The v2 Jam reads the previous best.
+- Typecheck, 952 tests and web export passed. Checked an automatic nosegrind, held Method, double kickflip with keyboard and emulated touch, trick chart and return to walking in Chrome. Next, tune stick thresholds and combo timing on phones.
+
+### 2026-12-27T19:29:08-05:00 — Codex
+
+- Added Monkey Skate Park past the Swayambhu momo stalls. Walk in, use Park view, or skate three bowls and the street section with the saved avatar. The solo 60s Jam and free skate share Kathmandu’s scene and src/games/skate. See docs/KATHMANDU_HANDOFF.md for controls.
+- Typecheck, 918 tests and web export passed. Checked the walk from the bus, gate, park view, tricks, grind, full Jam, retry and saved best after reload in Chrome. The 2,500 target and park layout are provisional. Next, playtest steering, camera clearance and frame rate on phones.
+
 ### 2026-12-27T19:06:34-05:00 — Codex
 
 - Gold PLAY badges mark game houses and activities in Chautari, Rosie and both Soltini entrances. Mint VISIT badges identify other Chautari destinations. Add future Kathmandu venues in src/kathmandu/playSigns.ts.
@@ -145,43 +186,3 @@ Game-rule claims need a link in `docs/GAME_RULES.md`. Prefer established rules a
 
 - Jamal Skybridge now has six sidewalk stairs, open landings and a raised follow camera shared by both bridges. Added direct Jamal turn buses and moved the Swayambhu stop across from the steps to a two-bay park beside the big tree. Durbar Marg remains unchanged.
 - Typecheck, 855 tests and web export passed. Offline replays checked both travel modes, all six stairs, the east climb and descent, bus transfers and 380 street rides. Layout is estimated from the references. Next, check the boarding menu and camera turns on phones.
-
-### 2026-12-27T13:11:17-05:00 — Codex
-
-- The Mayalu ride exposed riverbank houses and rails crossing the fork. Extended Yatkha by 90 m, moved the square origin to (838, 90), adjusted the map and skyline, split long paving panels and kept pedestrians and traffic clear of the follow camera.
-- Typecheck, 853 tests and web export passed. Ran 600 guided legs and separate keyboard, joystick and bridge checks through the screen’s frame loop offline. Reviewed walk and motorbike renders with approximate lighting. Live touch input and frame rate remain unverified. Next, check the turns and traffic on a phone.
-
-### 2026-12-27T11:04:35-05:00 — Codex
-
-- Extended Jamal under the first skybridge past Durbar High School and Rani Pokhari. The other Ason lane meets the climbable three-way bridge. The guide turns right past Bishwo Jyoti Mall and Mayalu Center, then left at the planted fork. Added Pond view and nine Places stops. Yatkha grew by 234 m for clearance.
-- Typecheck, 809 tests and web export passed. Checked 272 routes, nine local links and ten fixed renders. Browser access was unavailable. The shortcut and distances are estimates. Next, test the ride on phones and continue from the merge toward the existing statue with new views.
-
-### 2026-12-27T10:20:37-05:00 — Codex
-
-- Opened the right fork at Ason through Chittadhar Marg and Bhotahity to the Jamal turn. Added the police post, clothing and brass shops, white shrine, bookstores, climbable skybridge and one-way traffic. Yatkha grew by 144 m to fit the junction.
-- Typecheck, 803 tests and web export passed. Reviewed ten fixed renders and checked six local links. Browser access was unavailable. Spacing and the divider bust are estimates. Next, check the ride and bridge on phones and continue left from the junction with new references.
-
-### 2026-12-27T01:05:10-05:00 — Codex
-
-- Extended Yogbir Singh Marg from the pink house through Balkumari to Ason Chowk. Walking, riding and Places reach both sides of the square and the front of Annapurna. The lane ends at local x −282. Yatkha grew by 126 m to clear the new market. See [Kathmandu handoff](docs/KATHMANDU_HANDOFF.md) for recovery and coordinates.
-- Typecheck, 799 tests and web export passed. Reviewed ten fixed mesh renders and confirmed the three local links returned HTTP 200. Browser access was unavailable. Spacing follows the references by eye. Next, check night lighting and phone controls, confirm the timber building and smaller temple names, and get references for the next exit.
-
-### 2026-12-27T00:24:53-05:00 — Codex
-
-- Opened Yogbir Singh Marg across the paving change at x −101 for walking and riding through Janbahal to x −184. Added Janbahal and Daura Suruwal stops in Places and the eye-level Janbahal link. The temple gate remains locked and the Ason junction is deferred.
-- Typecheck, 797 tests and web export passed. The local link returned HTTP 200. Browser access was unavailable. Next, check the map pins and camera near the rickshaw on a phone.
-
-### 2026-12-27T00:15:57-05:00 — Codex
-
-- Extended the Yogbir Singh Marg scenery through Janbahal with copperware and textile stalls, timber galleries, the recessed temple, a three-tier Machindranath pagoda with a locked gate, and a pink house with Daura Suruwal and brass shops beside the lane toward Ason. Spacing follows the supplied views by eye.
-- Typecheck, three scenery tests and web export passed. Reviewed fixed mesh renders. Movement was unchanged and untested by request. The playable lane still ends at local x −101. Next, review the art before extending the route.
-
-### 2026-12-26T23:55:13-05:00 — Codex
-
-- Cleared the backdrop hills from Sukra Path and Indra Chowk. Rebuilt the fork around the red pavilion, rickshaw rank and dark stone temple. Places now guides walkers and riders to Indra Chowk and the copperware shops past the scarves and shoes on Yogbir Singh Marg.
-- Typecheck, 794 tests and web export passed. Walked from Basantapur in Chrome, rode through the fork and checked the eye-level view and 740 × 360 map. Dimensions are estimates from the photos. Next, continue toward Ason and check frame pacing on a physical phone.
-
-### 2026-12-26T23:35:39-05:00 — Codex
-
-- Extended the left turn at Juddha Shamsher along Sukra Path past New Road Mall, Bishal Bazar and two rows of ten shop houses. Added Indra Chowk, Akash Bhairav and the fork toward Ason. Dimensions and shop order are estimated from the supplied views. The raised footpaths and parking entrance are scenery.
-- Typecheck and four focused geometry checks passed. Reviewed eight static renders with simplified lighting. In-game and movement checks remain on the [batch review checklist](docs/MAPS.md). Next, continue along the right lane toward Ason from the owner’s next references.

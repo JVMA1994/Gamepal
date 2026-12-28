@@ -1,75 +1,25 @@
+import {mountainGate,bunting} from './mountainGate';
+import {homesteads} from './foothills';
+import {valleyTerrain} from './valleyTerrain';
 import { rentalShop } from './cycles';
 import { laneGround } from './playLane';
-import { eastBank, sportsStand } from './east';
-import { riverside } from './riverside';
+import { healthCentre } from './healthCentre';
+import { market } from './market';
 import { drawStation } from './station';
-import { bounds, houses, houseDepth, doorway, porch, facing, signHeight, shrine, type VillageHouse } from './village';
-import { platform, floorHeight, stair, stairways, terraceEdge, tree } from './terrain';
+import { bounds, houses, houseDepth, doorway, porch, facing, signHeight, type VillageHouse } from './village';
+import { platform, floorHeight, tree } from './terrain';
 import { villageMesh, type V } from './mesh';
 import { dressSports } from './sportsProps';
 import { gatherings } from './gatherings';
 import { dressTable } from './tabletop';
 const tau=2*Math.PI;
 export function courtyard() {
-  const mesh=villageMesh();
+  const mesh=villageMesh(true);
   const {box,branch,crown,tri,quad}=mesh;
   let seed=35409;
   const rand=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
-  // Successive rice benches and distant ridges frame the playable court.
-  box(0,-3,-8,300,2,180,'#768c49');
-  for(let k=0;k<12;k++){
-    const z=-23-k*1.8;
-    for(let i=-12;i<12;i++){
-      const x=i*4,h=.5+k*.27+1.35*Math.sin(x*.064+k*.21);
-      box(x,h-1.6,z,4.03,1.5,2.7,'#809445',['#a8bd5b','#93b456','#b1c46c'][k%3]);
-    }
-  }
-  // Connect neighboring peaks along a broken ridgeline. Ribs and snowfields
-  // share vertices, so the range stays continuous from the side streets.
-  const ridge: V[][] = [];
-  for(let i=0;i<=90;i++){
-    const x=-135+3*i;
-    const peak=4 + Math.max(...[[-93,15,31],[-58,21,24],[-31,14,20],[-10,24,27],[6,17,17],[34,22,22],[60,16,18],[89,23,30],[116,18,23]].map(
-      ([center,height,spread])=>height*Math.max(0,1-Math.abs(x-center)/spread)
-    )) + rand()*1.9;
-    const crest=-62+2*Math.sin(i*.68),rib=rand()*2;
-    ridge.push(Array.from({length:7},(_,j):V=>{
-      const t=j/6;
-      return [x+(j===0?0:Math.sin(i*.7+j*.8)*.8),peak*(1-t)-1.8*t+(j===0?0:rand()*1.3),crest+t*(19+rib)+Math.sin(i*1.8)*t*2];
-    }));
-  }
-  for(let i=0;i<ridge.length-1;i++)for(let j=0;j<6;j++){
-    const a=ridge[i][j],b=ridge[i+1][j],c=ridge[i+1][j+1],d=ridge[i][j+1];
-    const sunny=a[1]<b[1], snow=a[1]>8 && (j<2 || (j<4 && i%4!==0));
-    const light=snow?(sunny?'#fff5e6':'#d4deed'):(sunny?'#9aa4b6':'#79859a');
-    const dark=snow?(sunny?'#e6e7eb':'#aabbd0'):(sunny?'#858da0':'#68798c');
-    tri(a,b,c,light);tri(a,c,d,dark);
-  }
-  // Blue foothills separate the high white massif from the cultivated terraces.
-  for(let layer=0;layer<2;layer++){
-    const z=-39-layer*7, step=2.4;
-    const summit=(x:number):V=>[
-      x, 3.9+layer*1.7+1.6*Math.sin(x*.135+layer)+1.25*Math.cos(x*.063)+.55*Math.sin(x*.44),
-      z+.92*Math.sin(x*.19)
-    ];
-    for(let x=-105;x<105;x+=step){
-      const a=summit(x), b=summit(x+step);
-      quad([x,-1,z+4],[x+step,-1,z+4],b,a,layer?'#70849b':'#567d74');
-    }
-  }
-  // The valley continues around the court when the player turns the camera.
-  for(let i=0;i<54;i++){
-    const a=i*tau/54,r=66+rand()*11,h=5+rand()*8;
-    const at=(angle:number,radius:number,y:number):V=>[Math.sin(angle)*radius*(Math.sin(angle)>0?2:1),y,Math.cos(angle)*radius];
-    if(Math.cos(a)<-.7 || Math.cos(a)>.12)continue;
-    const peak=at(a,r,h),foot=at(a,r-9,-1.5);
-    tri(at(a-.15,r,-1.5),foot,peak,'#659084');
-    tri(foot,at(a+.15,r,-1.5),peak,'#739b8e');
-  }
-  for(let i=0;i<15;i++){
-    const a=i*tau/15,x=60*Math.sin(a),z=60*Math.cos(a),y=10+rand()*9;
-    for(let j=0;j<3;j++)crown(x+j*2,y+rand()*.6,z,1.8+rand(),'#e9edda');
-  }
+  valleyTerrain(mesh,rand);
+  mountainGate(mesh,rand);
   function paving(left:number,right:number,front:number,back:number,y:number){
     box((left+right)/2,y-.14,(front+back)/2,right-left,.13,front-back,'#8d816e');
     const shades=['#d1b48a','#dbc69f','#c7aa83','#dbc19a','#cbb99b','#d8bc92'];
@@ -81,47 +31,24 @@ export function courtyard() {
       }
     }
   }
-  const west = bounds.west-1, east = 53;
-  box((east+west)/2,-.27,9.5,east-west,.26,29,'#98a364');
-  box(89,-.27,9.5,48,.26,29,'#92AA61');
-  eastBank(mesh);
   laneGround(mesh);
-  paving(65,110,10.2,7.62,0);
-  paving(48,53,10.2,8,0);
-  paving(west,east,8,4.2,0);
-  paving(-11.5,30,12,8,0);
-  paving(9,30,4.2,2.62,0);
-  paving(-20,20,38,33,0);
-  paving(-11.5,10.5,4.2,terraceEdge,0);
-  const back=bounds.north-1;
-  box((bounds.east+west+1)/2,0,(back+terraceEdge)/2,bounds.east+1-west,stair.count*stair.rise,terraceEdge-back,'#93896e','#b1af79');
-  paving(west,east,-5,-9.5,stair.count*stair.rise+.004);
-  for(const flight of stairways)for(let i=0;i<stair.count;i++){
-    const z=stair.front-(i+.5)*stair.tread,h=(i+1)*stair.rise;
-    box((flight.left+flight.right)/2,0,z,flight.right-flight.left,h,stair.tread,'#9a866c','#e2c8a1');
-    box((flight.left+flight.right)/2,h-.04,z+stair.tread/2,flight.right-flight.left,.045,.05,'#f2ddbb');
+  // Narrow flagstone lanes stay within the two neighbourhoods.
+  for(const [x,r,z] of [[17,81,6],[25,85,15.7],[28,66,33],[28,31,32],[-53,-7,11.55],[-55,-8,23],[-52,-13,33]]){
+    paving(x,r,z,x===28&&r===31?15.7:z-1.85,.006);
   }
-  const top=stair.count*stair.rise;
-  for(let gap=0;gap<=stairways.length;gap++){
-    const left=gap===0?west:stairways[gap-1].right;
-    const right=gap===stairways.length?east:stairways[gap].left;
-    for(let row=0;row<3;row++){
-      for(let start=left-(row%2)*.6;start<right;start+=1.23){
-        const l=Math.max(left,start),r=Math.min(right,start+1.23);
-        if(r-l>.03)box((l+r)/2,row*.42,terraceEdge+.025,r-l-.019,.403,.1,['#a8977d','#b39f84','#aa997e'][(row+Math.floor(Math.abs(start)))%3]);
-      }
-    }
-    box((left+right)/2,top-.1,terraceEdge+.05,right-left,.1,.32,'#c6b192');
-  }
-  function villageHouse(h: VillageHouse) {
+  for(const x of [18,27.5,54,63])paving(x,x+1.68,13.85,6,.006);
+  for(const z of [5,14.9])box(11,-.02,z,16,.031,1.63,'#b79a70');
+  box(-5,-.02,10.9,17,.031,1.53,'#b79a70');
+  healthCentre(mesh);
+  function villageHouse(h: VillageHouse,home=false) {
     const { x, z, width, style } = h;
     const y = floorHeight(x, z), front = z+houseDepth/2;
     // Mirror the openings and porch together. The gable and roof are symmetric.
-    const worldZ=(local:number)=>z+(local-z)*facing(h);
+    const worldZ=(local:number)=>z+(local-z)*(home && z>0?-1:facing(h));
     const box:typeof mesh.box=(bx,by,bz,...rest)=>mesh.box(bx,by,worldZ(bz),...rest);
     const plaster = ['#eee4ce', '#d6ad67', '#eee2c4', '#c68963'][style % 4];
     const trim = ['#376f78', '#624b37', '#4d7376', '#6a4331'][style % 4];
-    const slate = ['#616372', '#725e56', '#586775', '#74564a'][style % 4];
+    const slate = ['#485769', '#715249', '#347599', '#74564a'][style % 4];
     const eaves = y + 4.6 + (style % 3) * .23;
     // The side walls and lintel leave an avatar-sized recess behind the porch.
     const halfOpening = doorway.width / 2, wing = (width-doorway.width)/2;
@@ -146,6 +73,30 @@ export function courtyard() {
     }
     box(x, y, front+(porch.depth-doorway.recess)/2, width+2*porch.overhang,porch.rise,
       porch.depth+doorway.recess,'#b6a085','#cbb89c');
+    // Downhill sightlines pass the rear galleries before reaching the porches.
+    const rear=z-houseDepth/2;
+    box(x,y+.14,rear,width,.51,.08,'#a4593f');
+    box(x,eaves-.23,rear,width,.16,.26,'#653e2d');
+    for(const side of [-1,1]){
+      for(const level of [y+.92,eaves-1.53]){
+        const wx=x+side*width*.285;
+        box(wx,level,rear-.05,1.19,1.03,.12,trim);
+        box(wx,level+.12,rear-.13,.97,.81,.05,'#282d32');
+        for(const offset of [-.24,0,.24])box(wx+offset,level+.1,rear-.17,.052,.85,.055,trim);
+        box(wx,level+.6,rear-.17,.97,.052,.055,trim);
+        box(wx,level-.06,rear-.12,1.42,.14,.26,'#583628');
+        const end=x+side*width/2;
+        box(end,level,z, .14,.97,1.22,trim);
+        box(end+side*.076,level+.11,z,.05,.74,.98,'#353439');
+        for(const k of [-.23,0,.23])box(end+side*.116,level+.09,z+k,.05,.79,.046,trim);
+      }
+    }
+    if(style%2===0){
+      box(x,y+2.4,rear-.41,width,.15,.87,'#6d4830');
+      box(x,y+3.2,rear-.77,width,.093,.1,trim);
+      for(let k=0;k<=20;k++)box(x+width*(k/20-.5),y+2.54,rear-.77,.071,k%5===0?eaves-y-2.54:.71,.08,trim);
+      for(let k=0;k<4;k++)box(x-width*.3+k*.57,y+2.78,rear-.84,.48,.47,.06,['#b04c32','#e8b850','#dfeddd','#3c7d91'][k]);
+    }
     const roofZ = houseDepth/2+.4, w=width/2+.39, rise=.92+(style%2)*.27;
     // Full gables and individually coursed slate on both roof slopes.
     for(const side of [-1,1]){
@@ -167,37 +118,44 @@ export function courtyard() {
     const canopy=y+3.0, lip=front+porch.depth;
     quad([x-w,canopy,worldZ(lip)],[x+w,canopy,worldZ(lip)],[x+w,canopy+.32,worldZ(front-.06)],[x-w,canopy+.32,worldZ(front-.06)],slate);
     box(x,canopy-.11,lip,2*w,.14,.14,'#654836');
+    // Timber lintels, carved shutters, projecting joists and stone foundations.
+    for(const sign of [-1,1]){
+      const mid=x+sign*width*.31;
+      for(const dir of [-1,1]){
+        box(mid+dir*.51,eaves-.98,front+.07,.17,.75,.09,trim);
+        box(mid+dir*.51,eaves-.8,front+.13,.18,.04,.06,'#a59272');
+      }
+      box(mid,y+.94,front+.09,.5,.46,.04,'#372e2a');
+      for(let k=-1;k<=1;k++)box(mid+k*.14,y+.94,front+.13,.032,.47,.036,trim);
+      for(let j=0;j<3;j++)for(let k=0;k<7;k++)
+        box(x+sign*width/2,y+j*.22,z-1.92+k*.64,.044,.21,.625,rand()<.5?'#857564':'#ad9983');
+      box(mid,canopy+.13,lip-.28,1.03,.18,.28,'#b75834');
+      for(let j=0;j<6;j++){
+        const fx=mid-.4+.16*j;
+        crown(fx,canopy+.32,worldZ(lip-.28),.134,'#597830');
+        crown(fx,canopy+.43,worldZ(lip-.27),.082,j%2?'#e95b26':'#ffba32');
+      }
+    }
+    for(let u=-w+.14;u<w;u+=.43)box(x+u,eaves-.17,front+.16,.11,.16,.55,'#604131');
+    box(x,eaves-.24,front+.08,width,.12,.19,trim);
+    if(home){
+      box(x,y+.17,front,doorway.width,doorway.height,.1,trim);
+      for(let j=-3;j<=3;j++)box(x+j*.25,y+.17,front+.07,.23,doorway.height-.1,.08,'#633e2f');
+      for(let j=0;j<3;j++)box(x,y+.24+.85*j,front+.13,1.74,.1,.07,'#352b25');
+      for(let j=0;j<8;j++)box(x+width*.24+(j%3)*.22,y+.17+Math.floor(j/3)*.17,front+.6,.2,.16,.86,j%2?'#865333':'#b07645');
+    }else{
     // Brass hangers secure the illustrated nameboard to the porch fascia.
     box(x,y+signHeight-.22,lip+.035,2.4,.47,.10,'#71492c');
     for(const side of [-1,1])box(x+side*.85,y+signHeight+.17,lip+.04,.055,.24,.055,'#ad8652');
+    }
     for(const fraction of [-.46,-.17,.17,.46]){
       box(x+width*fraction,y+.16,lip-.10,.105,canopy-y-.23,.105,'#79553b');
     }
   }
-  houses.forEach(h=>h.game.kind==='Outdoor'?sportsStand(mesh,h.x,h.z,h.width,h.game.slug):villageHouse(h));
-
-  // A squat white stone chorten on the ridge, with a stepped plinth and gilt spire.
-  const sy=floorHeight(shrine.x,shrine.z);
-  function drum(y:number, lower:number, upper:number, height:number, color:string) {
-    for(let i=0;i<24;i++){
-      const point=(index:number,r:number,dy:number):V=>[
-        shrine.x+r*Math.cos(index*tau/24), sy+y+dy, shrine.z+r*Math.sin(index*tau/24)
-      ];
-      quad(point(i,lower,0),point(i+1,lower,0),point(i+1,upper,height),point(i,upper,height),color);
-      tri(point(i,upper,height),point(i+1,upper,height),[shrine.x,sy+y+height,shrine.z],color);
-    }
-  }
-  box(shrine.x,sy,shrine.z,2.5,.32,2.5,'#9d907c');
-  box(shrine.x,sy+.32,shrine.z,2.15,.28,2.15,'#dacfbb');
-  drum(.60,1.02,1.02,.39,'#ece2cf');
-  drum(.99,1.09,1.06,.14,'#bbad94');
-  for(let i=0;i<6;i++){
-    const a=i*Math.PI/12,b=(i+1)*Math.PI/12;
-    drum(1.13+.91*Math.sin(a),1.04*Math.cos(a),1.04*Math.cos(b),.91*(Math.sin(b)-Math.sin(a)),'#f5efdb');
-  }
-  box(shrine.x,sy+1.95,shrine.z,.70,.58,.70,'#e5d4aa');
-  for(let i=0;i<9;i++)drum(2.52+i*.097,.43-i*.037,.35-i*.033,.097,i%2?'#b97d36':'#d9a148');
-  drum(3.39,.15,.015,.33,'#e6be64');
+  houses.forEach(h=>villageHouse(h));
+  homesteads.forEach(({x,z,w},i)=>villageHouse({...houses[0],x,z,width:w,style:i},true));
+  for(const [x,z,r,f] of [[23,10,32,10],[40,0,40,10],[49,0,58,0],[58,0,76,0],[32,37,50,37],[-46,-1,-33,-1],[-40,27,-22,26]])
+    bunting(mesh,[x,4.9,z],[r,4.9,f],24,1.05);
   const {x,z}=tree;
   // Recess the mortar behind four courses of hand-fired brick.
   const {half,height,steps,tread,width}=platform;
@@ -245,19 +203,8 @@ export function courtyard() {
     branch([x+dx*1.13,platform.height-.04,z+dz*1.13],[x,1.13,z],.16,.3,'#80694b');
   }
   crown(x-.2,6.3,z,2.25,'#83ac50');
-  for(let i=0;i<32;i++){
-    const x=west+rand()*(east-west),z=-17-rand()*1.5;
-    crown(x,1.75,z,.39+rand()*.35,'#588341');
-    crown(x,2.02,z,.18,['#df805a','#efb251','#e67e8b'][i%3]);
-  }
-  const flags=['#cc4435','#e3ae38','#eee8cb','#2b9176','#3b73a4'];
-  for(let i=0;i<30;i++){
-    const x=-11+i*.73,y=5.45-.94*Math.sin(Math.PI*i/30),z=-5.8;
-    branch([x,y,z],[x+.74,5.45-.94*Math.sin(Math.PI*(i+1)/30),z+.001],.016,.016,'#855f3e');
-    quad([x,y,z],[x+.48,y-.02,z],[x+.43,y-.49,z+.1],[x-.03,y-.52,z+.11],flags[i%5]);
-  }
   for(const table of gatherings)dressTable(mesh,table);
-  riverside(mesh);
+  market(mesh);
   rentalShop(mesh);
   drawStation(mesh);
   dressSports(mesh);

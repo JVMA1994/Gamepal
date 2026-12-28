@@ -90,6 +90,7 @@ const counts = rows.map(() => [0, 0]);
 runs.forEach(({ a }, i) => {
   if (a.district === 3) return;
   sides.forEach((side, j) => {
+    if (i === 0 && side > 0) return; // open plaza facing the skate park
     const l = inset(i, side),
       r = inset(i + 1, side);
     const dx = r.x - l.x,
@@ -286,7 +287,7 @@ export function streetscape() {
       point(-1, 1, 0.076),
       point(1, 1, 0.076),
       point(1, 0, 0.076),
-      paved ? '#756966' : district === 9 ? '#aba098' : '#b5a798',
+      paved ? '#5d5860' : district === 9 ? '#aba098' : '#b5a798',
     );
     for (const s of sides) {
       if (sidewalk) {
@@ -334,6 +335,7 @@ export function streetscape() {
     }
     const side = district >= 4 ? -1 : 1;
     const p = point(side, 0, 5.58, 0.488);
+    if (i === 0) continue;
     if (district !== 3) {
       pole(m, p, i);
       if (i % 2 === 0) cables(m, p, point(-side, 0.37, 5.15), 3);
@@ -357,22 +359,6 @@ export function streetscape() {
       m.crown(x, y + 0.18, 3.83, 0.047, '#ffbe54');
     }
   }
-  for (let i = 0; i < 3; i++) bouquet(m, 4.52, 0, 1.5 + i * 0.52, i % 2 ? '#f4413f' : '#dd8227');
-  // A momo cart beside the landing, with a corrugated canopy and two steamers.
-  for (const s of sides) {
-    m.branch([6.2 + s, 0.39, 3.25], [6.2 + s, 0.39, 3.39], 0.388, 0.021, black);
-    m.box(6.2 + s, 0.71, 3.2, 0.065, 1.76, 0.069, iron);
-    m.box(6.2 + s, 2.41, 3.2, 0.096, 0.063, 1.19, cream);
-    kettle(m, 6.2 + s * 0.54, 1.04, 3.29, true);
-  }
-  m.box(6.2, 0.53, 3.2, 2.53, 0.44, 0.91, '#ac3021');
-  m.box(6.2, 0.97, 3.2, 2.67, 0.072, 1.01, steel);
-  m.box(6.2, 2.02, 3.2, 2.58, 0.431, 0.98, '#9b2d23');
-  letters(m, 'MOMO', 2.086, 3.71, 0.283, cream, 6.2);
-  for (let j = 0; j < 12; j++)
-    m.box(4.88 + j * 0.24, 2.45, 3.2, 0.24, 0.13, 1.32, j % 2 ? '#ee9e24' : '#b9371c');
-  m.branch([7.79, 0.015, 3.32], [7.79, 0.732, 3.32], 0.238, 0.228, '#cf3727');
-  m.branch([7.79, 0.732, 3.32], [7.79, 0.83, 3.32], 0.228, 0.082, '#a9261c');
   for (const f of fronts)
     if (f.yard) {
       const cx = f.x - 2.42 * Math.sin(f.angle),

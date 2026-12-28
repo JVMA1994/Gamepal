@@ -141,7 +141,9 @@ const straight = 282 - 59;
 const turnLength = 4 * Math.PI;
 const returnBend = margLength + 2 * straight + turnLength + (25 * Math.PI) / 2;
 const returnLane = returnBend + (7.4 * Math.PI) / 2;
-export const trafficLengths = [204, 204, 354, 323, returnLane + 2 + 2 * Math.PI];
+const rearTurn = returnLane + 20.6;
+const rearReturn = rearTurn + 2 * Math.PI;
+export const trafficLengths = [204, 204, 428, 400, rearReturn + 18.6];
 export function lakeTraffic(lane: number, distance: number) {
   if (lane === 4) {
     if (distance < approachLength) {
@@ -157,9 +159,10 @@ export function lakeTraffic(lane: number, distance: number) {
       const a = around / 4;
       return { x: -580 + 4 * Math.cos(a), z: 282 + 4 * Math.sin(a), yaw: -a };
     }
-    if (distance >= returnLane + 2) {
-      const a = (distance - returnLane - 2) / 2;
-      return { x: -549.6 - 2 * Math.cos(a), z: 24.6 - 2 * Math.sin(a), yaw: Math.PI - a };
+    if (distance >= rearReturn) return { x: -547.6, z: 6 + distance - rearReturn, yaw: 0 };
+    if (distance >= rearTurn) {
+      const a = (distance - rearTurn) / 2;
+      return { x: -549.6 - 2 * Math.cos(a), z: 6 - 2 * Math.sin(a), yaw: Math.PI - a };
     }
     if (distance >= returnLane) return { x: -551.6, z: 26.6 - (distance - returnLane), yaw: Math.PI };
     if (distance >= returnBend) {
@@ -202,5 +205,23 @@ export function lakeTraffic(lane: number, distance: number) {
   const [offset, slope] = bend(407, 24, lane === 3 ? -3.65 : 0);
   const [fork, turn] = bend(513, 36, lane === 3 ? -4 : 8);
   const [merge, join] = bend(547, 27, lane === 3 ? 15 : 3);
+  // Carry westbound traffic out of sight behind the hall before wrapping.
+  if (x < -595) {
+    const r = lane === 3 ? 4.5 : 7;
+    const d = -595 - x;
+    const a = Math.min(Math.PI / 2, d / r);
+    const z0 = base + offset + fork + merge - r;
+    const south = Math.max(0, d - (r * Math.PI) / 2);
+    if (south > z0 - 12) {
+      const t = south - z0 + 12,
+        b = Math.min(Math.PI / 2, t / r);
+      return {
+        x: -595 - r * Math.cos(b) + Math.max(0, t - (r * Math.PI) / 2),
+        z: 12 - r * Math.sin(b),
+        yaw: Math.PI - b,
+      };
+    }
+    return { x: -595 - r * Math.sin(a), z: z0 + r * Math.cos(a) - south, yaw: -Math.PI / 2 - a };
+  }
   return { x, z: base + offset + fork + merge, yaw: -a + Math.atan(slope + turn + join) };
 }
