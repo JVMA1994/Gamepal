@@ -52,7 +52,7 @@ export function buildModel(l: CastLook, compact = false, bib?: Bib, dealerProp?:
   const depth = 0.335 * (0.7 + 0.3 * waist) + (hood ? 0.046 : 0);
   const pants =
       (l.police ? '#142242' : bib?.shorts) ??
-      (sp?.pants ?? (o === 'Ripped denim'
+      (sp?.pants === 'skin' ? skin : sp?.pants ?? (o === 'Ripped denim'
         ? '#294a77'
         : o === 'Ogre'
           ? '#493235'
@@ -441,7 +441,7 @@ export function buildModel(l: CastLook, compact = false, bib?: Bib, dealerProp?:
     // Long special sleeves follow the bent arm so it cannot show through.
     const fitted = sp && sp.sleeve < 2.4 ? sleeveRows(armRows, sleeve, r, sx, s) : undefined;
     m.rings(
-      dinner ? c : shortDress ? skin : dealerProp || l.signature === 'waistcoat' ? white : armor ? metal : cloth,
+      sp?.sleeveColor ?? (dinner ? c : shortDress ? skin : dealerProp || l.signature === 'waistcoat' ? white : armor ? metal : cloth),
       fitted ?? fine([
         [sleeve, 0.06, 0.06, 0, cuff],
         [sleeve, r * 1.19, r * 1.17, 0, cuff],

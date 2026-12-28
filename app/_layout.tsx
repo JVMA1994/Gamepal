@@ -40,6 +40,7 @@ function GameStack() {
         <Stack.Screen name="casino" options={{ headerShown: false }} />
         <Stack.Screen name="showroom" options={{ headerShown: false }} />
         <Stack.Screen name="pahiran" options={{ headerShown: false }} />
+        <Stack.Screen name="gamepal" options={{ headerShown: false }} />
         <Stack.Screen name="rosie" options={{ headerShown: false }} />
         <Stack.Screen name="play/darts" options={{ headerShown: false }} />
         <Stack.Screen name="play/cue" options={{ headerShown: false }} />

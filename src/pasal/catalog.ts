@@ -6,52 +6,81 @@
 export const garments = [
   {
     name: 'Velvet Coin Set',
+    store: 'Pahiran',
     who: 'Women',
     price: 10000,
     detail: 'Maroon velvet shawl with gold coin border, checked skirt, bead necklace and gold headband',
   },
   {
     name: 'Phulbutta Shawl Set',
+    store: 'Pahiran',
     who: 'Women',
     price: 9500,
     detail: 'Hand-embroidered red velvet shawl over a blue brocade blouse, with an embroidered black skirt',
   },
   {
     name: 'Velvet Cholo Set',
+    store: 'Pahiran',
     who: 'Women',
     price: 8500,
     detail: 'Gold-trimmed velvet wrap blouse, white patuka and a printed floral fariya',
   },
   {
     name: 'Dhaka Wrap Set',
+    store: 'Pahiran',
     who: 'Women',
     price: 4500,
     detail: 'Printed blouse, green wrap skirt with woven dhaka bands and a dotted headscarf',
   },
   {
     name: 'Black Daura Suruwal',
+    store: 'Pahiran',
     who: 'Men',
     price: 7500,
     detail: 'Dotted black daura suruwal with white patuka, black topi and red bead mala',
   },
   {
     name: 'Dhaka Border Daura',
+    store: 'Pahiran',
     who: 'Men',
     price: 6000,
     detail: 'Light grey wrap daura and trousers edged in red dhaka, with a dhaka topi',
   },
   {
     name: 'Taupe Border Daura',
+    store: 'Pahiran',
     who: 'Men',
     price: 5000,
     detail: 'Taupe wrap daura with a curved neckline and woven geometric border',
   },
   {
     name: 'Linen Daura Set',
+    store: 'Pahiran',
     who: 'Men',
     price: 3500,
     detail: 'Natural linen wrap daura and trousers with black piping and tie closures',
   },
+  // Gamepal Clothing on Durbar Marg, by the statue. Prices are the owner's.
+  ...([
+    ['Red Wrap Lungi Set', 'Women', 4500, 'Red wrap blouse with a checked black lungi and a woven floral hem'],
+    ['Maroon Piped Cholo', 'Women', 4500, 'Short-sleeved maroon cholo with gold piping, tie bow and a checked lungi with paisley hem'],
+    ['Turquoise Brocade Set', 'Women', 7000, 'Turquoise brocade blouse, red shawl with gold buttis, checked skirt, gold headband and bead necklace'],
+    ['Velvet Phul Shawl', 'Women', 5500, 'Maroon velvet shawl embroidered with red flowers over a checked skirt, coral necklace and headband'],
+    ['Silver Coin Shawl Set', 'Women', 5500, 'Red cholo with a black shawl of red flowers and a silver coin necklace'],
+    ['White Print Fariya', 'Women', 5500, 'White cholo and fariya printed with red flowers, red borders, white shawl and green beads'],
+    ['Brocade Apron Dress', 'Women', 10000, 'Turquoise gold brocade dress with a striped apron, black cardigan, fur hat and coral necklace'],
+    ['Green Handloom Set', 'Women', 4500, 'Green blouse, handloom striped wrap skirt, yellow sash and white shawl'],
+    ['Red Border Patasi', 'Women', 5500, 'Black patasi with a red border, patterned sleeves and a white shawl'],
+    ['Diamond Blouse Set', 'Women', 5500, 'Red diamond-weave blouse, white bordered shawl and black skirt with red bands'],
+    ['Striped Daura Suruwal', 'Men', 7500, 'Striped daura suruwal with maroon piping, white patuka and matching topi'],
+    ['Embroidered Black Shirt', 'Men', 5500, 'Black short-sleeved shirt with embroidered bands, wooden buttons and khaki trousers'],
+    ['White Dhaka Daura', 'Men', 4500, 'White wrap daura and trousers edged in multicolour dhaka'],
+    ['Daura with Blazer', 'Men', 8500, 'Cream daura suruwal under a black blazer, with a pastel dhaka topi'],
+    ['Pink Linen Daura', 'Men', 3500, 'Pink linen daura suruwal with a red dhaka topi'],
+    ['Red Daura Waistcoat', 'Men', 4500, 'Red daura and trousers with a dhaka waistcoat and dhaka topi'],
+    ['Kachhad Tartan Set', 'Men', 6000, 'White kachhad and shirt with crossed sashes, red tartan scarf, belt with sheathed khukuri and black topi'],
+    ['Kachhad Waistcoat Set', 'Men', 6500, 'White shirt and kachhad, black waistcoat, embroidered white scarf and black topi'],
+  ] as const).map(([name, who, price, detail]) => ({ name, store: 'Gamepal' as const, who, price, detail })),
 ] as const;
 
 export const footwear = [
@@ -78,6 +107,7 @@ export const footwear = [
 ] as const;
 
 export type GarmentName = (typeof garments)[number]['name'];
+export type Store = (typeof garments)[number]['store'];
 export type ShoeName = (typeof footwear)[number]['name'];
 export type ItemName = GarmentName | ShoeName;
 export const garmentNames = garments.map((g) => g.name) as GarmentName[];
@@ -94,4 +124,10 @@ export function item(name: ItemName) {
 export const setHats: Partial<Record<GarmentName, { hat: string; hatColor: string; hatTrim: string }>> = {
   'Black Daura Suruwal': { hat: 'Topi', hatColor: '#15202d', hatTrim: '#15202d' },
   'Dhaka Border Daura': { hat: 'Dhaka Topi', hatColor: 'Original', hatTrim: 'Original' },
+  'Striped Daura Suruwal': { hat: 'Topi', hatColor: '#3a1c24', hatTrim: '#3a1c24' },
+  'Daura with Blazer': { hat: 'Dhaka Topi', hatColor: 'Original', hatTrim: 'Original' },
+  'Pink Linen Daura': { hat: 'Dhaka Topi', hatColor: 'Original', hatTrim: 'Original' },
+  'Red Daura Waistcoat': { hat: 'Dhaka Topi', hatColor: 'Original', hatTrim: 'Original' },
+  'Kachhad Tartan Set': { hat: 'Topi', hatColor: '#15151a', hatTrim: '#15151a' },
+  'Kachhad Waistcoat Set': { hat: 'Topi', hatColor: '#15151a', hatTrim: '#15151a' },
 };

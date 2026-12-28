@@ -3,7 +3,7 @@
 // wooden counter, black and pine slats, square ceiling panels and a grey wood
 // floor. Women's sets stand on the left, men's on the right, shoes on the table.
 import { villageMesh, type V } from '../lounge/mesh';
-import { garments, footwear, type GarmentName, type ShoeName } from './catalog';
+import { garments, footwear, type GarmentName, type ItemName, type ShoeName } from './catalog';
 
 export const bounds = { left: -6.2, right: 6.2, back: -15, front: 2, height: 4 };
 export const door = { x: 0, half: 1.2 };
@@ -13,9 +13,28 @@ export const keeper = { x: 0.7, z: -13.15, yaw: 0 };
 export const rail = { x: 3.7, z: 0.95, w: 3.6 };
 export const spawn = { x: 0, z: -0.6, yaw: Math.PI };
 
+/** A shop: its room, layout and displays. Pahiran and Gamepal Clothing share the screen and renderer. */
+export type Display = { kind: 'garment' | 'shoe'; name: ItemName; x: number; z: number; yaw: number; y: number };
+export type Store = {
+  key: 'pahiran' | 'gamepal';
+  title: string;
+  kicker: string;
+  /** 0 pine and grey planks, 1 dark parquet under chandeliers. */
+  style: number;
+  bounds: typeof bounds;
+  spawn: typeof spawn;
+  keeper: typeof keeper;
+  displays: Display[];
+  nearest: (x: number, z: number) => number;
+  clear: (x: number, z: number) => boolean;
+  mesh: () => Float32Array;
+  hint: string;
+  greeting: string;
+};
+
 const rows = [-2.9, -5.4, -7.9, -10.4];
-export const displays = [
-  ...garments.map((g, i) => {
+export const displays: Display[] = [
+  ...garments.filter((g) => g.store === 'Pahiran').map((g, i) => {
     const women = g.who === 'Women';
     const k = women ? i : i - 4;
     return {
@@ -24,6 +43,7 @@ export const displays = [
       x: women ? -4.5 : 4.5,
       z: rows[k],
       yaw: women ? Math.PI / 2 - 0.42 : -Math.PI / 2 + 0.42,
+      y: 0.2,
     };
   }),
   ...footwear.map((s, i) => ({
@@ -32,9 +52,9 @@ export const displays = [
     x: table.x - 1.6 + i * 0.8,
     z: table.z,
     yaw: 0.35 - i * 0.17,
+    y: table.h + 0.065,
   })),
 ];
-export type Display = (typeof displays)[number];
 
 /** The display the player is standing at, or -1. */
 export function nearest(x: number, z: number) {
@@ -79,6 +99,10 @@ const glyphs: Record<string, string> = {
   S: '01111100001000001110000010000111110',
   O: '01110100011000110001100011000101110',
   T: '11111001000010000100001000010000100',
+  G: '01110100011000010111100011000101111',
+  M: '10001110111010110101100011000110001',
+  E: '11111100001000011110100001000011111',
+  L: '10000100001000010000100001000011111',
 };
 export function letters(m: ReturnType<typeof villageMesh>, text: string, x: number, y: number, z: number, cell: number, color: string, axis: 'x' | 'z' = 'x') {
   const width = text.length * 6 * cell - cell;
@@ -280,3 +304,19 @@ export function shopRoom() {
   });
   return m.vertices();
 }
+
+export const pahiranStore: Store = {
+  key: 'pahiran',
+  title: 'Pahiran',
+  kicker: 'CHAUTARI · CLOTHES AND SHOES',
+  style: 0,
+  bounds,
+  spawn,
+  keeper,
+  displays,
+  nearest,
+  clear,
+  mesh: shopRoom,
+  hint: "Women's sets on the left, men's on the right, shoes on the table",
+  greeting: 'Namaste! Everything here is handmade. Try anything on.',
+};

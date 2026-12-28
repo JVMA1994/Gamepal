@@ -8,14 +8,14 @@ import type { CastLook } from '../character/model';
 import { shoePair } from '../character/special';
 import { tableCast } from '../character/tableCast';
 import { item, setHats, type GarmentName, type ShoeName } from './catalog';
-import { bounds, displays, keeper, shopRoom, table } from './room';
+import type { Store } from './room';
 
 const fragment = `
 precision highp float;
 varying vec3 col,world,surfaceNormal;
 varying vec4 cloth;
 uniform vec3 camera,walker;
-uniform float mode;
+uniform float mode,style;
 void main(){
   vec3 c=col;
   vec2 p=world.xz;
@@ -26,6 +26,21 @@ void main(){
     vec3 centre=normalize(vec3(walker.x,1.,walker.z)-camera);
     float glow=pow(max(0.,dot(centre,ray)),10.);
     gl_FragColor=vec4(vec3(.24,.17,.12)+glow*vec3(.42,.31,.2),1.);
+    return;
+  }
+  if(mode<.5&&style>.5){
+    // Dark herringbone parquet under warm chandelier pools.
+    vec2 q=p*2.2;
+    float row=floor(q.y),k=mod(row,2.);
+    vec2 r=vec2(q.x+q.y*(k>.5?1.:-1.),q.y);
+    float plank=fract(r.x*.5);
+    float tone=fract(sin(floor(r.x*.5)*12.98+row*78.2)*43758.5);
+    c=mix(vec3(.24,.14,.09),vec3(.36,.22,.14),.5*tone+.3*smoothstep(.0,.5,plank));
+    c*=.82+.18*smoothstep(0.,.04,plank)*smoothstep(0.,.04,fract(q.y));
+    vec2 cell=vec2(mod(p.x+12.,8.)-4.,mod(p.y+20.,6.)-3.);
+    c*=.75+.5*exp(-dot(cell,cell)*.12);
+    if(walker.y<.5)c*=.5+.5*smoothstep(.1,.5,length(p-walker.xz));
+    gl_FragColor=vec4(c*(1.-.35*smoothstep(10.,24.,d)),1.);
     return;
   }
   if(mode<.5){
@@ -45,10 +60,12 @@ void main(){
   vec3 n=normalize(surfaceNormal), v=normalize(camera-world);
   if(dot(n,v)<0.)n=-n;
   if(world.y>3.55&&col.b>.735&&abs(col.r-col.b)<.02){gl_FragColor=vec4(1.,.98,.92,1.);return;}
+  // Chandelier bulbs and crystals glow.
+  if(style>.5&&world.y>2.7&&col.r>.8&&col.g>.7&&col.b>.5&&mode<1.5){gl_FragColor=vec4(1.,.93,.72,1.);return;}
   if(mode<1.5){
-    // Warm interior bounce from the pine.
-    c*=1.06+.12*smoothstep(0.,3.5,world.y);
-    c+=vec3(.05,.03,.01)*max(0.,n.y);
+    // Warm interior bounce from the pine, or candle-warm light in the boutique.
+    c*=style>.5?1.08+.1*smoothstep(0.,4.,world.y):1.06+.12*smoothstep(0.,3.5,world.y);
+    c+=(style>.5?vec3(.07,.035,.0):vec3(.05,.03,.01))*max(0.,n.y);
   }else{
     float key=max(dot(n,normalize(vec3(.35,.82,.45))),0.);
     float rim=pow(1.-max(dot(n,v),0.),3.);
@@ -64,7 +81,7 @@ type Part = { buffer: ReturnType<GL['createBuffer']>; elements?: ReturnType<GL['
 
 /** The mannequin look for a garment: a smooth white figure in the set. */
 export function mannequin(name: GarmentName, frame: Look['frame'], base: Look): CastLook {
-  const shoes: Record<GarmentName, ShoeName> = {
+  const shoes: Partial<Record<GarmentName, ShoeName>> = {
     'Velvet Coin Set': 'Beaded Sandals',
     'Phulbutta Shawl Set': 'Dhaka Slippers',
     'Velvet Cholo Set': 'Beaded Sandals',
@@ -73,6 +90,12 @@ export function mannequin(name: GarmentName, frame: Look['frame'], base: Look): 
     'Dhaka Border Daura': 'Velvet Slippers',
     'Taupe Border Daura': 'Soontara Runner',
     'Linen Daura Set': 'Soontara Runner',
+    'Turquoise Brocade Set': 'Velvet Slippers',
+    'Velvet Phul Shawl': 'Beaded Sandals',
+    'White Print Fariya': 'Beaded Sandals',
+    'Green Handloom Set': 'Dhaka Slippers',
+    'Diamond Blouse Set': 'Velvet Slippers',
+    'Embroidered Black Shirt': 'Soontara Runner',
   };
   const hat = setHats[name];
   return {
@@ -93,12 +116,13 @@ export function mannequin(name: GarmentName, frame: Look['frame'], base: Look): 
     hatColor: hat?.hatColor ?? 'Original',
     hatTrim: hat?.hatTrim ?? 'Original',
     special: name,
-    shoes: shoes[name],
+    shoes: shoes[name] ?? 'Default',
     mannequin: true,
   };
 }
 
-export function pahiran(gl: GL, look: Look) {
+export function pahiran(gl: GL, look: Look, store: Store) {
+  const { bounds, displays, keeper } = store;
   const shader = program(gl, '#define CITY\n#define GALLERY\n' + vertex, fragment);
   const attrs = [
     shader.attr('pos', 3, 11, 0),
@@ -108,7 +132,7 @@ export function pahiran(gl: GL, look: Look) {
     shader.attr('joint', 1, 11, 10),
   ];
   const u = Object.fromEntries(
-    ['aspect', 'camera', 'walker', 'mode', 'mirror', 'lens', 'orbit', 'tilt', 'origin', 'yaw', 'sizing', 'stride', 'riding', 'motion'].map(
+    ['aspect', 'camera', 'walker', 'mode', 'style', 'mirror', 'lens', 'orbit', 'tilt', 'origin', 'yaw', 'sizing', 'stride', 'riding', 'motion'].map(
       (k) => [k, shader.loc(k)],
     ),
   );
@@ -129,7 +153,7 @@ export function pahiran(gl: GL, look: Look) {
     part.count = m.indices.length;
     return part;
   }
-  const room = upload(shopRoom());
+  const room = upload(store.mesh());
   const floorMesh = villageMesh();
   floorMesh.quad([bounds.left, 0, bounds.front], [bounds.right, 0, bounds.front], [bounds.right, 0, bounds.back], [bounds.left, 0, bounds.back], '#9a958c');
   const floor = upload(floorMesh.vertices());
@@ -208,7 +232,7 @@ export function pahiran(gl: GL, look: Look) {
           sin > 0 ? (bounds.right - 0.35 - centre.x) / sin : sin < 0 ? (bounds.left + 0.35 - centre.x) / sin : Infinity,
           cos > 0 ? (bounds.front - 0.25 - centre.z) / cos : cos < 0 ? (bounds.back + 0.4 - centre.z) / cos : Infinity,
         );
-    const lookY = target ? (shoeView ? table.h + 0.1 : target.kind === 'shoe' ? 0.32 : 0.8) : 1.15;
+    const lookY = target ? (shoeView ? target.y + 0.035 : target.kind === 'shoe' ? 0.32 : 0.8) : 1.15;
     const cx = centre.x + sin * range,
       cz = centre.z + cos * range,
       cy = lookY + Math.tan(p.tilt) * range;
@@ -223,16 +247,17 @@ export function pahiran(gl: GL, look: Look) {
     gl.uniform1f(u.tilt, p.tilt);
     gl.uniform1f(u.aspect, aspect);
     gl.uniform1f(u.mirror, 1);
+    gl.uniform1f(u.style, store.style);
     gl.uniform1f(u.lens, target ? Math.min(shoeView ? 2.1 : 1.9, aspect * 1.05) * p.zoom : 1.45);
     if (target) {
       // A turntable close-up: the display, or your own avatar trying it on.
       gl.uniform1f(u.mode, 6);
       draw(studio, centre.x, centre.z);
       gl.uniform1f(u.mode, 2);
-      draw(plinth, centre.x, centre.z, 0, 1, 0, shoeView ? table.h : 0);
+      draw(plinth, centre.x, centre.z, 0, 1, 0, shoeView ? target.y - 0.065 : 0);
       if (p.trying) draw(fitting(p.focus, wearing), centre.x, centre.z, 0, 0.37);
       else if (target.kind === 'garment') draw(figure(p.focus), centre.x, centre.z, 0, 0.37);
-      else draw(pair(p.focus), centre.x, centre.z, 0.5, 0.42, 0, table.h + 0.045);
+      else draw(pair(p.focus), centre.x, centre.z, 0.5, 0.42, 0, target.y - 0.02);
       gl.endFrameEXP?.();
       return;
     }
@@ -244,8 +269,8 @@ export function pahiran(gl: GL, look: Look) {
     displays.forEach((d, i) => {
       const ahead = (cx - d.x) * sin + (cz - d.z) * cos;
       if (ahead < -2.5) return;
-      if (d.kind === 'garment') draw(figure(i), d.x, d.z, d.yaw, 0.37, 0, 0.2);
-      else draw(pair(i), d.x, d.z, d.yaw, 0.42, 0, table.h + 0.065);
+      if (d.kind === 'garment') draw(figure(i), d.x, d.z, d.yaw, 0.37, 0, d.y);
+      else draw(pair(i), d.x, d.z, d.yaw, 0.42, 0, d.y);
     });
     gl.uniform1f(u.mode, 3);
     const dx = p.x - keeper.x,

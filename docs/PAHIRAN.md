@@ -1,8 +1,17 @@
-# Pahiran
+# Clothes shops: Pahiran and Gamepal Clothing
+
+Two walk-in shops sell special sets. They share one screen and renderer (`src/pasal/StoreScreen.tsx`, `src/pasal/renderer.ts`); each shop is a `Store` with its own room, displays and collision.
+
+| Shop | Where | Room file | Route |
+| --- | --- | --- | --- |
+| Pahiran | Chautari | `src/pasal/room.ts` | `app/pahiran.tsx` |
+| Gamepal Clothing | Durbar Marg, west side by the statue (z 214) | `src/pasal/gamepal.ts` | `app/gamepal.tsx` |
+
+## Pahiran
 
 Pahiran is the walk-in clothing and shoe shop in Chautari. It replaces the separate Clothing and Shoes houses. Basic outfits stay free in the character studio. Special sets and shoes are bought here with play coins and worn everywhere: in Chautari, Kathmandu, Rosie, Soltini and the studio. Play coins have no real-world value.
 
-## What is sold
+### What is sold
 
 | Item | For | Coins |
 | --- | --- | --- |
@@ -22,24 +31,53 @@ Pahiran is the walk-in clothing and shoe shop in Chautari. It replaces the separ
 
 Prices follow the amount of embroidery and handwork, as the owner asked (3,500 to 10,000 for sets). Shoe prices are provisional. Soontara is the shop's own fictional shoe brand. Anyone can wear any item; "Women" and "Men" only place the display in the shop.
 
+## Gamepal Clothing
+
+One floor after the owner's reference photo: wine walls with gold mouldings, framed paintings, three crystal chandeliers over a red rug, a round ottoman, terracotta urns by the door, and stepped platforms along each wall. Women's sets stand on the left platforms (4, 3, 3), men's on the right (3, 3, 2), alternating low and high steps. Prices follow the order of the owner's photos.
+
+| Item | For | Coins |
+| --- | --- | --- |
+| Red Wrap Lungi Set | Women | 4,500 |
+| Maroon Piped Cholo | Women | 4,500 |
+| Turquoise Brocade Set | Women | 7,000 |
+| Velvet Phul Shawl | Women | 5,500 |
+| Silver Coin Shawl Set | Women | 5,500 |
+| White Print Fariya | Women | 5,500 |
+| Brocade Apron Dress | Women | 10,000 |
+| Green Handloom Set | Women | 4,500 |
+| Red Border Patasi | Women | 5,500 |
+| Diamond Blouse Set | Women | 5,500 |
+| Striped Daura Suruwal | Men | 7,500 |
+| Embroidered Black Shirt | Men | 5,500 |
+| White Dhaka Daura | Men | 4,500 |
+| Daura with Blazer | Men | 8,500 |
+| Pink Linen Daura | Men | 3,500 |
+| Red Daura Waistcoat | Men | 4,500 |
+| Kachhad Tartan Set | Men | 6,000 |
+| Kachhad Waistcoat Set | Men | 6,500 |
+
+- The garments are recipes in the "Gamepal Clothing" section of `src/character/special.ts`: a spec (colours, sleeve and hem lengths), woven patterns, and a `build` that adds skirts, kachhad, shawls, sashes, collars and beads through a small kit.
+- Walk into the glass door from Durbar Marg or press "Enter Gamepal Clothing". `gamepalDoor` and `enteringGamepal` in `src/kathmandu/avenue.ts` hold the door; a VISIT sign in `src/kathmandu/playSigns.ts` marks it.
+
 ## How it works
 
-- `src/pasal/catalog.ts`: names, prices, descriptions, and the hats that come with a set (black topi, dhaka topi).
+- `src/pasal/catalog.ts`: names, prices, descriptions, the `store` each garment belongs to, and the hats that come with a set (black topi, dhaka topi).
 - `src/character/special.ts`: the garments and shoes, built on the shared avatar body. Woven patterns are vertex colours on dense fabric meshes; embroidery, borders, sashes and jewellery are geometry. Cuffs and trouser hems are built inside the limb so they move with it.
 - `src/character/model.ts`: `Look.special` replaces the studio outfit; `Look.shoes` replaces the default trainer. A `mannequin` cast look draws a smooth display head. If a heavily accessorised look passes 65,535 vertices, the model falls back to the lighter mesh.
 - `src/arcade/shop.ts`: `Wallet.wardrobe` lists owned items; `buyItem` spends coins once per item.
-- `src/pasal/room.ts`: the interior, after the owner's reference photo, plus collision and the display the player stands at. `src/pasal/renderer.ts` draws it; `app/pahiran.tsx` is the screen.
+- `src/pasal/room.ts`: the interior, after the owner's reference photo, plus collision and the display the player stands at. `src/pasal/renderer.ts` draws either shop; `src/pasal/StoreScreen.tsx` is the screen.
 - `src/lounge/market.ts`: the Chautari storefront. `src/lounge/life.ts` places it at (36, 10) with `storeHalf` 6.6.
 - `app/character.tsx`: owned special sets and shoes appear under Style. Choosing a studio outfit takes off a special set.
 
 ## Add an item
 
-1. Add it to `garments` or `footwear` in `src/pasal/catalog.ts`.
-2. Add its spec and details in `src/character/special.ts` (a `specs` entry for a garment, a `shoe` case for footwear), and a mannequin shoe pairing in `src/pasal/renderer.ts`.
-3. Garments take the next free plinth in `src/pasal/room.ts`; add a row there if the side is full. Shoes join the table.
-4. Run `npm test`: `src/pasal/catalog.test.ts` checks prices, purchases, saved looks, every item's mesh size with heavy accessories, and that each display can be reached.
+1. Add it to `garments` (with its `store`) or `footwear` in `src/pasal/catalog.ts`.
+2. Add it in `src/character/special.ts`: a `pahiranSpecs` entry or a Gamepal `recipes` entry for a garment, a `shoe` case for footwear. Optionally pair a mannequin shoe in `src/pasal/renderer.ts` (default trainers otherwise).
+3. Garments take the next free plinth in their shop (`room.ts` for Pahiran, the platform counts in `gamepal.ts` for Gamepal Clothing). Shoes join Pahiran's table.
+4. Run `npm test`: `src/pasal/catalog.test.ts` checks prices, purchases, saved looks, every item's mesh size with heavy accessories, and that each display in both shops can be reached.
 
 ## Open items
 
 - Playtest the close-up camera and the 4.2 m/s walking speed on phones.
 - The checks, prints and dhaka are painted per vertex; very close studio views show some softness.
+- Gamepal Clothing: mannequin hats sit slightly large on the display head; check the topi sets on a phone.

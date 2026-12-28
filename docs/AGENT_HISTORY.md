@@ -2,6 +2,11 @@
 
 Older entries retained verbatim; current status is in `AGENTS.md`.
 
+### 2026-12-28T12:58:54-05:00 — Claude
+
+- Split src/kathmandu/render.ts (1,992 lines) by feature with no behaviour change: cityShader.ts (fragment shader), renderTraffic.ts, renderPeople.ts, renderSkate.ts, renderDash.ts and shared types in scene.ts. render.ts is now about 1,100 lines and calls each module at its original point in the frame. Motorbike riders in Dallu and Jamal traffic share one helper. See [Kathmandu handoff](docs/KATHMANDU_HANDOFF.md#where-to-edit).
+- Typecheck, 1,018 tests and web export passed. Fourteen fixed scenes (bus park, Dallu by day, night and bike, skate park, Dash, squares, Durbar Marg, Jamal lake traffic and the summit) rendered pixel-identical before and after in headless Chrome. The exported app loaded the skate park, White Durbar and Dash without errors. Next, playtest on a phone before merging the branch.
+
 ### 2026-12-28T09:52:33-05:00 — Codex
 
 - Added [Kathmandu Dash](docs/KATHMANDU_HANDOFF.md) between Swayambhu and Jamal with seven obstacle types and two or three lanes. Reopened the motorbike cross street by Paila Cycles, added close vehicle details, doubled the skate charge requirement and added stick sweeps and a direct Walk button.

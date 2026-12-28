@@ -22,10 +22,13 @@ export type Spec = {
   sleeve: number;
   hem: number;
   skirt?: string;
+  /** Trouser colour; 'skin' leaves the legs bare below a kachhad. */
   pants?: string;
+  /** Sleeves in another colour, such as a blazer or cardigan over the top. */
+  sleeveColor?: string;
 };
 
-export const specs: Record<GarmentName, Spec> = {
+const pahiranSpecs: Partial<Record<GarmentName, Spec>> = {
   'Velvet Coin Set': { men: false, top: '#4a1328', trim: gold, collar: '#4a1328', sleeve: 1.77, hem: 1.777, skirt: '#3a383b' },
   'Phulbutta Shawl Set': { men: false, top: '#2140a8', trim: '#e0508a', collar: '#2140a8', sleeve: 1.77, hem: 1.777, skirt: '#19181d' },
   'Velvet Cholo Set': { men: false, top: '#6b0f22', trim: gold, collar: gold, sleeve: 1.77, hem: 1.777, skirt: '#efe8ea' },
@@ -39,6 +42,8 @@ export const specs: Record<GarmentName, Spec> = {
 export function special(l: Look) {
   return l.special && l.special !== 'None' ? specs[l.special] : undefined;
 }
+/** True for garments built from a Gamepal recipe rather than bespoke Pahiran code. */
+const recipeFor = (l: Look) => (l.special && l.special !== 'None' ? recipes[l.special as RecipeName] : undefined);
 
 /** Subdivide body rows so painted patterns have enough vertices to read. */
 export function dense(rows: Ring[], k: number): Ring[] {
@@ -363,6 +368,8 @@ function wrapEdge(fit: Fit, hem: number, curve: 'straight' | 'curved', top = 3.2
 
 /** Garment details drawn after the body. */
 export function dress(m: Model, l: Look, sp: Spec, fit: Fit, ranges: Ranges) {
+  const recipe = recipeFor(l);
+  if (recipe) return cook(m, recipe, sp, fit, ranges);
   const name = l.special as GarmentName;
   const { bulk, hip, depth } = fit;
   const p = paints(name);
@@ -525,6 +532,8 @@ function borderWeave(name: GarmentName) {
 
 /** Sleeve-end trim around the cuff row. Called while the arm is built so it moves with the arm. */
 export function cuff(m: Model, l: Look, [y, w, d, z = 0, x = 0]: Ring) {
+  const recipe = recipeFor(l);
+  if (recipe) return recipe.cuff && trimRing(m, recipe.cuff, [y, w, d, z, x], 0.1);
   const name = l.special as GarmentName;
   const ring = (h: number, k: number, c: string, gloss = 0.2) =>
     m.rings(c, [[y - 0.01, w * k, d * k, z, x], [y + h, w * k, d * k, z, x]], 32, gloss);
@@ -541,6 +550,8 @@ export function cuff(m: Model, l: Look, [y, w, d, z = 0, x = 0]: Ring) {
 
 /** Trouser-hem trim. Called while the leg is built so it moves with the leg. */
 export function ankle(m: Model, l: Look, x: number, leg: number) {
+  const recipe = recipeFor(l);
+  if (recipe) return recipe.ankle && trimRing(m, recipe.ankle, [0.15, leg * 0.81, 0.19, 0, x], 0.1);
   const name = l.special as GarmentName;
   if (name === 'Dhaka Border Daura' || name === 'Taupe Border Daura') {
     const weave = borderWeave(name);
@@ -641,11 +652,12 @@ function skirtMotifs(m: Model, name: GarmentName, w: number, bulk: number) {
 /** Headpieces, worn in head-local coordinates after the head is built. */
 export function crown(m: Model, l: Look, temple: number, mannequin: boolean) {
   const name = l.special as GarmentName;
+  const recipe = recipeFor(l);
   // Width and depth of the head at height y: the smooth display head, or over hair.
   const egg = temple * 0.86 * 0.92;
   const width = (y: number) => (mannequin ? egg * Math.sqrt(max(0, 1 - ((y + 0.06) / 0.8) ** 2)) + 0.012 : temple + 0.11);
   const depth = (y: number) => width(y) + (mannequin ? 0.08 : 0.1);
-  if (name === 'Velvet Coin Set' || name === 'Velvet Cholo Set') {
+  if (name === 'Velvet Coin Set' || name === 'Velvet Cholo Set' || recipe?.head === 'band') {
     const y = 0.36;
     m.rings(gold, [[y, width(y), depth(y)], [y + 0.055, width(y + 0.055), depth(y + 0.055)]], 48, 0.55);
     const f = depth(y) + 0.02;
@@ -679,6 +691,20 @@ export function crown(m: Model, l: Look, temple: number, mannequin: boolean) {
     const b = -depth(0.35) - 0.04;
     m.ball('#1a1a22', 0, 0.35, b, 0.1, 0.08, 0.07);
     m.stroke('#1a1a22', [[0, 0.33, b - 0.03, 0.05], [0.06, 0.12, b - 0.08, 0.045], [0.04, -0.05, b - 0.05, 0.02]], 6);
+  }
+  if (recipe?.head === 'fur') {
+    // A fur hat with a gold brocade crown.
+    m.rings('#7a5232', [[0.2, width(0.2) + 0.12, depth(0.2) + 0.12], [0.38, width(0.38) + 0.2, depth(0.38) + 0.2], [0.62, width(0.62) + 0.17, depth(0.62) + 0.17], [0.72, width(0.72) + 0.05, depth(0.72) + 0.05]], 40, 0.05);
+    m.rings('#d9a84a', [[0.7, width(0.7) + 0.02, depth(0.7) + 0.02], [0.98, width(0.98) * 0.6 + 0.05, depth(0.98) * 0.6 + 0.05], [1.04, 0.01, 0.01]], 32, 0.5);
+    if (!m.compact) for (let i = 0; i < 24; i++) {
+      const a = (tau * i) / 24;
+      m.ball('#8c6440', (width(0.4) + 0.21) * sin(a), 0.4 + 0.12 * hash(i, 3), (depth(0.4) + 0.21) * cos(a), 0.07, 0.09, 0.07, 0, 6);
+    }
+  }
+  if (recipe?.head === 'flower') {
+    const y = 0.42;
+    m.ball('#d8232f', width(y) + 0.02, y, -0.1, 0.08, 0.08, 0.06, 0, 10, 0.3);
+    m.ball('#f2c12e', width(y) + 0.07, y, -0.1, 0.03, 0.03, 0.03);
   }
   if (name === 'Black Daura Suruwal' && l.hat === 'Topi') {
     m.ball(gold, 0.1, 1.08, temple + 0.12, 0.05, 0.05, 0.015, 0, 10, 0.7);
@@ -789,3 +815,583 @@ export function shoePair(kind: ShoeName, skin = '') {
   for (const s of [-1, 1]) shoe(m, kind, s * 0.17, 0.213, skin, s);
   return m;
 }
+
+// ================================================================ Gamepal Clothing
+// The Durbar Marg collection is built from recipes: a few shared pieces
+// (patterns, skirts, sashes, open-front panels, belts, beads) put together per
+// set, after the owner's reference photos.
+type Weave = (u: number, v: number) => RGB;
+type Trim = string | Weave;
+type RecipeName = Extract<(typeof import('../pasal/catalog'))['garments'][number], { store: 'Gamepal' }>['name'];
+type Recipe = {
+  spec: Spec;
+  top?: Paint;
+  legs?: Paint;
+  cuff?: Trim;
+  ankle?: Trim;
+  head?: 'band' | 'fur' | 'flower';
+  build: (k: Kit) => void;
+};
+
+// ---------------- patterns
+const plainWeave = (base: string): Paint => {
+  const b = rgb(base);
+  return (x, y, z) => mix(b, rgb('#ffffff'), 0.045 * hash(floor(y * 50), floor((atan2(x, z) / tau + 0.5) * 70)));
+};
+const slubWeave = (base: string, light: string, dark: string): Paint => {
+  const b = rgb(base), l = rgb(light), d = rgb(dark);
+  return (x, y, z) => {
+    const n = hash(floor(y * 60), floor((atan2(x, z) / tau + 0.5) * 90));
+    return mix(b, n > 0.5 ? l : d, 0.7 * abs(n - 0.5));
+  };
+};
+const brocade = (base: string, bloom: string, thread: string): Paint => {
+  const b = rgb(base), f = rgb(bloom), t = rgb(thread);
+  return (x, y, z) => {
+    const u = (atan2(x, z) / tau + 0.5) * 16, v = y * 5.5;
+    const cu = fract(u + 0.5 * (floor(v) % 2)) - 0.5, cv = fract(v) - 0.5;
+    const r = hypot(cu, cv * 1.1), petal = 0.27 + 0.09 * cos(6 * atan2(cv, cu));
+    if (r < 0.08) return t;
+    if (r < petal) return mix(b, f, 0.8);
+    if (abs(r - 0.4) < 0.025) return mix(b, t, 0.6);
+    return b;
+  };
+};
+const diamonds = (base: string, line: string): Paint => {
+  const b = rgb(base), l = rgb(line);
+  return (x, y, z) => {
+    const u = (atan2(x, z) / tau + 0.5) * 22, v = y * 6;
+    const d = abs(fract(u) - 0.5) + abs(fract(v) - 0.5);
+    return abs(d - 0.32) < 0.07 || d < 0.07 ? l : b;
+  };
+};
+const stripes = (base: string, colors: string[]): Paint => {
+  const b = rgb(base), cs = colors.map(rgb);
+  return (x, y, z) => {
+    const u = (atan2(x, z) / tau + 0.5) * 30;
+    const k = floor(u), f = fract(u);
+    if (f > 0.42 && f < 0.58) {
+      // A zigzag thread down the middle of each stripe.
+      const zig = abs(fract(y * 9 + (k % 2) * 0.5) - 0.5) * 0.24;
+      return abs(f - 0.5 - zig + 0.06) < 0.05 ? cs[(k + 1) % cs.length] : cs[k % cs.length];
+    }
+    return b;
+  };
+};
+const rosePaint = (base: string, red: string, leaf: string, scale = 1): Paint => {
+  const b = rgb(base), r0 = rgb(red), l = rgb(leaf);
+  return (x, y, z) => {
+    const u = (atan2(x, z) / tau + 0.5) * 18 * scale, v = y * 6 * scale;
+    const cu = fract(u + 0.5 * (floor(v) % 2)) - 0.5, cv = fract(v) - 0.5;
+    const r = hypot(cu, cv), rose = 0.25 + 0.07 * cos(5 * atan2(cv, cu));
+    if (r < rose * 0.45) return mix(r0, rgb('#7d1020'), 0.5);
+    if (r < rose) return r0;
+    if (abs(abs(cu) - 0.36) < 0.06 && abs(cv) < 0.2) return l;
+    return b;
+  };
+};
+const tartan = (u: number, v: number): RGB => {
+  const a = fract(u * 4), b = fract(v * 4);
+  const red = rgb('#b3192b'), dark = rgb('#1c2a3c'), green = rgb('#1f5a3a'), yellow = rgb('#e8c84a');
+  if (abs(a - 0.5) < 0.03 || abs(b - 0.5) < 0.03) return yellow;
+  if (a < 0.22 && b < 0.22) return dark;
+  if (a < 0.22 || b < 0.22) return mix(red, green, 0.55);
+  return red;
+};
+
+// ---------------- skirt patterns, as (u around, y up)
+type Cloth = (u: number, y: number) => RGB;
+const check = (base: string, line: string, dot?: string, hem?: Cloth, hemTop = 0.62): Cloth => {
+  const b = rgb(base), l = rgb(line), d = dot ? rgb(dot) : undefined;
+  return (u, y) => {
+    if (hem && y < hemTop) return hem(u, y);
+    const cu = fract(u * 20), cy = fract(y * 3.6);
+    if (cu < 0.05 || cy < 0.05) return l;
+    if (d && abs(fract(u * 160) - 0.5) < 0.2 && abs(fract(y * 28) - 0.5) < 0.2) return d;
+    return b;
+  };
+};
+const floralHem = (ground: string, ink: string, accent: string): Cloth => {
+  const g = rgb(ground), k = rgb(ink), a = rgb(accent);
+  return (u, y) => {
+    if (y < 0.36 || (y > 0.57 && y < 0.6)) return k;
+    const cu = fract(u * 30) - 0.5, cy = (y - 0.47) * 9;
+    const r = hypot(cu, cy), petal = 0.3 + 0.1 * cos(6 * atan2(cy, cu));
+    if (r < 0.1) return a;
+    if (r < petal) return k;
+    return g;
+  };
+};
+const bands = (base: string, rows: [number, number, string][]): Cloth => {
+  const b = rgb(base), rs = rows.map(([a, c, col]) => [a, c, rgb(col)] as const);
+  return (u, y) => rs.find(([a, c]) => y >= a && y < c)?.[2] ?? b;
+};
+const handloom = (u: number, y: number): RGB => {
+  const k = floor(y * 26);
+  const colors = ['#0f5a3e', '#13664a', '#0b4a33', '#7a3a2a', '#13664a', '#e0b64a', '#0f5a3e', '#b3302a'];
+  return mix(rgb(colors[k % colors.length]), rgb('#000000'), 0.1 * hash(floor(u * 80), k));
+};
+
+// ---------------- the kit
+type Kit = {
+  m: Model;
+  fit: Fit;
+  sp: Spec;
+  skirt: (cloth: Cloth, overlap?: string, n?: number) => void;
+  kachhad: (cloth: Cloth, overlap: string) => void;
+  wrap: (trim: Trim, width: number, curve?: 'straight' | 'curved', top?: number, hem?: number) => void;
+  hem: (trim: Trim, at?: number, h?: number) => void;
+  collar: (trim: Trim) => void;
+  patuka: (color: string, edge?: string, low?: number, high?: number, tail?: boolean) => void;
+  sash: (color: string, slope: number, centre: number, width: number, tint?: Cloth, out?: number) => void;
+  panel: (color: string, a0: number, a1: number, low: number, high: (a: number) => number, out?: number, tint?: Paint) => void;
+  fall: (color: string, a0: number, a1: number, top: number, bottom: number, dots?: string) => void;
+  beads: (color: string | ((i: number) => string), count: number, drop: number, size: number, top?: number) => void;
+  bloom: (y: number, a: number, size: number, petal: string, heart: string, out?: number) => void;
+  at: (y: number, a: number, out?: number) => Point;
+};
+
+function skirtProfile(fit: Fit, knee = false): Ring[] {
+  const { bulk, hip } = fit;
+  if (knee)
+    return [
+      [0.92, hip + 0.16, 0.47 * bulk],
+      [1.4, hip + 0.13, 0.44 * bulk],
+      [1.85, hip + 0.1, 0.41 * bulk],
+      [2.08, hip + 0.065, 0.38 * bulk],
+    ];
+  const w = 0.728 * bulk;
+  return [
+    [0.33, w, 0.55 * bulk],
+    [0.61, w * 0.943, 0.512 * bulk],
+    [1.2, (w * 0.943 + hip + 0.091) / 2, (0.512 * bulk + 0.4 * bulk) / 2],
+    [1.77, hip + 0.091, 0.4 * bulk],
+    [2.019, hip + 0.035, 0.37 * bulk],
+  ];
+}
+/** A point on the outside of a skirt profile at height y. */
+function onProfile(rows: Ring[], y: number, a: number, out = 0): Point {
+  let i = 0;
+  while (i < rows.length - 2 && rows[i + 1][0] < y) i++;
+  const lo = rows[i], hi = rows[i + 1];
+  const t = max(0, min(1, (y - lo[0]) / (hi[0] - lo[0])));
+  const w = lo[1] + (hi[1] - lo[1]) * t + out, d = lo[2] + (hi[2] - lo[2]) * t + out;
+  return [w * sin(a), y, d * cos(a)];
+}
+const trimColor = (trim: Trim, u: number, v: number) => (typeof trim === 'string' ? rgb(trim) : trim(u, v));
+function trimRing(m: Model, trim: Trim, [y, w, d, z = 0, x = 0]: Ring, h: number) {
+  band(m, [[y - 0.01, w * 1.06, d * 1.06, z, x], [y + h, w * 1.07, d * 1.07, z, x]], (u, v) => trimColor(trim, u * 16, (v - y) / h), 64, 0.2);
+}
+
+function cook(m: Model, recipe: Recipe, sp: Spec, fit: Fit, ranges: Ranges) {
+  if (recipe.top) {
+    repaint(m, ranges.suit, recipe.top);
+    for (const r of ranges.sleeves) repaint(m, r, recipe.top);
+  }
+  if (recipe.legs) for (const r of ranges.legs) repaint(m, r, recipe.legs);
+  const at = (y: number, a: number, out = 0) => torso(fit, y, a, out);
+  const kit: Kit = {
+    m, fit, sp, at,
+    skirt(cloth, overlap, n = 160) {
+      const rows = skirtProfile(fit);
+      m.rings(sp.skirt ?? '#222', [[0.33, 0.001, 0.001], [0.33, rows[0][1] - 0.002, rows[0][2] - 0.002]], 48);
+      band(m, rows, cloth, m.compact ? 64 : n, 0.1);
+      if (overlap) {
+        const edge: Point[] = [];
+        for (let i = 0; i <= 10; i++) edge.push(onProfile(rows, 0.34 + i * 0.166, 0.55, 0.006));
+        m.stroke(overlap, edge.map(([x, y, z]) => [x, y, z, 0.014]), 6);
+      }
+    },
+    kachhad(cloth, overlap) {
+      const rows = skirtProfile(fit, true);
+      band(m, rows, cloth, m.compact ? 56 : 128, 0.08);
+      m.rings(tone(sp.top, 0.9), [[0.92, rows[0][1] - 0.01, rows[0][2] - 0.01], [0.92, 0.001, 0.001]], 40);
+      const edge: Point[] = [];
+      for (let i = 0; i <= 8; i++) edge.push(onProfile(rows, 0.93 + i * 0.14, 0.7 - i * 0.03, 0.006));
+      m.stroke(overlap, edge.map(([x, y, z]) => [x, y, z, 0.012]), 6);
+    },
+    wrap(trim, width, curve = 'straight', top = 3.2, hem = sp.hem) {
+      ribbon(m, wrapEdge(fit, hem, curve, top), width, typeof trim === 'string' ? trim : (u, side) => trim(u * 22, side > 0 ? 0.3 : 0.7), 0.008, 0.2);
+    },
+    hem(trim, y = sp.hem, h = 0.09) {
+      band(m, [[y - 0.005, fit.hip + 0.06, 0.37 * fit.bulk], [y + h, fit.hip + 0.058, 0.368 * fit.bulk]], (u, v) => trimColor(trim, u * 60, (v - y) / h), 128, 0.2);
+    },
+    collar(trim) {
+      band(m, [[3.13, 0.262, 0.255], [3.3, 0.222, 0.218]], (u, v) => trimColor(trim, u * 24, (v - 3.13) * 6), 96, 0.2);
+    },
+    patuka(color, edge, low = 1.84, high = 2.16, tail = true) {
+      const c = rgb(color), e = edge ? rgb(edge) : c;
+      band(m, [[low, fit.hip + 0.12, 0.42 * fit.bulk], [(low + high) / 2, fit.hip + 0.1, 0.41 * fit.bulk], [high, fit.mid + 0.09, fit.depth + 0.08]], (u, y) =>
+        y < low + 0.05 ? e : abs(fract(u * 20) - 0.5) < 0.03 ? mix(c, rgb('#000000'), 0.08) : c, 112, 0.1);
+      if (tail) {
+        const h = fit.hip;
+        m.stroke(color, [[h * 0.85, low + 0.12, 0.32, 0.065], [h * 0.95, low - 0.15, 0.33, 0.07], [h * 0.9, low - 0.45, 0.35, 0.05]], 8);
+        if (edge) m.stroke(edge, [[h * 0.9, low - 0.43, 0.355, 0.052], [h * 0.88, low - 0.51, 0.36, 0.045]], 6);
+      }
+    },
+    sash(color, slope, centre, width, tint, out = 0.07) {
+      const rows = m.compact ? 3 : 8;
+      const base = rgb(color);
+      m.surface(color, rows, (a, j) => {
+        const y = centre + slope * sin(a) + (j / rows - 0.5) * width;
+        return torso(fit, min(3.17, max(1.7, y)), a, out + 0.01 * (j % 2));
+      }, m.compact ? 48 : 112, 0.12, tint ? (_, a, j) => tint(a / tau, j / rows) : () => base);
+    },
+    panel(color, a0, a1, low, high, out = 0.05, tint) {
+      const rows = m.compact ? 6 : 16;
+      const n = m.compact ? 20 : 44;
+      m.surface(color, rows, (a, j) => {
+        const i = Math.round((a / tau) * n);
+        const ang = a0 + ((a1 - a0) * i) / (n - 1);
+        const y = low + ((high(ang) - low) * j) / rows;
+        return torso(fit, y, ang, out + 0.008 * (1 - j / rows));
+      }, n, 0.18, tint ? (p) => tint(p[0], p[1], p[2]) : undefined);
+    },
+    fall(color, a0, a1, top, bottom, dots) {
+      // A shawl falling from the shoulder over the skirt, in front.
+      const rows = m.compact ? 8 : 20, n = m.compact ? 10 : 24;
+      const profile = skirtProfile(fit);
+      const point = (ang: number, y: number, out: number): Point => {
+        const t = torso(fit, max(y, 1.75), ang, out);
+        const s = onProfile(profile, min(y, 2.0), ang, out + 0.02);
+        return y > 2.0 ? t : y < 1.75 ? s : (hypot(t[0], t[2]) > hypot(s[0], s[2]) ? t : s);
+      };
+      const base = rgb(color);
+      m.surface(color, rows, (a, j) => {
+        const i = Math.round((a / tau) * n);
+        const ang = a0 + ((a1 - a0) * i) / (n - 1);
+        const y = bottom + (top - bottom) * (j / rows) + 0.18 * (ang - a0);
+        return point(ang, y, 0.085);
+      }, n, 0.25, dots ? (p, a, j) => (!m.compact && hash(Math.round((a / tau) * n), j) > 0.86 ? rgb(dots) : base) : undefined);
+    },
+    beads(color, count, drop, size, top = 3.13) {
+      strand(m, fit, color, m.compact ? Math.ceil(count / 2) : count, drop, size, top);
+    },
+    bloom(y, a, size, petal, heart, out = 0.075) {
+      if (!m.compact || size > 0.06) flower(m, fit, y, a, size, petal, heart, out);
+    },
+  };
+  recipe.build(kit);
+}
+
+const W = (top: string, skirt: string, sleeve: number, extra: Partial<Spec> = {}): Spec => ({ men: false, top, trim: top, collar: top, sleeve, hem: 1.777, skirt, ...extra });
+const M = (top: string, pants: string, hem: number, extra: Partial<Spec> = {}): Spec => ({ men: true, top, trim: top, collar: top, sleeve: 1.77, hem, pants, ...extra });
+const goldBeads = (i: number) => (i % 3 === 1 ? gold : '#b3192b');
+
+const recipes: Record<RecipeName, Recipe> = {
+  'Red Wrap Lungi Set': {
+    spec: W('#a8182c', '#1c1b20', 2.25),
+    top: plainWeave('#a8182c'),
+    cuff: '#8a1222',
+    build: (k) => {
+      k.skirt(check('#1c1b20', '#4a4a52', undefined, floralHem('#1c1b20', '#3f7a3a', '#e2c04a')), '#26252b');
+      k.wrap('#8a1222', 0.04, 'straight', 3.18, 2.2);
+    },
+  },
+  'Maroon Piped Cholo': {
+    spec: W('#6e1424', '#1d1c21', 2.62),
+    top: plainWeave('#6e1424'),
+    cuff: gold,
+    build: (k) => {
+      k.skirt(check('#1d1c21', '#3c3a40', '#6f6a5e', floralHem('#242228', '#d8c7a0', '#b08a4a'), 0.6), '#2a282e');
+      k.wrap(gold, 0.025, 'straight', 3.2, 2.15);
+      k.collar(gold);
+      // Tie bow at the side waist.
+      const q = k.at(2.15, 1.0, 0.03);
+      k.m.ball('#6e1424', q[0], q[1], q[2], 0.05, 0.04, 0.04);
+      k.m.stroke('#6e1424', [[q[0], q[1], q[2], 0.02], [q[0] + 0.05, q[1] - 0.3, q[2] + 0.03, 0.015]], 6);
+      k.m.stroke('#6e1424', [[q[0], q[1], q[2], 0.02], [q[0] + 0.1, q[1] - 0.22, q[2] - 0.02, 0.015]], 6);
+    },
+  },
+  'Turquoise Brocade Set': {
+    spec: W('#1aa5c4', '#2a221e', 2.62),
+    top: brocade('#1aa5c4', '#66d2e4', '#d9b35a'),
+    cuff: '#d9b35a',
+    head: 'band',
+    build: (k) => {
+      k.skirt(check('#2a221e', '#151110', '#6a5a40'), '#151110');
+      k.collar('#1aa5c4');
+      k.sash('#b3101e', 0.55, 2.5, 0.42, (u, v) => (!k.m.compact && hash(floor(u * 40), floor(v * 6)) > 0.88 ? rgb(gold) : rgb('#b3101e')));
+      k.fall('#b3101e', -0.95, -0.05, 2.75, 0.95, gold);
+      k.beads((i) => (i % 2 ? gold : '#b3192b'), 22, 0.62, 0.05, 3.14);
+    },
+  },
+  'Velvet Phul Shawl': {
+    spec: W('#5a0f22', '#232027', 1.77),
+    top: plainWeave('#5a0f22'),
+    cuff: '#d8232f',
+    head: 'band',
+    build: (k) => {
+      k.skirt(check('#232027', '#121014', '#5a5560'), '#121014');
+      drape(k.m, k.fit, '#5e1022', (a) => 3.2 - 0.55 * max(0, cos(a)) ** 3, (a) => 1.9 - 0.4 * sin(a + 0.4), 0.06, 0.32);
+      const zig: Point[] = [];
+      for (let i = 0; i <= 48; i++) {
+        const a = -PI + (tau * i) / 48;
+        zig.push(k.at(1.93 - 0.4 * sin(a + 0.4) + 0.03 * (i % 2), a, 0.08));
+      }
+      ribbon(k.m, zig, 0.025, '#d8232f', 0.006, 0.3);
+      for (const [y, a] of [[2.6, 0.4], [2.2, -0.3], [2.4, 1.2], [2.0, 0.9], [2.5, PI], [2.3, -1.3]] as const) k.bloom(y, a, 0.07, '#e02a35', '#f2c12e');
+      k.beads((i) => (i % 4 === 0 ? gold : '#e9774a'), 26, 0.4, 0.04, 3.14);
+      k.beads('#c0242e', 30, 0.55, 0.025, 3.12);
+    },
+  },
+  'Silver Coin Shawl Set': {
+    spec: W('#b3202a', '#151418', 1.77, { sleeveColor: '#b3202a' }),
+    top: plainWeave('#b3202a'),
+    cuff: '#1a1a1e',
+    build: (k) => {
+      k.skirt(check('#151418', '#2a2830'), '#c0242e');
+      drape(k.m, k.fit, '#141317', (a) => 3.2 - 0.5 * max(0, cos(a - 0.3)) ** 3, (a) => 1.6 - 0.45 * sin(a - 0.5), 0.065, 0.2);
+      const edge: Point[] = [];
+      for (let i = 0; i <= 40; i++) {
+        const a = -PI + (tau * i) / 40;
+        edge.push(k.at(1.63 - 0.45 * sin(a - 0.5), a, 0.085));
+      }
+      ribbon(k.m, edge, 0.05, '#c0242e', 0.006, 0.25);
+      for (const [y, a] of [[2.6, 0.6], [2.2, 0.1], [2.45, -0.6], [1.95, 0.5], [2.5, PI - 0.4], [2.1, -1.2], [2.7, 1.4]] as const) k.bloom(y, a, 0.05, '#d8232f', '#e2a43a');
+      k.beads((i) => (i % 2 ? '#dcdcdc' : '#c0c0c4'), 22, 0.5, 0.05, 3.12);
+      k.beads((i) => (i % 5 ? '#d8452f' : '#2a2a2a'), 34, 0.38, 0.022, 3.14);
+    },
+  },
+  'White Print Fariya': {
+    spec: W('#f1ece9', '#f1ece9', 1.77),
+    top: rosePaint('#f1ece9', '#c8283d', '#6b8a6e', 1.3),
+    cuff: '#c8283d',
+    head: 'band',
+    build: (k) => {
+      const rose = rosePaint('#f1ece9', '#c8283d', '#6b8a6e', 1.3);
+      k.skirt((u, y) => (y < 0.45 ? rgb('#c8283d') : rose(sin(u * tau), y, cos(u * tau))), '#c8283d');
+      k.wrap('#c8283d', 0.06, 'straight', 3.18, 2.2);
+      k.patuka('#f6f3ee', undefined, 1.86, 2.12, false);
+      k.sash('#f8f6f2', 0.6, 2.45, 0.34);
+      k.beads('#1f8a43', 60, 0.62, 0.02, 3.13);
+      k.beads((i) => (i % 3 ? '#e9774a' : gold), 26, 0.36, 0.035, 3.15);
+      k.beads('#f2c21c', 50, 0.3, 0.018, 3.15);
+    },
+  },
+  'Brocade Apron Dress': {
+    spec: W('#1f9ec0', '#1f9ec0', 1.77, { sleeveColor: '#17161a' }),
+    top: brocade('#1f9ec0', '#e0c25a', '#f2d98a'),
+    cuff: '#17161a',
+    head: 'fur',
+    build: (k) => {
+      const b = brocade('#1f9ec0', '#e0c25a', '#f2d98a');
+      k.skirt((u, y) => b(sin(u * tau), y, cos(u * tau)));
+      // Striped apron over the front of the skirt.
+      const stripe = ['#c0262d', '#f4efe6', '#2c5aa8', '#e8b84a', '#7a3a2a', '#f4efe6', '#1f7a4a', '#c0262d'];
+      const rows = skirtProfile(k.fit);
+      const n = k.m.compact ? 14 : 30, r = k.m.compact ? 8 : 26;
+      k.m.surface('#ffffff', r, (a, j) => {
+        const ang = -0.75 + (1.5 * Math.round((a / tau) * n)) / (n - 1);
+        return onProfile(rows, 0.55 + (1.45 * j) / r, ang, 0.02);
+      }, n, 0.1, (p) => rgb(stripe[floor(p[1] * 14) % stripe.length]));
+      // Open black cardigan to the hip, with a red collar showing.
+      k.panel('#17161a', 0.42, PI, 1.62, () => 3.17, 0.06);
+      k.panel('#17161a', -PI, -0.42, 1.62, () => 3.17, 0.06);
+      k.collar('#c0262d');
+      k.beads((i) => (i % 3 === 0 ? '#2aa0b8' : '#d8452f'), 26, 0.56, 0.045, 3.13);
+      k.beads((i) => (i % 4 === 0 ? gold : '#d8452f'), 34, 0.4, 0.03, 3.15);
+    },
+  },
+  'Green Handloom Set': {
+    spec: W('#14583a', '#0f5a3e', 1.77),
+    top: plainWeave('#14583a'),
+    cuff: '#0f4a30',
+    build: (k) => {
+      k.skirt(handloom, '#0b4a33');
+      k.patuka('#f2c418', undefined, 1.86, 2.1, false);
+      k.sash('#f4f1ea', 0.62, 2.45, 0.3, (u, v) => (v > 0.8 ? rgb('#c0262d') : rgb('#f4f1ea')));
+      k.beads((i) => (i % 5 === 0 ? '#e9774a' : '#2aa055'), 56, 0.5, 0.022, 3.14);
+      k.beads((i) => (i % 2 ? '#e9774a' : '#f4f1ea'), 24, 0.3, 0.03, 3.16);
+    },
+  },
+  'Red Border Patasi': {
+    spec: W('#171619', '#171619', 1.9),
+    top: (x, y) => (y > 2.4 && hash(floor(y * 40), floor(x * 60)) > 0.6 ? rgb('#e8e2da') : rgb('#1c1b1f')),
+    cuff: '#c0262d',
+    build: (k) => {
+      k.skirt((u, y) => (y < 0.48 ? (y < 0.44 ? rgb('#c0262d') : rgb('#171619')) : rgb('#171619')), '#c0262d');
+      // The patasi wraps over the blouse to the chest, its red edge rising across the front.
+      drape(k.m, k.fit, '#171619', (a) => 2.75 - 0.25 * sin(a), () => 1.85, 0.035, 0.14);
+      const edge: Point[] = [];
+      for (let i = 0; i <= 10; i++) edge.push(k.at(2.72 - i * 0.09, 0.4 + i * 0.03, 0.06));
+      ribbon(k.m, edge, 0.07, '#c0262d', 0.006, 0.2);
+      k.sash('#f6f3ee', 0.6, 2.5, 0.32, (u, v) => (v < 0.2 ? rgb('#c0262d') : rgb('#f6f3ee')), 0.09);
+      k.beads('#b3192b', 40, 0.4, 0.024, 3.14);
+    },
+  },
+  'Diamond Blouse Set': {
+    spec: W('#c42a36', '#141317', 1.77),
+    top: diamonds('#f3ece4', '#c42a36'),
+    cuff: '#c42a36',
+    head: 'flower',
+    build: (k) => {
+      k.skirt(bands('#141317', [[0.33, 0.42, '#c0262d'], [0.42, 0.44, gold], [0.78, 0.86, '#c0262d'], [0.86, 0.875, gold]]), '#c0262d');
+      k.sash('#f8f6f2', 0.5, 2.4, 0.5, (u, v) => (v < 0.2 ? diamonds('#f8f6f2', '#c42a36')(sin(u * tau), 2 + v, cos(u * tau)) : rgb('#f8f6f2')), 0.08);
+      k.beads((i) => (i % 2 ? '#d9d9dc' : '#b8b8bc'), 30, 0.5, 0.03, 3.13);
+      k.beads('#b3192b', 40, 0.58, 0.02, 3.12);
+    },
+  },
+  'Striped Daura Suruwal': {
+    spec: M('#2a1a20', '#2a1a20', 1.15),
+    top: stripes('#2a1a20', ['#1f5a3a', '#d9a84a', '#ece6dc', '#7a1a2a']),
+    legs: stripes('#2a1a20', ['#1f5a3a', '#d9a84a', '#ece6dc', '#7a1a2a']),
+    cuff: '#7a1a2a',
+    ankle: '#7a1a2a',
+    build: (k) => {
+      k.wrap('#7a1a2a', 0.025);
+      k.hem('#7a1a2a', 1.15, 0.03);
+      k.collar('#2a1a20');
+      k.patuka('#f6f3ee', '#e6e1d8');
+    },
+  },
+  'Embroidered Black Shirt': {
+    spec: M('#18171b', '#b9a47e', 1.62, { sleeve: 2.62 }),
+    top: plainWeave('#18171b'),
+    legs: plainWeave('#b9a47e'),
+    cuff: dhaka('#2a1a20', ['#c0262d', '#1f6b3a', '#e88a2a', '#f2e6d6']),
+    build: (k) => {
+      const weave = dhaka('#2a1a20', ['#c0262d', '#1f6b3a', '#e88a2a', '#f2e6d6']);
+      k.collar(weave);
+      k.hem('#18171b', 1.62, 0.02);
+      // Two embroidered bands down one side of the chest.
+      for (const a of [-0.42, -0.6]) {
+        const path: Point[] = [];
+        for (let y = 3.12; y > 1.68; y -= 0.06) path.push(k.at(y, a, 0.006));
+        ribbon(k.m, path, 0.06, (u) => weave(u * 14, 0.5), 0.006, 0.2);
+      }
+      const placket: Point[] = [];
+      for (let y = 3.15; y > 2.55; y -= 0.05) placket.push(k.at(y, 0, 0.006));
+      ribbon(k.m, placket, 0.07, (u) => weave(u * 14, 0.5), 0.006, 0.2);
+      for (let i = 0; i < 3; i++) {
+        const q = k.at(3.0 - i * 0.16, 0, 0.03);
+        k.m.ball('#a87a4a', q[0], q[1], q[2], 0.028, 0.028, 0.014, 0, 10, 0.4);
+      }
+      const pocket: Point[] = [k.at(2.72, 0.42, 0.008), k.at(2.72, 0.66, 0.008)];
+      ribbon(k.m, pocket, 0.06, (u) => weave(u * 14, 0.5), 0.006, 0.2);
+    },
+  },
+  'White Dhaka Daura': {
+    spec: M('#eeece6', '#ebe9e2', 1.2),
+    top: slubWeave('#eeece6', '#fbfaf6', '#dcd9d0'),
+    legs: slubWeave('#ebe9e2', '#f8f7f2', '#d8d5cc'),
+    cuff: dhaka('#2c4a8a', ['#c0262d', '#1f6b3a', '#e8b84a', '#7a2a5a']),
+    ankle: dhaka('#2c4a8a', ['#c0262d', '#1f6b3a', '#e8b84a', '#7a2a5a']),
+    build: (k) => {
+      const weave = dhaka('#2c4a8a', ['#c0262d', '#1f6b3a', '#e8b84a', '#7a2a5a']);
+      k.wrap(weave, 0.085);
+      k.hem(weave, 1.2);
+      k.collar(weave);
+    },
+  },
+  'Daura with Blazer': {
+    spec: M('#ece2cf', '#e8dec9', 0.98, { sleeveColor: '#141418' }),
+    top: slubWeave('#ece2cf', '#f6eedf', '#ddd1ba'),
+    legs: slubWeave('#e8dec9', '#f4ecdc', '#d8ccb4'),
+    cuff: '#141418',
+    build: (k) => {
+      k.wrap('#ddd1ba', 0.014);
+      k.collar('#ece2cf');
+      // Open black blazer with satin lapels and a pocket square.
+      const neck = (a: number) => 3.17 - 0.75 * max(0, cos(a)) ** 6;
+      k.panel('#141418', 0.3, PI, 1.62, neck, 0.06);
+      k.panel('#141418', -PI, -0.3, 1.62, neck, 0.06);
+      for (const s of [-1, 1]) {
+        const lapel: Point[] = [];
+        for (let i = 0; i <= 8; i++) lapel.push(k.at(3.12 - i * 0.11, s * (0.36 + 0.02 * i), 0.075));
+        ribbon(k.m, lapel, 0.09, '#24242a', 0.006, 0.5);
+      }
+      for (let i = 0; i < 2; i++) {
+        const q = k.at(2.1 - i * 0.18, -0.34, 0.08);
+        k.m.ball('#2a2a30', q[0], q[1], q[2], 0.025, 0.025, 0.012, 0, 8, 0.5);
+      }
+      const ps = k.at(2.7, 0.55, 0.09);
+      k.m.ball('#e8a8b8', ps[0], ps[1], ps[2], 0.05, 0.04, 0.02, 0.3, 8, 0.2);
+    },
+  },
+  'Pink Linen Daura': {
+    spec: M('#e7a7bb', '#e3a2b6', 1.0),
+    top: slubWeave('#e7a7bb', '#f2c4d2', '#d48ea4'),
+    legs: slubWeave('#e3a2b6', '#efc0ce', '#d08aa0'),
+    build: (k) => {
+      k.wrap('#d48ea4', 0.014, 'curved');
+      k.collar('#e7a7bb');
+      const q = k.at(2.85, 0.3, 0.03);
+      k.m.ball('#d48ea4', q[0], q[1], q[2], 0.025, 0.025, 0.025);
+    },
+  },
+  'Red Daura Waistcoat': {
+    spec: M('#cc2a30', '#c4272d', 1.02),
+    top: plainWeave('#cc2a30'),
+    legs: plainWeave('#c4272d'),
+    build: (k) => {
+      const weave = dhaka('#a33a3a', ['#e8d9b8', '#2f6a5a', '#e8a84a', '#7a2a2a']);
+      k.hem(weave, 1.02, 0.08);
+      // Dhaka waistcoat, open at a V-neck, with buttons.
+      const grid: Paint = (x, y, z) => weave((atan2(x, z) / tau + 0.5) * 30, y * 8);
+      const vneck = (a: number) => 3.08 - 0.5 * max(0, cos(a)) ** 2;
+      k.panel('#a33a3a', 0.04, PI, 1.82, vneck, 0.06, grid);
+      k.panel('#a33a3a', -PI, -0.04, 1.82, vneck, 0.06, grid);
+      for (let i = 0; i < 4; i++) {
+        const q = k.at(2.5 - i * 0.16, -0.05, 0.085);
+        k.m.ball('#1a1a1e', q[0], q[1], q[2], 0.024, 0.024, 0.012, 0, 8, 0.5);
+      }
+      k.collar(weave);
+    },
+  },
+  'Kachhad Tartan Set': {
+    spec: M('#f2efe8', 'skin', 2.05, { sleeve: 2.62 }),
+    top: slubWeave('#f2efe8', '#fbfaf6', '#e2ded4'),
+    build: (k) => {
+      const linen = slubWeave('#f2efe8', '#fbfaf6', '#e2ded4');
+      k.kachhad((u, y) => linen(sin(u * tau), y, cos(u * tau)), '#dcd8ce');
+      // Crossed white sashes over the shirt.
+      k.sash('#f6f3ec', 0.62, 2.5, 0.2, undefined, 0.06);
+      k.sash('#f6f3ec', -0.62, 2.5, 0.2, undefined, 0.075);
+      // Leather belt with a brass buckle and a sheathed khukuri.
+      band(k.m, [[1.98, k.fit.hip + 0.13, 0.44 * k.fit.bulk], [2.1, k.fit.hip + 0.12, 0.43 * k.fit.bulk]], () => rgb('#6b3a20'), 64, 0.25);
+      const b = k.at(2.04, 0, 0.17);
+      k.m.ball('#d9a84a', b[0], b[1], b[2], 0.09, 0.07, 0.025, 0, 10, 0.7);
+      const s = k.at(2.0, -0.35, 0.17);
+      k.m.stroke('#3a2416', [[s[0] - 0.05, s[1] + 0.14, s[2], 0.04], [s[0] + 0.12, s[1] - 0.02, s[2] + 0.03, 0.05], [s[0] + 0.34, s[1] - 0.05, s[2] + 0.04, 0.045], [s[0] + 0.48, s[1] + 0.04, s[2] + 0.02, 0.02]], 8, 0.3);
+      k.m.stroke('#8a5a32', [[s[0] - 0.05, s[1] + 0.14, s[2], 0.035], [s[0] - 0.14, s[1] + 0.26, s[2] - 0.01, 0.03]], 6, 0.3);
+      k.m.ball('#d9a84a', s[0] + 0.48, s[1] + 0.04, s[2] + 0.02, 0.03, 0.03, 0.03, 0, 8, 0.7);
+      // Red tartan scarf around the neck, ends hanging in front.
+      band(k.m, [[3.08, 0.3, 0.3], [3.2, 0.27, 0.27]], (u, v) => tartan(u * 6, v * 4), 64, 0.1);
+      for (const a of [-0.32, 0.32]) {
+        const end: Point[] = [];
+        for (let y = 3.1; y > 2.0; y -= 0.1) end.push(k.at(y, a, 0.1));
+        ribbon(k.m, end, 0.14, (u, side) => tartan(u * 2, side > 0 ? 0.3 : 0.7), 0.01, 0.1);
+      }
+    },
+  },
+  'Kachhad Waistcoat Set': {
+    spec: M('#f2efe8', 'skin', 2.05),
+    top: slubWeave('#f4f2ec', '#fbfaf6', '#e2ded4'),
+    cuff: '#e2ded4',
+    build: (k) => {
+      const linen = slubWeave('#f2efe8', '#fbfaf6', '#e2ded4');
+      k.kachhad((u, y) => linen(sin(u * tau), y, cos(u * tau)), '#dcd8ce');
+      const vneck = (a: number) => 3.1 - 0.55 * max(0, cos(a)) ** 2;
+      k.panel('#141418', 0.05, PI, 1.92, vneck, 0.05);
+      k.panel('#141418', -PI, -0.05, 1.92, vneck, 0.05);
+      for (let i = 0; i < 4; i++) {
+        const q = k.at(2.48 - i * 0.15, -0.06, 0.08);
+        k.m.ball('#2a2a30', q[0], q[1], q[2], 0.024, 0.024, 0.012, 0, 8, 0.5);
+      }
+      // Embroidered white scarf crossed over the chest, with fringed ends.
+      k.sash('#f6f3ec', 0.5, 2.45, 0.24, undefined, 0.09);
+      k.sash('#f6f3ec', -0.5, 2.45, 0.24, undefined, 0.1);
+      for (const [y, a] of [[2.65, 0.6], [2.25, -0.25], [2.55, -0.75], [2.15, 0.35]] as const) k.bloom(y, a, 0.04, '#d8323f', '#6a7a6a', 0.11);
+      for (const s of [-1, 1]) {
+        const top = k.at(2.0, s * 0.55, 0.1);
+        for (let i = 0; i < 6; i++) k.m.stroke('#f6f3ec', [[top[0] + s * i * 0.02, top[1], top[2], 0.008], [top[0] + s * i * 0.02, top[1] - 0.16, top[2] + 0.01, 0.006]], 4);
+      }
+    },
+  },
+};
+
+export const specs = {
+  ...pahiranSpecs,
+  ...Object.fromEntries(Object.entries(recipes).map(([name, r]) => [name, r.spec])),
+} as Record<GarmentName, Spec>;

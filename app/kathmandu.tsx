@@ -102,7 +102,7 @@ import {
   casinoDoor,
   canRide,
   enteringCasino,
-  enteringMall, mallDoor, mallApproach,
+  enteringMall, mallDoor, mallApproach, enteringGamepal, gamepalDoor,
   destinations,
   shops,
   streetRoute,
@@ -384,14 +384,15 @@ export default function Kathmandu() {
   const [breakTime, setBreakTime] = useState(false);
   paused.current = modalOpen || breakTime;
   const enterVenue = useCallback(
-    (venue: '/casino' | '/rosie' | '/showroom') => {
+    (venue: '/casino' | '/rosie' | '/showroom' | '/gamepal') => {
       if (entering.current) return;
       entering.current = true;
       path.current = [];
       setGuide(undefined);
       mount(false);
       setOverview(false);
-      const outside = venue === '/showroom' ? mallDoor : venue === '/rosie' ? rosieDoorstep : doorstep;
+      const outside =
+        venue === '/showroom' ? mallDoor : venue === '/gamepal' ? gamepalDoor : venue === '/rosie' ? rosieDoorstep : doorstep;
       Object.assign(player.current, outside, { deck: false, stride: 0 });
       Object.assign(view.current, { angle: outside.yaw - Math.PI, tilt: -0.078 });
       router.push(venue);
@@ -811,6 +812,10 @@ export default function Kathmandu() {
       }
       if (!goal && enteringMall(p, dx)) {
         enterVenue('/showroom');
+        return;
+      }
+      if (!goal && enteringGamepal(p, dx)) {
+        enterVenue('/gamepal');
         return;
       }
       if (!goal && enteringCasino(p, dx)) {
@@ -1325,6 +1330,7 @@ export default function Kathmandu() {
                       !status.step &&
                       button('Soltini Casino', () => goTo(casinoDoor), true)}
                     {!guide && status.place === 'Durbar Mall' && button('Enter showroom', () => enterVenue('/showroom'), true)}
+                    {!guide && status.place === 'Gamepal Clothing' && button('Enter Gamepal Clothing', () => enterVenue('/gamepal'), true)}
                     {status.road && !guide && room > 700 && button(bike ? 'Ride to…' : 'Walk to…', places)}
                   </View>
                 </View>

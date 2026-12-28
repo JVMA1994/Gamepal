@@ -3,12 +3,18 @@ import { buildModel } from '../character/model';
 import { readLook } from '../character/catalog';
 import { buyItem, initialWallet, readWallet } from '../arcade/shop';
 import { footwear, garmentNames, garments, shoeNames } from './catalog';
-import { clear, displays, nearest, spawn } from './room';
+import { pahiranStore } from './room';
+import { gamepalStore } from './gamepal';
 
 describe('Pahiran catalog', () => {
   it('prices four women and four men sets between 3,500 and 10,000 coins', () => {
-    expect(garments.filter((g) => g.who === 'Women')).toHaveLength(4);
-    expect(garments.filter((g) => g.who === 'Men')).toHaveLength(4);
+    const pahiran = garments.filter((g) => g.store === 'Pahiran');
+    expect(pahiran.filter((g) => g.who === 'Women')).toHaveLength(4);
+    expect(pahiran.filter((g) => g.who === 'Men')).toHaveLength(4);
+    const gamepal = garments.filter((g) => g.store === 'Gamepal');
+    expect(gamepal.filter((g) => g.who === 'Women')).toHaveLength(10);
+    expect(gamepal.filter((g) => g.who === 'Men')).toHaveLength(8);
+    expect(gamepal.map((g) => g.price)).toEqual([4500, 4500, 7000, 5500, 5500, 5500, 10000, 4500, 5500, 5500, 7500, 5500, 4500, 8500, 3500, 4500, 6000, 6500]);
     for (const g of garments) expect(g.price).toBeGreaterThanOrEqual(3500), expect(g.price).toBeLessThanOrEqual(10000);
     expect(footwear.filter((s) => s.who === 'Women')).toHaveLength(3);
     expect(footwear.filter((s) => s.who === 'Men')).toHaveLength(2);
@@ -44,15 +50,20 @@ describe('Pahiran catalog', () => {
   }, 60000);
 });
 
-describe('Pahiran room', () => {
+describe.each([pahiranStore, gamepalStore])('$title room', (store) => {
+  const { clear, displays, nearest, spawn } = store;
   it('lets the player reach every display from open floor', () => {
     expect(clear(spawn.x, spawn.z)).toBe(true);
     for (const [i, d] of displays.entries()) {
-      const spots = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => {
-        const a = (k / 8) * Math.PI * 2, r = d.kind === 'garment' ? 1.2 : 1.05;
-        return { x: d.x + r * Math.sin(a), z: d.z + r * Math.cos(a) };
-      });
-      expect(spots.some((p) => clear(p.x, p.z) && nearest(p.x, p.z) === i)).toBe(true);
+      const spots: { x: number; z: number }[] = [];
+      for (let dx = -3; dx <= 3; dx += 0.25) for (let dz = -1.5; dz <= 1.5; dz += 0.25) spots.push({ x: d.x + dx, z: d.z + dz });
+      expect(spots.some((p) => clear(p.x, p.z) && nearest(p.x, p.z) === i), d.name).toBe(true);
+    }
+  });
+  it('places each women set on the left and each men set on the right', () => {
+    for (const d of displays) {
+      const g = garments.find((x) => x.name === d.name);
+      if (d.kind === 'garment' && g) expect(Math.sign(d.x)).toBe(g.who === 'Women' ? -1 : 1);
     }
   });
 });
