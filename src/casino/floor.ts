@@ -1,3 +1,4 @@
+import { barGroup } from '../lounge/barGuests';
 import { games } from '../data/games';
 
 export const slots = [
@@ -104,7 +105,17 @@ const classics = games.filter((g) => g.kind === 'Card');
 const cardGames: GameId[] = ['blackjack', 'baccarat', 'holdem', 'three', 'stud', 'pai', 'ultimate'];
 // A central roulette gallery, paired crescents and seven five-table salons in each wing.
 for (let n = 0; n < 5; n++)
-  add(0, 24 + n * 8, 'Tables', 'roulette', 0, n + 1, undefined, undefined, n % 2 ? Math.PI / 2 : -Math.PI / 2);
+  add(
+    0,
+    24 + n * 8,
+    'Tables',
+    'roulette',
+    0,
+    n + 1,
+    undefined,
+    undefined,
+    n % 2 ? Math.PI / 2 : -Math.PI / 2,
+  );
 
 for (let i = 0; i < cardGames.length + classics.length; i++) {
   const side = i % 2 ? -1 : 1;
@@ -154,16 +165,26 @@ for (const side of [-1, 1]) {
   );
 }
 export const barZ = 77;
+export const skyGuests = barGroup(barZ - 1.45, -1);
 add(0, barZ, 'Bar', undefined, 0, 1);
 export const skyBar = floor[floor.length - 1];
 export const drinks = ['Lotus cocktail', 'Lime soda', 'House red'] as const;
+
+export const prizeZ = 64;
+export const prizeGuards = [
+  { x: -2.94, z: prizeZ - 1.46, yaw: Math.PI + 0.36 },
+  { x: 2.94, z: prizeZ - 1.46, yaw: Math.PI - 0.36 },
+  { x: 0.85, z: prizeZ + 3.1, yaw: 0.28 },
+];
+export const prizeView = { x: -2.15, z: prizeZ - 4.18, angle: Math.PI + 0.09, yaw: 0.25, tilt: 0.47 };
+export const aisleWidth = (z: number) => 4.25 * Math.max(0, Math.min(1, (7 - Math.abs(z - prizeZ)) / 3));
 
 export function serverAt(i: number, t: number) {
   const phase = t * 0.061 + i * 2.1;
   const side = i === 1 ? 1 : -1;
   const z = 40 + 30 * Math.sin(phase);
   const serving = Math.max(0, 1 - Math.abs(z - (21 + 9 * Math.round((z - 21) / 9))) / 2.6);
-  const x = side * ((i === 2 ? 3 : 3.6) + 0.48 * serving);
+  const x = side * Math.max(aisleWidth(z), (i === 2 ? 3 : 3.6) + 0.48 * serving);
   const face = (Math.cos(phase) > 0 ? 0 : Math.PI) * (1 - serving) + side * Math.PI * 0.5 * serving;
   return { x, z, face };
 }
@@ -177,12 +198,20 @@ export const approach = (s: Station) => local(s, 0, machine(s) ? 1.88 : 2.35);
 export const spawn = { x: 0, z: 1.5 };
 export const guards = [-2.58, 2.58];
 const obstacles = floor.map((s) => ({ ...s, c: Math.cos(s.yaw), v: Math.sin(s.yaw) }));
+// The Durbar Marg doors span x ±2.95 at z -3.8. Leave space for the avatar.
+const inDoorway = (x: number) => Math.abs(x) <= 2.5;
+export const leavingCasino = ({ x, z }: Point, dz: number) =>
+  inDoorway(x) && z <= -2.9 && dz < 0;
+
 export function clear(x: number, z: number) {
   if (
     Math.abs(x) > 31 ||
-    z < 0.6 ||
+    z < (inDoorway(x) ? -3.4 : 0.6) ||
     z > barZ - 1.3 ||
+    (z > barZ - 2.4 && skyGuests.some((g) => Math.hypot(g.x - x, g.z - z) < 0.61)) ||
     (Math.abs(z - 3) < 0.65 && Math.abs(Math.abs(x) - 2.58) < 0.7) ||
+    x * x + (z - prizeZ) ** 2 < 3.04 ** 2 ||
+    prizeGuards.some((g) => (x - g.x) ** 2 + (z - g.z) ** 2 < 0.64 ** 2) ||
     x * x + (z - fountainZ) ** 2 < 2.58 ** 2 ||
     (Math.abs(Math.abs(x) - 9.65) < 1.02 && arcadeZ.some((h) => Math.abs(z - h) < 1.04)) ||
     (Math.abs(Math.abs(x) - 7.6) < 0.9 && Math.abs(z - 2) < 1.7)

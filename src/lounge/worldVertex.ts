@@ -27,6 +27,9 @@ varying vec3 world;
 varying vec3 col;
 varying float distanceFog;
 mat2 rotate(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
+#ifdef BAR_GUESTS
+void barPose(inout vec3 p, inout vec3 n);
+#endif
 #ifdef ROSIE
 void clubPose(inout vec3 p, inout vec3 n);
 #endif
@@ -149,7 +152,10 @@ void main(){
  }
 #endif
 #ifdef ROSIE
- if(tablePose.x<-.5)clubPose(p,n);
+ if(tablePose.x<-.5 && tablePose.x> -5.5)clubPose(p,n);
+#endif
+#ifdef BAR_GUESTS
+ if(tablePose.x< -5.5)barPose(p,n);
 #endif
  p.xy=rotate(motion.w)*p.xy;
  p.xz=rotate(-yaw)*p.xz; n.xz=rotate(-yaw)*n.xz;

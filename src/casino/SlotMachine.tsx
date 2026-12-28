@@ -14,15 +14,27 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Defs, Path, Rect, Circle, G, Stop, LinearGradient, Text as Label } from 'react-native-svg';
 import { useGameFeedback } from '../components/GameFeedback';
 import { slots, type Station } from './floor';
-import { canStart, initial, winningRuns, lineReturns, play, rules, type Round } from './round';
+import {
+  canStart,
+  initial,
+  paidLines,
+  paylines,
+  crossLines,
+  lineReturns,
+  play,
+  rules,
+  type Round,
+} from './round';
 import { useCasino } from './session';
 import { brass, Finish, Gradient, useReducedMotion } from './Finish';
 import { SymbolArt } from './Symbol';
+import { Award, Chase, Sunburst } from './SlotLights';
 import { Lever } from './Lever';
-import { serif, ui } from './controls';
+import { Button, serif, ui } from './controls';
 
 type Bank = (typeof slots)[number];
 const native = Platform.OS !== 'web';
+const gilded = (spec: Bank) => spec.name === 'Golden Peak' || spec.name === 'Ruby Seven';
 const row = [0, 1, 2];
 
 const Cabinet = memo(function Cabinet({ spec }: { spec: Bank }) {
@@ -36,7 +48,10 @@ const Cabinet = memo(function Cabinet({ spec }: { spec: Bank }) {
             horizontal
             colors={['#150a23', spec.paint, spec.light, '#fff8bc', spec.light, spec.paint, '#110622']}
           />
-          <Gradient id="enamel" colors={[spec.light, spec.paint, '#270d36', '#130623', spec.paint, spec.light]} />
+          <Gradient
+            id="enamel"
+            colors={[spec.light, spec.paint, '#270d36', '#130623', spec.paint, spec.light]}
+          />
         </Defs>
         <Rect
           x={5}
@@ -46,9 +61,18 @@ const Cabinet = memo(function Cabinet({ spec }: { spec: Bank }) {
           rx={49}
           stroke="url(#plate)"
           strokeWidth={8}
-          fill="url(#enamel)"
+          fill={gilded(spec) ? 'url(#plate)' : 'url(#enamel)'}
         />
-        <Rect x={15} y={13} width={970} height={394} rx={41} stroke={spec.light} strokeWidth={4} fill="#14081f" />
+        <Rect
+          x={15}
+          y={13}
+          width={970}
+          height={394}
+          rx={41}
+          stroke={spec.light}
+          strokeWidth={4}
+          fill={gilded(spec) ? '#6c2103' : '#14081f'}
+        />
         <Rect
           x={43}
           y={23}
@@ -66,7 +90,13 @@ const Cabinet = memo(function Cabinet({ spec }: { spec: Bank }) {
               <G key={i}>
                 {[13, 407].map((y) => (
                   <G key={y}>
-                    <Circle cx={55 + i * 27} cy={y} r={7} fill={i % 3 ? spec.light : '#ffad26'} opacity=".6" />
+                    <Circle
+                      cx={55 + i * 27}
+                      cy={y}
+                      r={7}
+                      fill={i % 3 ? spec.light : '#ffad26'}
+                      opacity=".6"
+                    />
                     <Circle cx={55 + i * 27} cy={y} r={4} fill={i % 3 ? '#fffcdf' : '#ffe358'} />
                   </G>
                 ))}
@@ -87,6 +117,22 @@ const Cabinet = memo(function Cabinet({ spec }: { spec: Bank }) {
     </View>
   );
 });
+// Two identical six-symbol bands keep the mounted SVG count fixed. Wrap
+// between identical windows while cruising, then roll onto the settled grid.
+function reelTravel(duration: number, cell: number) {
+  const loops = Math.round((duration - 165) / 250) - 2;
+  const distance = 15 + 6 * loops;
+  const inputRange = [0],
+    outputRange = [-15 * cell];
+  for (let i = 0; i < loops; i++) {
+    const wrap = (9 + 6 * i) / distance;
+    inputRange.push(wrap, wrap + 1e-7);
+    outputRange.push(-6 * cell, -12 * cell);
+  }
+  inputRange.push(1);
+  outputRange.push(0);
+  return { distance, inputRange, outputRange };
+}
 function Drum({
   spec,
   col,
@@ -97,7 +143,7 @@ function Drum({
   winning,
   onStop,
 }: {
-  onStop: () => void;
+  onStop: (col: number) => void;
   spec: Bank;
   col: number;
   values: number[];
@@ -107,52 +153,82 @@ function Drum({
   winning: boolean[];
 }) {
   const amount = useRef(new Animated.Value(0)).current;
-  const distance = 9 + col * 2;
+  const duration = 2360 + Math.round((1940 * col) / (spec.width - 1));
+  const { distance, inputRange, outputRange } = reelTravel(duration, height / 3);
   useEffect(() => {
     if (!rolling) return;
     amount.setValue(0);
-    const motion = Animated.timing(amount, {
-      toValue: 1,
-      duration: 1010 + col * 221,
-      easing: Easing.bezier(0.23, 0.08, 0.17, 1),
-      useNativeDriver: native,
-    });
+    // Ease into a steady roll, brake to a fraction of a cell past the
+    // selected stop, then let the drum settle back into the detent.
+    const motion = Animated.sequence([
+      Animated.timing(amount, {
+        toValue: 1 + 0.095 / distance,
+        duration: duration - 165,
+        easing: Easing.bezier(0.11, 0.01, 0.84, 1),
+        useNativeDriver: native,
+      }),
+      Animated.timing(amount, {
+        toValue: 1,
+        duration: 165,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: native,
+      }),
+    ]);
     motion.start(({ finished }) => {
-      if (finished && col === spec.width - 1) onStop();
+      if (finished) onStop(col);
     });
     return () => motion.stop();
-  }, [values, amount, rolling, col, spec.width, onStop]);
+  }, [values, amount, rolling, col, duration, distance, onStop]);
   const cell = height / 3;
   const strip = (v: number[]) => row.map((i) => v[i * spec.width + col] ?? (i * 2 + col) % 6);
   const icons = rolling
-    ? [...strip(values), ...Array.from({ length: distance - 3 }, (_, i) => (i + col) % 6), ...strip(previous)]
+    ? [...strip(values), ...Array.from({ length: 12 }, (_, i) => (i + col) % 6), ...strip(previous)]
     : strip(values);
   return (
     <View style={{ flex: 1, overflow: 'hidden', backgroundColor: '#18092b', borderRadius: 7 }}>
-      <Finish colors={['#110923', spec.paint, '#190c30', spec.paint, '#0c081a']} />
+      <Finish
+        horizontal
+        colors={
+          gilded(spec)
+            ? ['#441204', '#811f0d', '#340910', '#561004', '#390910', '#811f0d', '#441204']
+            : ['#110923', spec.paint, '#190c30', spec.paint, '#0c081a']
+        }
+      />
       <Animated.View
         style={{
           height: cell * icons.length,
           transform: [
             {
-              translateY: rolling
-                ? amount.interpolate({ inputRange: [0, 1], outputRange: [-cell * distance, 0] })
-                : 0,
+              translateY: rolling ? amount.interpolate({ inputRange, outputRange }) : 0,
             },
           ],
         }}
       >
         {icons.map((v, i) => (
-          <View key={i} style={{ height: cell, alignItems: 'center', justifyContent: 'center' }}>
+          <View
+            key={i}
+            style={{
+              height: cell,
+              alignItems: 'center',
+              justifyContent: 'center',
+              borderBottomWidth: 1,
+              borderBottomColor: '#ffcd8045',
+            }}
+          >
             {!rolling && winning[i] && (
               <View
                 style={[
                   StyleSheet.absoluteFill,
-                  { borderColor: '#fff6a1', borderWidth: 3, borderRadius: 9, backgroundColor: '#ffc33644' },
+                  { borderColor: '#ffea74', borderWidth: 4, borderRadius: 10, backgroundColor: '#ffae2044' },
                 ]}
-              />
+              >
+                <Finish horizontal colors={['#ffe66a', '#e85c00', '#ffb800', '#ee6400', '#ffe66a']} />
+                <View style={{ flex: 1, margin: 3, backgroundColor: '#5f1005', borderRadius: 5 }} />
+              </View>
             )}
-            <SymbolArt face={spec.icons[v]} />
+            <View style={StyleSheet.absoluteFill}>
+              <SymbolArt face={spec.icons[v]} />
+            </View>
           </View>
         ))}
       </Animated.View>
@@ -237,38 +313,99 @@ function Key({
       accessibilityLabel={label ?? title}
       disabled={disabled}
       onPress={go}
-      style={({ pressed }) => [
+      accessibilityState={{ disabled: !!disabled }}
+      style={[
         styles.key,
-        { opacity: disabled ? 0.55 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] },
-        main && { width: '24%', borderRadius: 50, borderWidth: 3 },
+        !main && width >= 670 && { minWidth: width * 0.092 },
+        { opacity: disabled && title !== '•••' ? 0.6 : 1 },
+        main && { width: '24%', borderRadius: 50 },
       ]}
     >
-      <Finish
-        colors={
-          main
-            ? ['#e2ffd0', '#4bdc82', '#0ca569', '#007449', '#004e3c', '#10ac65']
-            : ['#927288', '#432c58', '#281738', '#1e102e', '#523055']
-        }
-      />
-      <Text
-        style={[
-          ui.text,
-          {
-            fontSize: main
-              ? Math.max(14, Math.min(34, 26 * size))
-              : title.length === 1
-                ? 25
-                : Math.max(11, Math.min(18, 15 * size)),
-            letterSpacing: main ? 2 : 0,
-            textShadowColor: '#120819',
-            textShadowRadius: 2,
-            textShadowOffset: { width: 0, height: 2 },
-          },
-        ]}
-      >
-        {title}
-      </Text>
+      {({ pressed }) => {
+        const down = pressed || title === '•••';
+        return (
+          <>
+            <Finish colors={['#32110c', '#ffedab', '#af590e', '#3e1609', '#ffbd51']} />
+            <View
+              style={{
+                ...StyleSheet.absoluteFill,
+                margin: 3,
+                borderRadius: main ? 50 : 11,
+                backgroundColor: main ? '#833000' : '#280811',
+                borderColor: '#32110e',
+                borderWidth: 2,
+              }}
+            />
+            <View
+              style={{
+                flex: 1,
+                alignSelf: 'stretch',
+                alignItems: 'center',
+                justifyContent: 'center',
+                marginHorizontal: 5,
+                marginTop: down ? 8 : 2,
+                marginBottom: down ? 5 : 11,
+                overflow: 'hidden',
+                paddingHorizontal: main ? 0 : 9,
+                borderRadius: main ? 50 : 10,
+                borderWidth: 1.5,
+                borderColor: '#fff4ad',
+              }}
+            >
+              <Finish
+                colors={
+                  main
+                    ? ['#ffffce', '#ffd457', '#ffa81a', '#fd7909', '#ffbe1a', '#fff581']
+                    : ['#ffb6a2', '#d4323b', '#90102a', '#6d091f', '#b22635']
+                }
+              />
+              <Text
+                style={[
+                  ui.text,
+                  {
+                    fontSize: main
+                      ? Math.max(14, Math.min(34, 26 * size))
+                      : title.length === 1
+                        ? 25
+                        : Math.max(11, Math.min(18, 15 * size)),
+                    letterSpacing: main ? 2 : 0,
+                    color: main ? '#581b06' : '#fffce6',
+                    textShadowColor: main ? '#fff492' : '#350120',
+                    textShadowRadius: 2,
+                    textShadowOffset: { width: 0, height: 2 },
+                  },
+                ]}
+              >
+                {title}
+              </Text>
+            </View>
+          </>
+        );
+      }}
     </Pressable>
+  );
+}
+function Route({
+  rows,
+  columns,
+  color,
+  small = false,
+}: {
+  rows: number[];
+  columns: number;
+  color: string;
+  small?: boolean;
+}) {
+  const d = rows
+    .map((r, i) => (i ? 'L' : 'M') + ((i + 0.5) * 100) / columns + ' ' + ((r + 0.5) * 100) / 3)
+    .join(' ');
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      <Svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">
+        <Path d={d} stroke="#240516" strokeWidth={1.7} fill="none" />
+        <Path d={d} stroke={color} strokeWidth={small ? 5 : 0.85} fill="none" />
+      </Svg>
+    </View>
   );
 }
 function Meter({ name, value }: { name: string; value: number }) {
@@ -295,22 +432,30 @@ export function SlotMachine({ station, leave }: { station: Station; leave: () =>
   const spec = slots[station.bank];
   const [s, set] = useState(() => initial('slot', balance, station.bank));
   const [previous, save] = useState<Round>();
+  const [cross, setCross] = useState(true);
   const [info, show] = useState(false);
   const [height, measure] = useState(0);
   const locked = useRef(false);
   const reduce = useReducedMotion();
-  const onStop = useCallback(() => {
-    locked.current = false;
-    save(undefined);
-    cue(s.net > 0 ? 'chip' : 'piece');
-  }, [cue, s.net]);
+  const onStop = useCallback(
+    (col: number) => {
+      if (col !== spec.width - 1) {
+        cue('piece');
+        return;
+      }
+      locked.current = false;
+      save(undefined);
+      cue(s.net > 0 ? 'chip' : 'piece');
+    },
+    [cue, spec.width, s.net],
+  );
   const rolling = !!previous;
   const empty = s.chips < rules.stakes[0],
     index = rules.stakes.indexOf(s.stake as (typeof rules.stakes)[number]);
   const disabled = rolling || !canStart(s) || info;
   function spin() {
     if (disabled || locked.current || !height) return;
-    const result = play(s, 'Spin', Math.random);
+    const result = play({ ...s, choice: cross ? crossLines : '' }, 'Spin', Math.random);
     cue('chip');
     setBalance(result.chips);
     set(result);
@@ -318,7 +463,8 @@ export function SlotMachine({ station, leave }: { station: Station; leave: () =>
     locked.current = true;
     save(s);
   }
-  const wins = winningRuns(s);
+  const wins = paidLines(s);
+  const paths = paylines(station.bank, cross);
   const payout = s.net + s.wager;
   const { width } = useWindowDimensions();
   const skinny = width < 530;
@@ -328,7 +474,14 @@ export function SlotMachine({ station, leave }: { station: Station; leave: () =>
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: '#0b0716' }}>
       <View style={{ flex: 1, paddingHorizontal: '2%', paddingVertical: 4 }}>
-        <Finish colors={['#100621', spec.paint, '#180926', '#0a0514', spec.paint, '#11071e']} />
+        <Finish
+          colors={
+            gilded(spec)
+              ? ['#120405', '#732006', '#ffb832', '#ffdb63', '#de720b', '#501305', '#2f0b10']
+              : ['#100621', spec.paint, '#180926', '#0a0514', spec.paint, '#11071e']
+          }
+        />
+        <Sunburst light={gilded(spec) ? '#ffbd40' : spec.light} />
         <View style={[ui.head, { height: '15%', minHeight: 46 }]}>
           <Key title={skinny ? '‹' : '‹  FLOOR'} label="Back to floor" go={leave} />
           <Marquee spec={spec} />
@@ -337,6 +490,7 @@ export function SlotMachine({ station, leave }: { station: Station; leave: () =>
         <View style={{ flexDirection: 'row', flex: 1 }}>
           <View style={{ flex: 8.5 }}>
             <Cabinet spec={spec} />
+            {!reduce && <Chase rolling={rolling} win={s.net > 0} />}
             <View style={styles.window} onLayout={(e) => measure(e.nativeEvent.layout.height)}>
               <Finish horizontal colors={brass} />
               {height > 0 &&
@@ -350,10 +504,20 @@ export function SlotMachine({ station, leave }: { station: Station; leave: () =>
                     values={s.numbers}
                     previous={previous?.numbers ?? []}
                     rolling={rolling}
-                    winning={wins.map((length) => length > i)}
+                    winning={row.map((r) => wins.some((line) => line.rows[i] === r))}
                   />
                 ))}
               <Glass lines={spec.lines} />
+              {!rolling &&
+                wins.map((line) => (
+                  <Route
+                    key={line.name}
+                    rows={line.rows}
+                    columns={spec.width}
+                    color={line.name === 'Down' ? '#6effff' : line.name === 'Up' ? '#ff96ff' : '#ffe56d'}
+                  />
+                ))}
+              {!rolling && s.net > 0 && !reduce && <Award net={s.net} height={height} />}
               {info && (
                 <ScrollView
                   style={[StyleSheet.absoluteFill, { backgroundColor: '#10081cf7' }]}
@@ -369,6 +533,27 @@ export function SlotMachine({ station, leave }: { station: Station; leave: () =>
                     {spec.name} · Machine {station.number}
                   </Text>
                   <View style={ui.row}>
+                    <Button title="Rows only" active={!cross} onPress={() => setCross(false)} />
+                    <Button title="Rows + diagonals" active={cross} onPress={() => setCross(true)} />
+                  </View>
+                  <View style={ui.row}>
+                    {paths.map((path) => (
+                      <View key={path.name} style={{ alignItems: 'center' }}>
+                        <View
+                          style={{
+                            width: skinny ? 48 : 68,
+                            height: 38,
+                            backgroundColor: '#39162f',
+                            borderRadius: 5,
+                          }}
+                        >
+                          <Route small rows={path.rows} columns={spec.width} color="#ffdc6b" />
+                        </View>
+                        <Text style={ui.sub}>{path.name}</Text>
+                      </View>
+                    ))}
+                  </View>
+                  <View style={ui.row}>
                     {spec.icons.map((face) => (
                       <View key={face} style={{ width: skinny ? 33 : 54, aspectRatio: 1 }}>
                         <SymbolArt face={face} />
@@ -376,7 +561,8 @@ export function SlotMachine({ station, leave }: { station: Station; leave: () =>
                     ))}
                   </View>
                   <Text style={ui.text}>
-                    Match from the left. The longest run on each active row pays.
+                    Match from the left. Rows need 2 or more.{cross ? ' Diagonals need 3 or more.' : ''} Each
+                    line pays its longest run. Multipliers add together for one bet.
                     {spec.icons[0] === 'wild' ? ' Lotus substitutes for any symbol.' : ''}
                   </Text>
                   <Text style={ui.title}>
@@ -392,12 +578,37 @@ export function SlotMachine({ station, leave }: { station: Station; leave: () =>
           </View>
           <Lever disabled={disabled} onSpin={spin} reduce={reduce} />
         </View>
-        <View style={{ minHeight: 26, height: '6%', justifyContent: 'center' }}>
+        <View
+          style={{
+            minHeight: 26,
+            height: '6%',
+            justifyContent: 'center',
+            alignSelf: 'center',
+            paddingHorizontal: skinny ? 6 : 14,
+            maxWidth: '100%',
+            borderRadius: 20,
+            backgroundColor: '#1c0715',
+            borderWidth: 1,
+            borderColor: '#f8bc61',
+          }}
+        >
           <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
             accessibilityLiveRegion="polite"
-            style={[ui.text, { color: payout > 0 ? '#fff57e' : '#ffe1af', fontSize: skinny ? 12 : 15 }]}
+            style={[
+              ui.text,
+              { color: !rolling && payout > 0 ? '#fff57e' : '#ffe1af', fontSize: skinny ? 12 : 15 },
+            ]}
           >
-            {spec.lines === 3 ? 'ALL 3 ROWS' : 'CENTER ROW'} ◆{' '}
+            {!rolling && wins.length
+              ? wins.map((l) => l.name + ' ' + l.multiple + '×').join(' + ')
+              : cross
+                ? paths.length + ' LINES · DIAGONALS ON'
+                : spec.lines === 3
+                  ? 'ALL 3 ROWS'
+                  : 'CENTER ROW'}{' '}
+            ◆{' '}
             {rolling
               ? 'Spinning…'
               : !canStart(s)
@@ -410,7 +621,10 @@ export function SlotMachine({ station, leave }: { station: Station; leave: () =>
           </Text>
         </View>
         <View
-          style={[ui.head, { height: '15%', minHeight: 48, gap: skinny ? 2 : 9, justifyContent: 'space-evenly' }]}
+          style={[
+            ui.head,
+            { height: '15%', minHeight: 48, gap: skinny ? 2 : 9, justifyContent: 'space-evenly' },
+          ]}
         >
           <Key
             title={info ? 'CLOSE' : skinny ? 'ⓘ' : 'PAYS'}
@@ -438,7 +652,7 @@ export function SlotMachine({ station, leave }: { station: Station; leave: () =>
               main
             />
           ) : (
-            <Key main title="SPIN" disabled={disabled} go={spin} />
+            <Key main title={rolling ? '•••' : 'SPIN'} label="Spin" disabled={disabled} go={spin} />
           )}
         </View>
       </View>
@@ -461,12 +675,12 @@ const styles = StyleSheet.create({
   key: {
     minWidth: 44,
     minHeight: 44,
-    height: '84%',
+    height: '96%',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1.6,
     borderColor: '#ffdc8d',
-    paddingHorizontal: '1.7%',
+    backgroundColor: '#391813',
     borderRadius: 13,
     overflow: 'hidden',
   },

@@ -1,3 +1,4 @@
+import { barGroup } from '../lounge/barGuests';
 export const tables = (['pool', 'snooker'] as const).flatMap((game) =>
   Array.from({ length: 5 }, (_, i) => ({
     game,
@@ -45,11 +46,7 @@ export const players = tables
     const sign = t.game === 'pool' ? 1 : -1;
     return { t, sign, x: t.x - 0.71 - 0.22 * sign, z: t.z - sign * (t.half * 0.53 + 0.43) };
   });
-export const guests = [-5, -4, -2, -1, 1, 2, 4, 5].map((i, n) => ({
-  x: i * 1.14,
-  z: -28.78,
-  yaw: n % 2 ? -2.05 : 2.05,
-}));
+export const guests = barGroup(-28.78, 1);
 export function openFloor(x: number, z: number) {
   if (Math.abs(x) > 10.05 || z > 1.48 || z < -28.65) return false;
   if (

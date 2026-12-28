@@ -1,3 +1,4 @@
+import { ceiling, fixture } from './ceiling';
 import { villageMesh, type VillageMesh } from '../lounge/mesh';
 import { letters } from '../kathmandu/shops';
 import { rack, ink } from '../games/cue/frame';
@@ -13,21 +14,20 @@ const wood = '#63311e',
   green = '#07513e';
 function pendant(m: VillageMesh, x: number, z: number, bottom: number) {
   const y = bottom;
-  m.branch([x, y + 0.42, z], [x, 4.57, z], 0.021, 0.021, iron);
+  if (z < -29) m.branch([x, y + 0.42, z], [x, 4.61, z], 0.021, 0.021, gold);
   m.branch([x, y + 0.3, z], [x, y + 0.56, z], 0.087, 0.06, gold);
-  m.branch([x, y, z], [x, y + 0.36, z], 0.36, 0.12, '#b76f37');
-  m.branch([x, y, z], [x, y + 0.04, z], 0.37, 0.36, gold);
-  for (let i = 0; i < 12; i++) {
-    const a = (i * Math.PI) / 6,
-      b = ((i + 1) * Math.PI) / 6;
-    m.tri(
-      [x, y + 0.22, z],
-      [x + 0.34 * Math.sin(a), y, z + 0.34 * Math.cos(a)],
-      [x + 0.34 * Math.sin(b), y, z + 0.34 * Math.cos(b)],
-      lamp,
-    );
+  const rim = (i: number): [number, number, number] => {
+    const a = (i * Math.PI) / 24,
+      r = i % 2 ? 0.353 : 0.378;
+    return [x + r * Math.cos(a), y, z + r * Math.sin(a)];
+  };
+  for (let i = 0; i < 48; i++) {
+    const a = rim(i),
+      b = rim(i + 1);
+    m.tri(a, [x, y + 0.475, z], b, i % 2 ? '#b1102a' : '#7b0a20');
+    m.tri([x, y - 0.024, z], a, b, lamp);
   }
-  m.crown(x, y + 0.035, z, 0.106, lamp);
+  m.branch([x, y, z], [x, y + 0.022, z], 0.378, 0.366, gold);
 }
 function billiard(m: VillageMesh, t: Table) {
   const { x, z, half: w, game } = t,
@@ -67,7 +67,7 @@ function billiard(m: VillageMesh, t: Table) {
     m.crown(u, 0.797 + r * 0.76, v, r, ink(game, b.id));
     m.crown(u - 0.01, 0.797 + r * 1.43, v + 0.004, 0.007, lamp);
   }
-  m.box(x, 3.68, z, 2 * w - 0.35, 0.087, 0.08, iron);
+  fixture(m, x, z, w * 0.64);
   for (const j of [-1, 0, 1]) pendant(m, x + j * w * 0.64, z, 2.39);
 }
 export function hall() {
@@ -76,8 +76,7 @@ export function hall() {
     for (let j = -32; j < 2; j++) {
       m.quad([i - 0.5, 0, j + 1], [i + 0.5, 0, j + 1], [i + 0.5, 0, j], [i - 0.5, 0, j], wood);
     }
-  // The mesh box has an open underside. Face the ceiling into the room.
-  m.quad([-11.5, 4.61, -32], [11.5, 4.61, -32], [11.5, 4.61, 2], [-11.5, 4.61, 2], '#37353a');
+  ceiling(m);
   m.box(0, 0, -32, 23, 4.65, 0.21, '#262127');
   m.box(0, 2.66, 2, 23, 2, 0.21, '#262127');
   for (const side of [-1, 1]) m.box(6.5 * side, 0, 2, 10, 2.66, 0.21, '#262127');
@@ -103,10 +102,8 @@ export function hall() {
     m.box(11.3 * s, 1.17, -15, 0.23, 0.05, 34, gold);
     m.box(11.19 * s, 4.15, -15, 0.65, 0.21, 34, iron);
     m.box(11.0 * s, 4.36, -15, 0.1, 0.05, 34, amber);
-    m.branch([s * 6.2, 4.13, 1.94], [s * 6.2, 4.13, -31.84], 0.185, 0.185, '#797477');
     for (let i = 0; i <= 5; i++) {
       const z = -1.3 - 5.4 * i;
-      m.box(0, 4.19, z, 22.8, 0.42, 0.27, iron);
       if (!lanes.some((l) => Math.abs(l.z - z) < 0.01)) {
         m.box(s * 11.17, 1.72, z, 0.27, 0.88, 0.26, wood);
         m.box(s * 11.0, 1.88, z, 0.18, 0.54, 0.16, lamp);

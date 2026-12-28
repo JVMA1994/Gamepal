@@ -107,6 +107,11 @@ export const heritageStops = sites.map((s) => ({
   lookZ: s.lookZ + squareZ,
 }));
 export const lakeViews = lakeStops.map((stop) => heritageStops.find((s) => s.name === stop.name)!);
+// The pavement ends at local z 42, just in front of the double doors.
+export const rosieDoorstep = { x: lakeViews[5].x, z: squareZ + 40, yaw: Math.PI };
+export const enteringRosie = ({ x, z }: Point, dz: number) =>
+  dz > 0.15 && Math.abs(x - rosieDoorstep.x) <= 1.32 && z >= squareZ + 41.6 && z <= squareZ + 42;
+
 export const jamalViews = jamalStops.map((stop) => heritageStops.find((s) => s.name === stop.name)!);
 export const maru = heritageStops[0];
 export const balkumariView = heritageStops.find((s) => s.name === balkumariStop.name)!;

@@ -86,6 +86,36 @@ Game-rule claims need a link in `docs/GAME_RULES.md`. Prefer established rules a
 
 ## Handoff log
 
+### 2026-12-27T19:06:34-05:00 — Codex
+
+- Gold PLAY badges mark game houses and activities in Chautari, Rosie and both Soltini entrances. Mint VISIT badges identify other Chautari destinations. Add future Kathmandu venues in src/kathmandu/playSigns.ts.
+- Typecheck, 908 tests and web export passed. Previewed Chautari, Rosie and Soltini in Chrome and adjusted spacing and scale. Next, check small phone legibility.
+
+### 2026-12-27T18:59:33-05:00 — Codex
+
+- Rosie now has walnut ceiling coffers, brass fixtures, red pleated shades and aisle lights. The shader approximates lamp reflections in smoked glass.
+- Typecheck, 908 tests and web export passed. Inspected aisle and side views in Chrome. Next, check reflections and frame pacing on phones.
+
+### 2026-12-27T18:54:55-05:00 — Codex
+
+- Walk into Rosie through the Jamal arch and leave Soltini through the Durbar Marg doors. Both transitions share their button handlers. Returning from Rosie places the avatar outside the entry trigger.
+- Typecheck, 908 tests and web export passed. Verified Rosie entry and return and Soltini exit with keyboard movement in headless Chrome. Next, check angled joystick approaches on phones.
+
+### 2026-12-27T18:49:43-05:00 — Codex
+
+- Soltini’s Sky Bar and Rosie share eight evening guests in src/lounge/barGuests.ts. Four pairs chat, toast and sip from four styles of glass. Both counters keep the center aisle open.
+- Typecheck, 906 tests and web export passed. Checked both bars in the browser. Next, check frame pacing and guest clearance on physical phones.
+
+### 2026-12-27T18:40:45-05:00 — Codex
+
+- Soltini reels cycle faster over 4.3 seconds. Pays toggles two diagonal lines, enabled by default. See [house multipliers](docs/GAME_RULES.md).
+- Typecheck, 903 tests and web export passed. Verified the selector at 740 × 360 and a complete three-reel spin in the browser. Next, check reel speed on devices and review the three-match diagonal minimum.
+
+### 2026-12-27T18:38:24-05:00 — Codex
+
+- Soltini slots have recessed controls, staggered 3.28-second spins, moving lights and a net-win coin effect. Ruby Seven and Golden Peak use gold cabinets. Practice payouts and odds are unchanged.
+- Typecheck, 900 tests and web export passed. Verified Golden Peak and Jade Star wins at 740 × 360 in the browser. Next, check five-reel performance, haptics and Reduce Motion on physical phones.
+
 ### 2026-12-27T18:22:40-05:00 — Codex
 
 - [Rosie](docs/ROSIE.md) now models cloth slip, rolling, draw, follow, throw and cushion spin on each ball. Spin offers three cue elevations with a curved aiming guide. Dart orientation follows the flight velocity including jitter.
@@ -155,33 +185,3 @@ Game-rule claims need a link in `docs/GAME_RULES.md`. Prefer established rules a
 
 - Extended the left turn at Juddha Shamsher along Sukra Path past New Road Mall, Bishal Bazar and two rows of ten shop houses. Added Indra Chowk, Akash Bhairav and the fork toward Ason. Dimensions and shop order are estimated from the supplied views. The raised footpaths and parking entrance are scenery.
 - Typecheck and four focused geometry checks passed. Reviewed eight static renders with simplified lighting. In-game and movement checks remain on the [batch review checklist](docs/MAPS.md). Next, continue along the right lane toward Ason from the owner’s next references.
-
-### 2026-12-26T22:16:49-05:00 — Codex
-
-- Built the right side of Ganga Path with 26 shop bays, metalware, a garlanded pottery arcade, tea cart, overhead wires and lodge balconies. Infill and dimensions are estimated from the supplied views.
-- Typecheck and two focused geometry tests passed. Inspected four static renders with simplified lighting. Movement was left untouched and untested. Next, review the in-game views in [MAPS.md](docs/MAPS.md).
-
-### 2026-12-26T21:54:31-05:00 — Codex
-
-- Extended Ganga Path’s left frontage to Juddha Shamsher with pottery stalls, shop houses, cables, a snack cart and the stepped stone monument. Positions and proportions follow the supplied views by eye. The plaque uses decorative strokes.
-- Typecheck and two focused geometry tests passed. Inspected static renders only. The right side awaits references. Movement and in-game checks remain on the [batch review checklist](docs/MAPS.md).
-
-### 2026-12-26T21:28:44-05:00 — Codex
-
-- Rebuilt the market-facing colonnade, nine-storey Nautalle Durbar, brick wings and shop houses. Added a ticket booth and framed the forward-left opening. Dimensions follow the supplied photos and views by eye.
-- Typecheck and 41 Kathmandu tests passed. The owner deferred the visual walkthrough. Use [docs/MAPS.md](docs/MAPS.md) for the batch review. The road beyond z 38 and statue await further references.
-
-### 2026-12-26T20:56:48-05:00 — Codex
-
-- Aligned Garuda, the stepped temple and Kasthamandap opposite White Durbar. Market walk turns left beside Kumari Ghar along the palace colonnade to the raised red stone handicraft market. See docs/KATHMANDU_HANDOFF.md for the stops and layout.
-- Typecheck, 788 tests and web export passed. Checked the walk, railings, market arrival and map in the in-app browser. Dimensions are estimated from the supplied views. Stalls are decorative. Next, check mobile frame rate and camera clearance in the aisles.
-
-### 2026-12-26T20:16:44-05:00 — Codex
-
-- Moved the white Durbar past Shiva Parvati and opened the lane to the bell and the back of Kal Bhairav. Updated the white bell platform, map, collisions and guided walk. Extended Yatkha by 90 m to clear Pyaphal.
-- Typecheck, 784 tests and web export passed. Checked the approach, shrine and maps in Chrome. Spacing is estimated from the supplied views. Next, test the ride and camera turns on a phone.
-
-### 2026-12-26T19:43:06-05:00 — Codex
-
-- Extended Basantapur to Kal Bhairav with a sculpted relief, lamps, guardians, Great Bell, royal pillar, climbable octagonal temple, Kasthamandap, shrines, market and white palace frontage. Bhairav walk and the bilingual map connect the courts.
-- Typecheck, 783 tests and web export passed. Checked the walk, day and night views, Places and 740 × 360 controls in Chrome. Next, align the main Durbar Square using the owner’s next references. Spacing and some names remain provisional. Phone performance still needs playtesting.

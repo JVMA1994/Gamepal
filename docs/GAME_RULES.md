@@ -1,5 +1,7 @@
 # Game rules research
 
+[Soltini practice slots](../src/casino/round.ts) default to the house option `soltini-cross-lines-v1`. Pays switches between rows only and rows plus two diagonals. From the left, rows need two matches and diagonals need three. Diagonals reverse at the opposite edge on wider cabinets. Each line pays its longest run. Returns of 2×, 8×, 25× and 75× for 2–5 matches add across lines for one practice stake. The Lotus wild substitutes on either path.
+
 [Rosie Darts](ROSIE.md#darts) follows the [Nepal Darts Association board specification](https://nepaldarts.wordpress.com/dartboard/), [WDF rules and measurements](https://site.dartswdf.com/wp-content/uploads/2020/05/2018-02-28_WDF_Playing_and_Tournament_Rules_rev20.pdf) and [PDC 501 overview](https://www.pdc.tv/play-darts/rules-of-darts). The nine-dart high-score game, player order, four-player option, swipe calibration and dart attributes are local arcade choices.
 
 [Rosie Snooker & Pool](ROSIE.md) at the Jamal arch uses two single-frame house presets. The references are the [WPA rules for eight ball](https://wpapool.com/wp-content/uploads/2024/01/WPA_New_Rules_01MAR2016-fixed-spelling.pdf#page=9) and the [WPBSA rules for snooker](https://www.wpbsa.com/rules/). The linked preset notes describe the simplified break, fouls, colour selection and tie procedure.

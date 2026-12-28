@@ -15,11 +15,13 @@ export const instructions: Record<GameId, string> = {
   stud: 'See five cards and one dealer card. Fold or match to play. High poker hand returns 2× the combined stake.',
   ultimate:
     'Raise 3× before the flop, 2× on the flop or 1× at the river. Check to wait. Last check goes to showdown. Best five wins 2× the combined stake.',
-  holdem: 'Two private cards each. Check or raise after the flop. Best five of seven wins 2× the total stake.',
+  holdem:
+    'Two private cards each. Check or raise after the flop. Best five of seven wins 2× the total stake.',
   pai: 'Pick two cards for the low hand. The other five must rank at least as high. Beat both dealer hands for 2×. Dealer takes tied hands. Split results push.',
   video:
     'Hold any cards and draw once. From a pair to a straight flush, returns are 2, 3, 4, 5, 7, 10, 16 and 30×.',
-  roulette: 'Red, black, odd or even return 2×. A single number returns 36×. Zero wins only on a straight pick.',
+  roulette:
+    'Red, black, odd or even return 2×. A single number returns 36×. Zero wins only on a straight pick.',
   wheel:
     'Pick a multiplier. The wheel has 24 slices. 1, 2, 5, 10, 20 and 40 appear 12, 6, 3, 1, 1 and 1 times. Win the multiple plus your stake.',
   craps:
@@ -189,14 +191,42 @@ function matchLength(line: number[], wild: boolean) {
 export function linePay(line: number[], wild: boolean) {
   return lineReturns[matchLength(line, wild)];
 }
-// One entry per visible row. The cabinet highlights exactly the symbols paid by the house.
-export function winningRuns({ bank, numbers }: Pick<Round, 'bank' | 'numbers'>) {
-  const { width, lines, icons } = slots[bank];
-  return [0, 1, 2].map((row) => {
-    if (lines === 1 && row !== 1) return 0;
-    const count = matchLength(numbers.slice(width * row, width * (row + 1)), icons[0] === 'wild');
-    return lineReturns[count] ? count : 0;
+// House option. A diagonal must reach the opposite edge before paying.
+// On wider cabinets the route then turns back toward its starting row.
+export const crossLines = 'soltini-cross-lines-v1';
+type Grid = Pick<Round, 'bank' | 'numbers'>;
+export function paylines(bank: number, diagonals: boolean) {
+  const { width, lines } = slots[bank];
+  const paths = (lines === 3 ? [0, 1, 2] : [1]).map((i) => ({
+    name: ['Top', 'Middle', 'Bottom'][i],
+    rows: Array<number>(width).fill(i),
+    minimum: 2,
+  }));
+  if (diagonals) {
+    const down = [0, 1, 2, 1, 0].slice(0, width);
+    paths.push(
+      { name: 'Down', rows: down, minimum: 3 },
+      { name: 'Up', rows: down.map((i) => 2 - i), minimum: 3 },
+    );
+  }
+  return paths;
+}
+export function paidLines({ bank, numbers, choice }: Grid & { choice?: string }) {
+  const { width, icons } = slots[bank];
+  if (numbers.length !== width * 3) return [];
+  return paylines(bank, choice === crossLines).flatMap(({ name, rows, minimum }) => {
+    const n = matchLength(
+      rows.map((r, i) => numbers[r * width + i]),
+      icons[0] === 'wild',
+    );
+    return n >= minimum ? [{ name, rows: rows.slice(0, n), multiple: lineReturns[n] }] : [];
   });
+}
+export function winningRuns(grid: Grid) {
+  const lengths = [0, 0, 0];
+  for (const line of paidLines(grid))
+    if (line.rows[0] === line.rows[1]) lengths[line.rows[0]] = line.rows.length;
+  return lengths;
 }
 export const raiseBy = (s: Round) =>
   s.stake * (s.id === 'ultimate' ? (s.board.length === 0 ? 3 : s.board.length === 3 ? 2 : 1) : 1);
@@ -236,7 +266,7 @@ export function play(state: Round, action: string, rng: () => number): Round {
   if (id === 'slot') {
     const { width, icons } = slots[bank];
     s.numbers = Array.from({ length: 3 * width }, () => pick(icons.length));
-    const values = winningRuns(s).map((n) => lineReturns[n]);
+    const values = paidLines(s).map((line) => line.multiple);
     const total = values.reduce<number>((a, b) => a + b, 0);
     return done(
       total,
@@ -283,7 +313,10 @@ export function play(state: Round, action: string, rng: () => number): Round {
       const a = nine(s.hand),
         b = nine(s.dealer),
         side = a === b ? 'Tie' : a > b ? 'Player' : 'Banker';
-      return done(choice === side ? (side === 'Tie' ? 8 : 2) : a === b ? 1 : 0, side + ' · ' + a + ' to ' + b);
+      return done(
+        choice === side ? (side === 'Tie' ? 8 : 2) : a === b ? 1 : 0,
+        side + ' · ' + a + ' to ' + b,
+      );
     }
     if (id !== 'blackjack') return s;
   }

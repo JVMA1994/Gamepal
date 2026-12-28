@@ -1,7 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import {
   clear,
+  leavingCasino,
   spawn,
+  prizeZ,
+  prizeView,
+  prizeGuards,
   serverAt,
   nearby,
   floor,
@@ -25,6 +29,17 @@ import {
 } from './round';
 
 describe('Soltini floor', () => {
+  it('lets walkers reach both exit doors from spawn without leaving on arrival', () => {
+    expect(leavingCasino(spawn, -0.1)).toBe(false);
+    for (const x of [-1.5, 0, 1.5]) {
+      for (let z = spawn.z; z > -3.3; z -= 0.1) expect(clear(x, z)).toBe(true);
+      expect(leavingCasino({ x, z: -3 }, -0.1)).toBe(true);
+      expect(leavingCasino({ x, z: -3 }, 0.1)).toBe(false);
+    }
+    expect(clear(3, -3)).toBe(false);
+    expect(clear(0, -3.8)).toBe(false);
+  });
+
   it('offers unique numbered destinations with five tables for every card game', () => {
     expect(new Set(floor.map(stationLabel)).size).toBe(floor.length);
     expect(floor.filter((s) => s.kind === 'Slots')).toHaveLength(30);
@@ -63,6 +78,16 @@ describe('Soltini floor', () => {
       expect(nearby(p), stationLabel(s)).toBe(s);
       expect(clear(s.x, s.z)).toBe(false);
       expect(clear(p.x, p.z) && visited.has(key(p.x, p.z)), stationLabel(s)).toBe(true);
+    }
+  });
+  it('keeps visitors outside the prize ropes and the three guards clear of games', () => {
+    expect(prizeGuards).toHaveLength(3);
+    expect(clear(0, prizeZ)).toBe(false);
+    expect(clear(prizeView.x, prizeView.z)).toBe(true);
+    expect(nearby(prizeView)).toBeUndefined();
+    for (const p of prizeGuards) {
+      expect(clear(p.x, p.z)).toBe(false);
+      expect(nearby(p)).toBeUndefined();
     }
   });
   it('leaves both service aisles open around the fountain and tables', () => {

@@ -1,3 +1,4 @@
+import { playSigns, playSignMesh } from './playSigns';
 import { parkGate, parkGround, platformSigns, routeBoard } from './busPark';
 import { bays as busBays, gateX } from './transit';
 import { pond, pier } from './lakesidePath';
@@ -158,6 +159,7 @@ float mottling(vec2 p){
 }
 void main(){
   vec3 c=col;
+  if(surface==12.){gl_FragColor=vec4(col*1.28,1.);return;}
   const float gate=${gateZ.toFixed(1)};
   float mx=world.x-${margX.toFixed(1)};
   bool boulevard=abs(mx)<52.&&world.z>=${margStart.toFixed(1)}&&world.z<gate+82.;
@@ -625,6 +627,7 @@ export function cityRenderer(gl: GL, look: Look) {
     parts.push(part);
     return part;
   }
+  const playSign = upload(playSignMesh());
   const sukra = sukraScene();
   const streetMeshes = new Map<(typeof sukra)[number]['build'], Part>();
   const paving = streetscape();
@@ -1744,6 +1747,15 @@ export function cityRenderer(gl: GL, look: Look) {
         gl.depthMask(true);
         gl.disable(gl.BLEND);
       }
+      // Face the viewer, retaining depth tests so buildings hide distant signs.
+      gl.uniform1f(u.surface, 12);
+      for (const sign of playSigns) {
+        const distance = Math.hypot(cam.x - sign.x, cam.z - sign.z);
+        if (distance > sign.reach || distance < 1 || cam.y > 9) continue;
+        const size = Math.min(2.1, Math.max(0.83, distance * 0.093));
+        draw(playSign, sign.x, sign.y + 0.065 * Math.sin(time * 2), sign.z, size, cam.angle);
+      }
+      gl.uniform1f(u.surface, 0);
       gl.endFrameEXP?.();
     },
     dispose() {

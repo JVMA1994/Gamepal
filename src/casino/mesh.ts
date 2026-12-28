@@ -432,32 +432,152 @@ export function fountain() {
   return m.vertices();
 }
 
-// Ruffled glass corollas hang at different heights above the water.
-export function canopy() {
+// Revolve the moulding profile around the fountain. The underside is visible from the doors.
+export function grandChandelier() {
   const m = villageMesh(true);
-  const palette = ['#ff7232', '#2bdfff', '#e62770', '#aa4ce1', '#ffca25', '#1fc8a2'];
-  for (let i = 0; i < 62; i++) {
-    const a = i * 2.39996,
-      r = Math.sqrt(i) * 1.08,
-      x = r * Math.sin(a),
-      z = r * Math.cos(a) * 0.54;
-    const y = 6.4 + 0.12 * r + 0.71 * Math.sin(i * 7.3),
-      size = 0.55 + 0.57 * (0.5 + 0.5 * Math.cos(i * 2.67));
-    const pt = (k: number, d: number): V => {
-      const t = (tau * k) / 30,
-        l = d * size * (1 + 0.13 * Math.sin(t * 5 + i));
-      return [
-        x + l * Math.cos(t),
-        y + d * (0.38 + 0.15 * Math.cos(t * 5 + i) + 0.23 * Math.cos(t)),
-        z + l * Math.sin(t),
-      ];
-    };
-    m.box(x, y, z, 0.023, 10 - y, 0.023, gold);
-    for (let k = 0; k < 30; k++) {
-      m.tri([x, y, z], pt(k, 0.91), pt(k + 1, 0.91), palette[i % 6]);
-      m.quad(pt(k, 0.91), pt(k + 1, 0.91), pt(k + 1, 1), pt(k, 1), i % 2 ? light : '#ffbc64');
+  const band = (r: number, y: number, s: number, h: number, c: string, n = 80) => {
+    const at = (i: number, d: number, b: number): V => [
+      d * Math.cos((tau * i) / n),
+      b,
+      d * Math.sin((tau * i) / n),
+    ];
+    for (let i = 0; i < n; i++) m.quad(at(i, r, y), at(i + 1, r, y), at(i + 1, s, h), at(i, s, h), c);
+  };
+  const bronze = '#8b4929',
+    pearl = '#fff4bf';
+  band(8.22, 10, 8.22, 9.66, wood);
+  band(8.22, 9.66, 8.12, 9.57, gold);
+  band(8.12, 9.57, 7.98, 9.57, pearl);
+  band(7.98, 9.57, 7.56, 9.13, bronze);
+  band(7.56, 9.13, 7.42, 9.11, gold);
+  band(7.42, 9.11, 7.42, 8.92, wood);
+  band(7.42, 8.92, 7.21, 8.87, light);
+  band(7.21, 8.87, 6.58, 8.87, '#c68044');
+  band(6.58, 8.87, 6.45, 8.94, pearl);
+  band(6.45, 8.94, 6.33, 9.34, bronze);
+  band(6.33, 9.34, 0.01, 9.34, '#ae6435');
+  for (let ring = 0; ring < 9; ring++) {
+    const r = 6.91 - ring * 0.79,
+      n = Math.round(11 * r);
+    band(r + 0.039, 9.32, r - 0.039, 9.32, gold);
+    for (let i = 0; i < n; i++) {
+      const a = (tau * i) / n + ring * 1.38,
+        x = r * Math.cos(a),
+        z = r * Math.sin(a);
+      const top = ring ? 9.31 : 8.85;
+      const low = 5.14 + 3 * (r / 7) ** 2 + 0.21 * Math.sin(a * 6 + ring * 0.78);
+      const at = (y: number, t: number, w: number): V => [x + w * Math.cos(t), y, z + w * Math.sin(t)];
+      m.quad([x - 0.013, top, z], [x + 0.013, top, z], [x + 0.013, low, z], [x - 0.013, low, z], gold);
+      m.quad([x, top, z - 0.013], [x, top, z + 0.013], [x, low, z + 0.013], [x, low, z - 0.013], gold);
+      for (let j = 0; j < Math.ceil((top - low) / 0.69); j++) {
+        const y = low + j * 0.68;
+        for (let k = 0; k < 5; k++) {
+          const t = a + (k * tau) / 5 + j * 1.77,
+            tip = at(y + 0.14, t, 0.21);
+          const l = at(y + 0.04, t - 0.62, 0.12),
+            h = at(y + 0.04, t + 0.62, 0.12);
+          m.tri([x, y - 0.065, z], l, tip, k % 2 ? pearl : '#ffd496');
+          m.tri([x, y - 0.065, z], tip, h, '#fffafa');
+          if (j === 0) m.tri([x, y - 0.29, z], l, h, k % 2 ? '#ffeac1' : white);
+        }
+      }
     }
-    m.crown(x, y - 0.038, z, 0.15, light);
   }
+  return m.vertices();
+}
+
+export function prizeCar(seed: number) {
+  const m = villageMesh(true),
+    carbon = '#111323',
+    rim = '#d8c8aa';
+  const paint = ['#fb233b', '#00ceed', '#ff810e', '#bb54fe', '#1d77ff'][seed % 5];
+  disk(m, 0, 0, 0, 2.73, 0.12, black);
+  disk(m, 0, 0.12, 0, 2.71, 0.044, light);
+  disk(m, 0, 0.164, 0, 2.66, 0.125, gold);
+  disk(m, 0, 0.289, 0, 2.62, 0.028, wood);
+  disk(m, 0, 0.317, 0, 2.51, 0.012, black);
+  for (let i = 0; i < 12; i++) {
+    const at = (k: number, y: number): V => [2.67 * Math.sin((tau * k) / 12), y, 2.67 * Math.cos((tau * k) / 12)];
+    m.branch(at(i, 0.12), at(i, 1.02), 0.044, 0.024, rim);
+    m.crown(...at(i, 1.04), 0.079, light);
+    m.branch(at(i, 0.16), at(i, 0.22), 0.157, 0.037, gold);
+    const rope = (t: number) => at(i + t, 0.98 - 0.86 * t * (1 - t));
+    for (let j = 0; j < 6; j++) m.branch(rope(j / 6), rope((j + 1) / 6), 0.032, 0.032, '#cf1537');
+  }
+  // Sculpted single-seater. Sections run rear to nose.
+  const shell = (rows: number[][], c: string) => {
+    const pt = ([x, y, h, w]: number[], i: number): V => [
+      x,
+      y + h * Math.sin((tau * i) / 10),
+      w * Math.cos((tau * i) / 10),
+    ];
+    for (let j = 1; j < rows.length; j++)
+      for (let i = 0; i < 10; i++)
+        m.quad(
+          pt(rows[j - 1], i),
+          pt(rows[j], i),
+          pt(rows[j], i + 1),
+          pt(rows[j - 1], i + 1),
+          i === 2 ? white : c,
+        );
+  };
+  m.box(-0.23, 0.39, 0, 3.18, 0.094, 1.22, carbon);
+  shell(
+    [
+      [-1.97, 0.68, 0.06, 0.08],
+      [-1.17, 0.77, 0.18, 0.34],
+      [-0.67, 0.95, 0.46, 0.29],
+      [-0.45, 0.82, 0.29, 0.39],
+      [0.24, 0.78, 0.27, 0.38],
+      [0.78, 0.81, 0.19, 0.32],
+      [2.16, 0.55, 0.092, 0.13],
+      [2.25, 0.54, 0.01, 0.01],
+    ],
+    paint,
+  );
+  shell(
+    [
+      [-1.49, 0.52, 0.03, 0.34],
+      [-0.31, 0.69, 0.236, 0.76],
+      [0.42, 0.68, 0.23, 0.72],
+      [0.55, 0.62, 0.092, 0.37],
+    ],
+    paint,
+  );
+  m.crown(-0.095, 1.026, 0, 0.309, carbon);
+  m.box(-1.96, 0.98, 0, 0.47, 0.084, 1.61, paint);
+  m.box(-1.97, 1.134, 0, 0.38, 0.048, 1.61, carbon);
+  m.box(2.05, 0.39, 0, 0.5, 0.056, 1.82, carbon);
+  for (const s of [-1, 1]) {
+    m.branch([0.37, 1.13, 0], [-0.38, 1.17, 0.32 * s], 0.038, 0.046, carbon);
+    m.branch([-0.38, 1.17, 0.32 * s], [-0.51, 0.95, 0.33 * s], 0.046, 0.05, carbon);
+    m.box(-2, 0.77, s * 0.8, 0.43, 0.45, 0.043, paint);
+    m.box(2.04, 0.42, s * 0.88, 0.48, 0.21, 0.06, paint);
+    for (let j = 0; j < 3; j++)
+      m.box(2.21 - j * 0.161, 0.456 + j * 0.069, s * 0.523, 0.139, 0.04, 0.72, j === 1 ? white : paint);
+    m.box(-1.94, 0.58, s * 0.37, 0.11, 0.44, 0.067, carbon);
+    for (const x of [-1.43, 1.42]) {
+      const at = (i: number, r: number, w: number): V => [
+        x + r * Math.cos((i * tau) / 24),
+        0.705 + r * Math.sin((i * tau) / 24),
+        s * w,
+      ];
+      for (const a of [-0.35, 0.35]) m.branch([x + a, 0.62, 0.1 * s], [x, 0.705, 0.78 * s], 0.038, 0.03, carbon);
+      for (const [r, w, rr, ww, col] of [
+        [0.22, 0.52, 0.376, 0.57, carbon],
+        [0.376, 0.57, 0.376, 0.896, '#232133'],
+        [0.376, 0.896, 0.347, 0.94, carbon],
+        [0.347, 0.94, 0.312, 0.94, carbon],
+        [0.312, 0.94, 0.291, 0.94, paint],
+        [0.291, 0.94, 0.225, 0.94, carbon],
+        [0.225, 0.94, 0.206, 0.94, rim],
+        [0.206, 0.94, 0, 0.94, black],
+      ] as const)
+        for (let i = 0; i < 24; i++) m.quad(at(i, r, w), at(i + 1, r, w), at(i + 1, rr, ww), at(i, rr, ww), col);
+      for (let i = 0; i < 24; i += 3) m.tri(at(i, 0.2, 0.947), at(i + 1, 0.2, 0.947), at(i, 0, 0.947), rim);
+      m.crown(x, 0.705, s * 0.955, 0.062, gold);
+    }
+  }
+  m.branch([0.37, 1.13, 0], [0.38, 0.97, 0], 0.034, 0.046, carbon);
   return m.vertices();
 }

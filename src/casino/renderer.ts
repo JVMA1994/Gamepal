@@ -1,3 +1,4 @@
+import { barPose, barGlass, barBeat } from '../lounge/barGuests';
 import type { ExpoWebGLRenderingContext as GL } from 'expo-gl';
 import { athlete, program } from '../components/sports/athletes';
 import { vertex } from '../lounge/worldVertex';
@@ -7,7 +8,11 @@ import {
   local,
   arcadeZ,
   fountainZ,
+  prizeZ,
+  prizeGuards,
+  aisleWidth,
   barZ,
+  skyGuests,
   drinks,
   floor,
   guards,
@@ -24,6 +29,16 @@ varying vec3 col,world;
 varying float luminous;
 uniform vec3 camera,walker;
 uniform float clock,room;
+// A continuous meander drawn in local border coordinates.
+float keyBorder(vec2 uv){
+ vec2 k=vec2(fract(uv.x),uv.y);
+ float dist=min(abs(k.y-.15)+max(k.x-.84,0.),abs(k.y-.85)+max(.16-k.x,0.));
+ dist=min(dist,abs(k.x-.84)+max(.15-k.y,max(k.y-.64,0.)));
+ dist=min(dist,abs(k.x-.16)+max(.36-k.y,max(k.y-.85,0.)));
+ dist=min(dist,abs(k.y-.64)+max(.39-k.x,max(k.x-.84,0.)));
+ dist=min(dist,abs(k.y-.36)+max(.16-k.x,max(k.x-.61,0.)));
+ return 1.-smoothstep(.047,.074,dist);
+}
 void main(){
  vec3 c=col;
  float d=length(camera-world);
@@ -42,10 +57,26 @@ void main(){
    float rim=min(9.65-x,min(p.y-9.,68.-p.y));
    vec3 gild=vec3(.98,.71,.34);
    if(rim>0.){
-     c=mix(vec3(.022,.149,.239),vec3(.052,.407,.484),.56+.24*cos(p.x*1.3)+.14*sin(q.x*1.44));
-     c+=vec3(.13,.18,.17)*(lattice*.64+pattern*.84)*fade;
-     float inset=abs(abs(x-3.55)-1.32);
-     if(inset<.038 || abs(inset-.13)<.019)c=mix(c,gild,.68);
+     float vein=sin(q.x*5.+sin(q.y*4.)+.26*sin(q.x*16.));
+     vec3 mocha=vec3(.24,.134,.083);
+     vec3 ivory=vec3(.97,.83,.61)*(.95+.037*vein+.013*sin(q.y*19.));
+     vec2 tile=abs(fract(vec2(x,p.y-12.)*.25)-.5);
+     float edge=max(tile.x,tile.y);
+     c=ivory;
+     if(abs(edge-.435)<.016 || abs(edge-.35)<.009 || abs(edge-.23)<.009)c=mix(c,mocha,fade*.72);
+     if(abs(edge-.39)<.026||edge<.17)c*=vec3(.88,.76,.66);
+     float aisle=abs(x-3.56);
+     if(aisle<1.44)c=ivory*(.97+.035*vein);
+     if(aisle<1.31&&aisle>.65)c=mix(gild,mocha,keyBorder(vec2(p.y/.86,(aisle-.65)/.66))*fade);
+     if(abs(aisle-1.39)<.04||abs(aisle-.61)<.044)c=mocha;
+     vec2 m=vec2(p.x,p.y-(p.y<20.?14.:p.y>60.?64.:8.*floor((p.y+4.)/8.)));
+     float radius=length(m),theta=atan(m.y,m.x);
+     if(radius<3.94){
+       c=ivory;
+       if(radius<2.84)c*=vec3(.85,.71,.6);
+       if(abs(radius-3.84)<.056||abs(radius-2.93)<.078||abs(radius-2.6)<.043)c=mocha;
+       if(abs(radius-3.38)<.36)c=mix(gild,mocha,keyBorder(vec2(theta*4.45634,(radius-3.02)/.72))*fade);
+     }
    }else if(x>11.4&&p.y>10.&&p.y<69.){
      c=mix(vec3(.29,.025,.117),vec3(.57,.074,.176),.52+.31*sin(q.x*2.)*sin(q.y*2.));
      c+=vec3(.27,.164,.07)*(lattice*.6+pattern)*fade;
@@ -61,8 +92,8 @@ void main(){
    }
    if(abs(rim)<.09||abs(rim-.34)<.048)c=gild;
    float f=length(vec2(p.x,p.y-14.));
-   if(f<3.34)c=vec3(.035,.226,.28);
-   if(abs(f-3.42)<.053||abs(f-2.49)<.035||abs(f-2.9-.29*cos(16.*atan(p.x,p.y-14.)))<.06)c=gild;
+   if(f<2.8)c=vec3(.035,.226,.28);
+   if(abs(f-2.49)<.035||abs(f-2.61-.19*cos(16.*atan(p.x,p.y-14.)))<.06)c=gild;
    float lamp=length(vec2(mod(p.x+5.,10.)-5.,mod(p.y+1.,13.)-6.5));
    c*=.78+.43*(1.-smoothstep(0.,6.,lamp));
    c+=mix(vec3(.048,.19,.52),vec3(.35,.015,.23),smoothstep(-4.,4.,p.x))*smoothstep(2.,5.,x)*(1.-smoothstep(0.,3.,abs(p.y-6.2)));
@@ -72,16 +103,24 @@ void main(){
    float pulse=.94+.06*sin(clock*3.+p.x*1.7+world.y*3.);
    c*=vec3(1.02,.94,.95);
    if(room>.5 && world.y>9.9)c+=vec3(.25,.12,.025)*(.61+.39*cos(p.x*1.9635)*cos(p.y*1.454));
+   if(world.y>4.6 && world.y<9.42 && distance(p,vec2(0.,14.))<7.19 && col.b>.4){
+     float diamond=sin(dot(world,vec3(24.2,11.1,7.1))+camera.x*.68+clock*2.);
+     c+=vec3(1.,.88,.62)*(.19+.6*smoothstep(.72,1.,diamond));
+   }
    if(luminous>.5||max(col.r,col.b)>.72)c*=1.23*pulse;
    if(col.r>col.b*2.6&&col.g>col.r*.54)c+=vec3(.32,.19,.06)*pow(.5+.5*sin(p.x*1.46+p.y*2.+world.y+camera.x*.33),4.);
  }
  gl_FragColor=vec4(mix(c,vec3(.155,.057,.125),smoothstep(9.,55.,d)*.8),1.);
 }`;
 export type Walker = Point & { angle: number; tilt: number; yaw: number; stride: number; drink?: number };
-type Part = { buffer: ReturnType<GL['createBuffer']>; elements?: ReturnType<GL['createBuffer']>; count: number };
+type Part = {
+  buffer: ReturnType<GL['createBuffer']>;
+  elements?: ReturnType<GL['createBuffer']>;
+  count: number;
+};
 const velvet = ['#741636', '#173267', '#166055', '#632368', '#883d20'];
 export function casinoRenderer(gl: GL, look: Look, seed: number) {
-  const shader = program(gl, '#define CITY\n' + vertex, fragment);
+  const shader = program(gl, '#define BAR_GUESTS\n#define CITY\n' + vertex + barPose, fragment);
   const attrs = [
     shader.attr('pos', 3, 11, 0),
     shader.attr('normal', 3, 11, 3),
@@ -121,7 +160,8 @@ export function casinoRenderer(gl: GL, look: Look, seed: number) {
   const room = upload(mesh.hall()),
     pillar = upload(mesh.pillar()),
     fountain = upload(mesh.fountain()),
-    flowers = upload(mesh.canopy()),
+    grand = upload(mesh.grandChandelier()),
+    car = upload(mesh.prizeCar(seed)),
     fan = upload(mesh.marquee()),
     crystals = upload(mesh.chandelier()),
     bar = upload(mesh.bar()),
@@ -161,7 +201,7 @@ export function casinoRenderer(gl: GL, look: Look, seed: number) {
     height: 170,
   });
   const dealers = [1, 4, 7, 9, 0].map((idx, i) => actor(uniform(idx, velvet[i]), 'card'));
-  const guardsMesh = [3, 7].map((idx) =>
+  const guardsMesh = [3, 7, 0].map((idx) =>
     actor(
       { ...uniform(idx, '#151523', '#aaa4ac'), build: 'Powerhouse', glasses: 'Type I', lenses: 'Shades' },
       'idle',
@@ -172,6 +212,10 @@ export function casinoRenderer(gl: GL, look: Look, seed: number) {
     actor({ ...uniform(9, '#231426', '#fff6ed'), hairColor: '#e7b76b', hair: 'High bun' }, 'idle'),
     actor(uniform(7, '#151320', '#ffffec'), 'idle'),
   ];
+  const regulars = skyGuests.map(({ look, drink }) => ({
+    person: actor(look, look.frame === 'Male' ? 'idle' : undefined),
+    glass: upload(barGlass(drink)),
+  }));
   const guests = Array.from({ length: 8 }, (_, i) => {
     const l = tableCast[(seed + i * 5) % tableCast.length].look;
     return actor({
@@ -190,6 +234,8 @@ export function casinoRenderer(gl: GL, look: Look, seed: number) {
     stride = 0,
     pose = 0,
     reach = 0,
+    clock = 0,
+    toast = 0,
   ) {
     gl.bindBuffer(gl.ARRAY_BUFFER, part.buffer);
     for (const bind of attrs) bind();
@@ -197,7 +243,8 @@ export function casinoRenderer(gl: GL, look: Look, seed: number) {
     gl.uniform1f(u.sizing, size);
     gl.uniform1f(u.yaw, yaw);
     gl.uniform1f(u.stride, stride);
-    gl.uniform4f(u.tablePose, pose, pose === 1 ? 1 : 0, reach, 0);
+    if (pose < 0) gl.uniform4f(u.tablePose, pose, reach, clock, -toast);
+    else gl.uniform4f(u.tablePose, pose, pose === 1 ? 1 : 0, reach, 0);
     if (part.elements) {
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, part.elements);
       gl.drawElements(gl.TRIANGLES, part.count, gl.UNSIGNED_SHORT, 0);
@@ -227,9 +274,9 @@ export function casinoRenderer(gl: GL, look: Look, seed: number) {
     gl.uniform1f(u.room, 1);
     draw(room, 0, 0, 0, 0);
     gl.uniform1f(u.room, 0);
-    if (cz < 9.2 || cz > 11.45) {
-      draw(fan, 0, 0, 10);
-      draw(fan, 0, 0, 10.6, 0);
+    if (cz < 24.2 || cz > 26.45) {
+      draw(fan, 0, 0, 25);
+      draw(fan, 0, 0, 25.6, 0);
     }
     function visible(x: number, z: number, r: number) {
       const depth = (cx - x) * dx + (cz - z) * dz;
@@ -246,7 +293,7 @@ export function casinoRenderer(gl: GL, look: Look, seed: number) {
       for (let k = -2; k <= 2; k++) {
         const x = k * 10,
           z = 5.5 + i * 13;
-        if (visible(x, z, 2) && Math.hypot(x - cx, z - cz) < 31 && (i || k)) draw(crystals, x, 0, z);
+        if (visible(x, z, 2) && Math.hypot(x - cx, z - cz) < 31 && (k || i > 1)) draw(crystals, x, 0, z);
       }
     for (const side of [-1, 1])
       for (const z of arcadeZ) {
@@ -254,13 +301,25 @@ export function casinoRenderer(gl: GL, look: Look, seed: number) {
         if (visible(x, z, 1.3) && !behind(x, z, 1.18)) draw(pillar, x, 0, z);
       }
     if (visible(0, fountainZ, 3) && !behind(0, fountainZ, 2.7)) draw(fountain, 0, 0, fountainZ);
-    if (visible(0, 14, 12)) draw(flowers, 0, 0, 14);
+    if (visible(0, fountainZ, 9)) draw(grand, 0, 0, fountainZ);
+    if (visible(0, prizeZ, 4)) {
+      if (!behind(0, prizeZ, 2.9)) draw(car, 0, 0, prizeZ, Math.PI - 0.22);
+      prizeGuards.forEach(({ x, z, yaw }, i) => {
+        if (!behind(x, z, 0.72)) draw(guardsMesh[i], x, 0, z, yaw, 0.45, 0, 2, 0.57);
+      });
+    }
     guards.forEach((x, i) => {
       if (visible(x, 3, 1) && !behind(x, 3, 0.62))
         draw(guardsMesh[i], x, 0, 3, Math.PI + Math.sign(x) * 0.42, 0.425, 0, 2, 0.48);
     });
     if (p.z > 29 && !behind(0, barZ, 8.7)) {
       draw(bar, 0, 0, barZ);
+      skyGuests.forEach(({ x, z, yaw }, i) => {
+        if (!visible(x, z, 1) || behind(x, z, 0.53) || p.z < 54) return;
+        const { sip, lift, clock } = barBeat(t, i);
+        draw(regulars[i].person, x, 0, z, yaw, 0.36, 0, -6, sip, clock, lift);
+        draw(regulars[i].glass, x, 0, z, yaw, 0.36, 0, -7, sip, clock, lift);
+      });
       servers.forEach((staff, i) => {
         const x = (i - 1) * 4.5;
         draw(staff, x, 0, barZ + 0.96, Math.PI, 0.395, 0, 2, 0.44 + 0.32 * Math.cos(t + i));
@@ -278,14 +337,24 @@ export function casinoRenderer(gl: GL, look: Look, seed: number) {
         return;
       const dist = Math.hypot(cx - x, cz - z);
 
-      const at = (part: Part, u: number, y: number, v: number, size = 1, rotation = 0, pose = 0, reach = 0) => {
+      const at = (
+        part: Part,
+        u: number,
+        y: number,
+        v: number,
+        size = 1,
+        rotation = 0,
+        pose = 0,
+        reach = 0,
+      ) => {
         const pt = local(s, u, v);
         draw(part, pt.x, y, pt.z, s.yaw + rotation, size, 0, pose, reach);
       };
       draw(s.mesh, x, 0, z, s.yaw);
       if (slot) at(s.sign, 0, 3.02, 0, 0.516);
       else if (dist < 17) at(s.sign, 1.22, 1.51, -0.78, 0.47);
-      if (dist < 16) at(plaques[s.number - 1], slot ? 0.58 : 1.22, slot ? 2.24 : 1.23, slot ? 0.54 : -0.78, 0.61);
+      if (dist < 16)
+        at(plaques[s.number - 1], slot ? 0.58 : 1.22, slot ? 2.24 : 1.23, slot ? 0.54 : -0.78, 0.61);
       if (s.game === 'wheel') at(wheel, 0, 0, 0.57);
       if (dist < 20) {
         const wave = 0.37 + 0.33 * Math.sin(t * 2.3 + i);
@@ -315,9 +384,17 @@ export function casinoRenderer(gl: GL, look: Look, seed: number) {
     for (let i = 0; i < 6; i++) {
       const a = t * 0.1 + 2.33 * i,
         z = 40 + 23 * Math.sin(a),
-        x = (i % 2 ? 1 : -1) * (2.68 + (i % 3) * 0.52);
+        x = (i % 2 ? 1 : -1) * Math.max(aisleWidth(z), 2.68 + (i % 3) * 0.52);
       if (visible(x, z, 1) && !behind(x, z, 0.55) && Math.abs(z - cz) < 17)
-        draw(guests[(seed + i) % 8], x, 0, z, Math.cos(a) > 0 ? 0 : Math.PI, 0.347, Math.sin(z * 3.41) * 0.66);
+        draw(
+          guests[(seed + i) % 8],
+          x,
+          0,
+          z,
+          Math.cos(a) > 0 ? 0 : Math.PI,
+          0.347,
+          Math.sin(z * 3.41) * 0.66,
+        );
     }
     const carrying = p.drink !== undefined;
     draw(player, p.x, 0, p.z, p.yaw, 0.37, p.stride, carrying ? 3 : 0, carrying ? 0.51 : 0);

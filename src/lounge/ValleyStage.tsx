@@ -27,6 +27,14 @@ import { clamp, floorHeight, project, tree, focal, pitch, type GroundPoint } fro
 import { bounds, houses, facing, houseFront, porch, signHeight, enteredHouse, onBuilding, type VillageHouse } from './village';
 import type { Game } from '@/src/data/games';
 
+function ActivityBadge({game,door=false}:{game:boolean;door?:boolean}) {
+  return <View pointerEvents="none" style={[styles.badge,!game && styles.interact,door && {top:-19}]}>
+    <Text style={styles.badgeText}>{game?'▶  PLAY':'✦  VISIT'}</Text>
+  </View>;
+}
+
+const playable = (name:string) => isChallenge(name) || name==='Horse race' || name==='Fishing pier';
+
 export type Visit={house:VillageHouse}|{place:Place}|'station';
 type Props={holdBus:boolean;onBusDoors:(open:boolean)=>void;race?:Race;horse:boolean;bike?:Vehicle;round?:Round;left:boolean;speech?:{who:string;text:string};teaGuests:string[];action?:Action;onPhoto:(uri:string)=>void;onNear:(p:Place|undefined)=>void;onPlace:(p:Place)=>void;active:boolean;onEnter:(game:Game)=>void;guests:string[];members:string[];host?:string;partyLabel:string;visit?:Visit;paused:boolean;onDoor:(g:Game)=>void;onPerson:(name:string)=>void};
 type Label={key:string;text:string;x:number;y:number;door?:Game;person?:string;gold?:boolean;scale?:number;compact?:boolean};
@@ -348,7 +356,7 @@ export function ValleyStage(props:Props){
           const store=stores.includes(name);
           if(isHighland(name) && Math.hypot(target.x-p.x,target.z-p.z)<3.1)continue;
           if(Math.hypot(target.x-p.x,target.z-p.z)>(isHighland(name)?31:store?22:15))continue;
-          add({key:name,text:isChallenge(name)?'Play '+name:name},{...target,z:target.z+(store?Math.sign(cam.z-target.z)*1.74:0)},isHighland(name)?elevation(target.z)+3:store?3.42:name==='Cycle rental'?4.22:name==='Suspension bridge'?4.9:name==='Bishnu Baba'?2.37:3.12);
+          add({key:name,text:name},{...target,z:target.z+(store?Math.sign(cam.z-target.z)*1.74:0)},isHighland(name)?elevation(target.z)+3:store?3.42:name==='Cycle rental'?4.22:name==='Suspension bridge'?4.9:name==='Bishnu Baba'?2.37:3.12);
         }
         // Keep adjacent signs and their tap targets distinct on small screens.
         const signs=tags.filter(tag=>stores.includes(tag.key as Place));
@@ -396,7 +404,8 @@ export function ValleyStage(props:Props){
       onResponderRelease={e=>{if(!drag.current.moved)walkTo(e.nativeEvent.locationX,e.nativeEvent.locationY);}}/>
     {!props.round && !props.race && <>
     {labels.map(tag=>placeNames.includes(tag.key as Place)?
-      <Pressable accessibilityRole="button" key={tag.key} accessibilityLabel={tag.text} style={[styles.label,{width:tag.compact?70:124,left:tag.x-(tag.compact?35:62),top:tag.y-22}]} onPress={()=>props.onPlace(tag.key as Place)}>
+      <Pressable accessibilityRole="button" key={tag.key} accessibilityLabel={(playable(tag.key)?'Play ':'Visit ')+tag.text} style={[styles.label,{width:tag.compact?70:124,left:tag.x-(tag.compact?35:62),top:tag.y-22}]} onPress={()=>props.onPlace(tag.key as Place)}>
+        <ActivityBadge game={playable(tag.key)}/>
         {stores.includes(tag.key as Place)?
           <View style={[styles.board,{backgroundColor:dusk.ink,paddingHorizontal:tag.compact?2:10,paddingVertical:4}]}>
             {!tag.compact && <Text style={{color:dusk.gold}}>✦</Text>}
@@ -407,9 +416,10 @@ export function ValleyStage(props:Props){
         <Text style={[styles.tag,styles.gold]}>{tag.text}</Text>
       </View>:tag.key==='police'?
       <Text key={tag.key} pointerEvents="none" style={{position:'absolute',left:tag.x-41,top:tag.y-9,width:82,textAlign:'center',fontSize:12,fontWeight:'bold',color:'#ffdf80',backgroundColor:'#142951',borderRadius:3}}>{tag.text}</Text>
-      :<Pressable key={tag.key} accessibilityRole="button" accessibilityLabel={tag.door?'Host '+tag.text:tag.text}
+      :<Pressable key={tag.key} accessibilityRole="button" accessibilityLabel={tag.door?'Play '+tag.text:tag.text}
       style={[styles.label,{width:tag.gold?182:tag.door?160:124,left:tag.x-(tag.gold?91:tag.door?80:62),top:tag.y-22}]} onPress={()=>tag.door?props.onDoor(tag.door):props.onPerson(tag.person!)}>
       {tag.door ? <View style={[styles.board,{transform:[{scale:tag.scale || 1}]}]}>
+        <ActivityBadge game door/>
         <Image source={art[tag.door.slug].image} resizeMode="contain" style={styles.emblem}/>
         <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.boardName,tag.text.length>13 && {fontSize:12}]}>{tag.text}</Text>
       </View> : <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.tag,tag.gold && styles.gold]}>{tag.text}</Text>}</Pressable>)}
@@ -422,4 +432,8 @@ export function ValleyStage(props:Props){
     </>}
   </View>;
 }
-const styles=StyleSheet.create({scene:{flex:1,overflow:'hidden',backgroundColor:'#80bed6'},label:{position:'absolute',width:124,height:44,alignItems:'center',justifyContent:'center'},tag:{fontWeight:'700',fontSize:11,color:'#fff8df',backgroundColor:'#191838DD',paddingHorizontal:7,paddingVertical:2,borderRadius:6,overflow:'hidden'},gold:{backgroundColor:dusk.gold,color:dusk.ink},board:{flexDirection:'row',alignItems:'center',borderWidth:2,borderColor:dusk.gold,backgroundColor:dusk.plum,borderRadius:10,paddingHorizontal:6,gap:4,maxWidth:160},emblem:{width:29,height:29},boardName:{fontFamily:'Lilita',fontSize:14,color:'#fff2d1',flexShrink:1},speech:{color:dusk.ink,backgroundColor:dusk.paper,padding:8,borderRadius:12,overflow:'hidden',fontWeight:'600',fontSize:13},stick:{position:'absolute'},help:{position:'absolute',alignSelf:'center',fontSize:12,color:dusk.paper,backgroundColor:'#191838CC',borderRadius:10,overflow:'hidden',padding:7}});
+const styles=StyleSheet.create({
+  badge:{position:'absolute',alignSelf:'center',left:'50%',marginLeft:-27,top:-12,backgroundColor:'#ffca52',borderRadius:12,borderWidth:2,borderColor:'#201931',paddingHorizontal:7},
+  interact:{backgroundColor:'#7be8cd'},
+  badgeText:{fontFamily:'Lilita',fontSize:10,lineHeight:15,color:'#201931',letterSpacing:.5},
+  scene:{flex:1,overflow:'hidden',backgroundColor:'#80bed6'},label:{position:'absolute',width:124,height:44,alignItems:'center',justifyContent:'center'},tag:{fontWeight:'700',fontSize:11,color:'#fff8df',backgroundColor:'#191838DD',paddingHorizontal:7,paddingVertical:2,borderRadius:6,overflow:'hidden'},gold:{backgroundColor:dusk.gold,color:dusk.ink},board:{flexDirection:'row',alignItems:'center',borderWidth:2,borderColor:dusk.gold,backgroundColor:dusk.plum,borderRadius:10,paddingHorizontal:6,gap:4,maxWidth:160},emblem:{width:29,height:29},boardName:{fontFamily:'Lilita',fontSize:14,color:'#fff2d1',flexShrink:1},speech:{color:dusk.ink,backgroundColor:dusk.paper,padding:8,borderRadius:12,overflow:'hidden',fontWeight:'600',fontSize:13},stick:{position:'absolute'},help:{position:'absolute',alignSelf:'center',fontSize:12,color:dusk.paper,backgroundColor:'#191838CC',borderRadius:10,overflow:'hidden',padding:7}});

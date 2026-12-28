@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { canRide, streetRoute } from './avenue';
 import { canWalk, ground, type Point } from './hill';
-import { ason, bridgeStep, oldTownLabel, lakeViews, jamalViews, squareX, squareZ } from './oldTown';
+import { enteringRosie, rosieDoorstep, ason, bridgeStep, oldTownLabel, lakeViews, jamalViews, squareX, squareZ } from './oldTown';
 import { lakeBounds, flights, landings, pier, pond, flyoverHeight } from './lakesidePath';
 import { houses, laneMesh } from './basantapur';
 import { inCameraPath, lakeTraffic, trafficLengths } from './jamalPath';
@@ -32,6 +32,20 @@ function follow(start: Walker, path: Point[], ride = false) {
   return p;
 }
 describe('Rani Pokhari and the two Jamal bridges', () => {
+  it('enters Rosie on the final step toward either door and returns outside', () => {
+    expect(enteringRosie(lakeViews[5], 1)).toBe(false);
+    expect(enteringRosie(rosieDoorstep, 1)).toBe(false);
+    for (const offset of [-0.8, 0, 0.8]) {
+      const x = rosieDoorstep.x + offset;
+      for (let z = lakeViews[5].z; z < squareZ + 42; z += 0.1) expect(canWalk(x, z)).toBe(true);
+      const p = { x, z: squareZ + 41.8 };
+      expect(enteringRosie(p, 1)).toBe(true);
+      expect(enteringRosie(p, 0)).toBe(false);
+      expect(enteringRosie(p, -1)).toBe(false);
+    }
+    expect(enteringRosie(w(-487, 42), 1)).toBe(false);
+  });
+
   it('keeps the Bishnumati houses and raised embankments off the Mayalu roads', () => {
     const overlaps = (x: number, z: number, right: number, far: number) =>
       lakeBounds.some(

@@ -1,5 +1,6 @@
+import { barPose, barGlass, barBeat } from '../lounge/barGuests';
 import type { ExpoWebGLRenderingContext as GL } from 'expo-gl';
-import { program } from '../components/sports/athletes';
+import { athlete, program } from '../components/sports/athletes';
 import { vertex } from '../lounge/worldVertex';
 import { hall, roomProps, restingCue } from './mesh';
 import { clubCast, clubPose } from './cast';
@@ -48,8 +49,32 @@ void main(){
     c*=.38+.62*smoothstep(.08,.53,shade);
   }
   float entry=exp(-.43*length(vec3(min(abs(x-2.2),abs(x-6.9)),world.y-2.,p.y-1.65)));
-  if(world.y>4.6)c*=.72+.36*sin(p.x*1.9+sin(p.y*3.));
+
   c*=vec3(1.1,.92,.765)*(.52+.84*light+.92*bar+.85*wall+entry+.56*lane);
+  if(world.y>4.605 && world.y<4.615){
+    float aisle=exp(-1.3*length(vec2(x,uv.y)));
+    float edge=min(2.7-abs(uv.y),min(abs(x-1.29),min(abs(x-6.41),abs(x-11.33))));
+    float bounce=.46+.36*light+.8*aisle+.28*lane+.28*bar;
+    c=vec3(.65,.35,.165)*bounce*(.5+.5*smoothstep(.28,.85,abs(edge)));
+    // Smoked glass over each fixture. Project the view ray onto the brass rail
+    // and shades for moving, softened reflections without a second scene pass.
+    vec2 pane=abs(uv);
+    if(pane.x<2.05 && pane.y<1.24){
+      vec2 ray=(world.xz-camera.xz)/max(.1,world.y-camera.y);
+      vec2 rail=uv+ray*1.44;
+      vec2 shade=uv+ray*2.0;
+      float span=p.x<0.?.9472:1.2224;
+      shade.x-=span*clamp(floor(shade.x/span+.5),-1.,1.);
+      float glint=exp(-12.*abs(rail.y)-6.*max(0.,abs(rail.x)-span));
+      c=vec3(.105,.099,.085)+vec3(.6,.35,.11)*glint
+        +vec3(.53,.064,.045)*exp(-9.*dot(shade,shade))
+        +vec3(.15,.105,.055)*(.5+.5*cos(rail.x*3.+rail.y*2.));
+      float seam=min(abs(pane.x-1.025),pane.y);
+      float border=min(2.05-pane.x,1.24-pane.y);
+      if(seam<.036||border<.085)c=vec3(.24,.105,.052);
+      if(abs(seam-.036)<.009||abs(border-.085)<.012)c=vec3(.66,.405,.2);
+    }
+  }
   if(world.y>.78&&world.y<.905&&light>.32)c*=vec3(1.04,1.25,1.14);
   if(sizing<.5)c=mix(c,col*vec3(1.1,1.,.94),.69);
   if(world.z>2.2)c=col*1.18;
@@ -58,7 +83,11 @@ void main(){
   gl_FragColor=vec4(mix(c,vec3(.083,.052,.061),.33*smoothstep(5.,34.,dist)),1.);
 }`;
 export function roomRenderer(gl: GL, look = readLook(null)) {
-  const shader = program(gl, '#define CITY\n#define ROSIE\n' + vertex + clubPose, fragment);
+  const shader = program(
+    gl,
+    '#define BAR_GUESTS\n#define CITY\n#define ROSIE\n' + vertex + clubPose + barPose,
+    fragment,
+  );
   const attrs = [
     shader.attr('pos', 3, 11, 0),
     shader.attr('normal', 3, 11, 3),
@@ -80,6 +109,19 @@ export function roomRenderer(gl: GL, look = readLook(null)) {
     parts.push(part);
     return part;
   }
+  const regulars = guests.map(({ look, drink }) => {
+    const person = athlete(
+      gl,
+      look,
+      true,
+      undefined,
+      undefined,
+      false,
+      look.frame === 'Male' ? 'idle' : undefined,
+    );
+    parts.push(person);
+    return { person, glass: mesh(barGlass(drink)) };
+  });
   const room = mesh(hall()),
     props = roomProps();
   const door = mesh(props.door),
@@ -114,6 +156,7 @@ export function roomRenderer(gl: GL, look = readLook(null)) {
     role = 0,
     phase = 0,
     time = 0,
+    toast = 0,
   ) {
     gl.bindBuffer(gl.ARRAY_BUFFER, part.buffer);
     for (const bind of attrs) bind();
@@ -121,7 +164,7 @@ export function roomRenderer(gl: GL, look = readLook(null)) {
     gl.uniform1f(size, scale);
     gl.uniform1f(yaw, angle);
     gl.uniform1f(stride, walk);
-    gl.uniform4f(pose, role, phase, time, 0);
+    gl.uniform4f(pose, role, phase, time, -toast);
     if (part.elements) {
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, part.elements);
       gl.drawElements(gl.TRIANGLES, part.count, gl.UNSIGNED_SHORT, 0);
@@ -200,18 +243,11 @@ export function roomRenderer(gl: GL, look = readLook(null)) {
         );
       });
       if (visible(0, -29.5)) {
-        guests.forEach(({ x, z, yaw: a }, i) => {
-          const t = time + i * 1.83;
-          const sip = Math.max(0, Math.sin(t * 1.16)) ** 3;
-          paint(cast.patrons[i % 4], x, 0, z, a, 0.36, 0, -2, sip, t);
-          const u = 0.36 * (0.72 - 0.57 * sip),
-            v = 0.36 * (0.8 + 0.23 * sip);
-          paint(
-            glass,
-            x + u * Math.cos(a) + v * Math.sin(a),
-            0.36 * (2.51 + 1.07 * sip),
-            z + v * Math.cos(a) - u * Math.sin(a),
-          );
+        guests.forEach(({ x, z, yaw }, i) => {
+          if (!visible(x, z) || p.z > -10) return;
+          const { sip, lift, clock } = barBeat(time, i);
+          paint(regulars[i].person, x, 0, z, yaw, 0.36, 0, -6, sip, clock, lift);
+          paint(regulars[i].glass, x, 0, z, yaw, 0.36, 0, -7, sip, clock, lift);
         });
         const cycle = time * 1.06;
         const serve = Math.max(0, Math.cos(cycle));

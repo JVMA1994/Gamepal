@@ -2,6 +2,36 @@
 
 Older entries retained verbatim; current status is in `AGENTS.md`.
 
+### 2026-12-26T22:16:49-05:00 — Codex
+
+- Built the right side of Ganga Path with 26 shop bays, metalware, a garlanded pottery arcade, tea cart, overhead wires and lodge balconies. Infill and dimensions are estimated from the supplied views.
+- Typecheck and two focused geometry tests passed. Inspected four static renders with simplified lighting. Movement was left untouched and untested. Next, review the in-game views in [MAPS.md](docs/MAPS.md).
+
+### 2026-12-26T21:54:31-05:00 — Codex
+
+- Extended Ganga Path’s left frontage to Juddha Shamsher with pottery stalls, shop houses, cables, a snack cart and the stepped stone monument. Positions and proportions follow the supplied views by eye. The plaque uses decorative strokes.
+- Typecheck and two focused geometry tests passed. Inspected static renders only. The right side awaits references. Movement and in-game checks remain on the [batch review checklist](docs/MAPS.md).
+
+### 2026-12-26T21:28:44-05:00 — Codex
+
+- Rebuilt the market-facing colonnade, nine-storey Nautalle Durbar, brick wings and shop houses. Added a ticket booth and framed the forward-left opening. Dimensions follow the supplied photos and views by eye.
+- Typecheck and 41 Kathmandu tests passed. The owner deferred the visual walkthrough. Use [docs/MAPS.md](docs/MAPS.md) for the batch review. The road beyond z 38 and statue await further references.
+
+### 2026-12-26T20:56:48-05:00 — Codex
+
+- Aligned Garuda, the stepped temple and Kasthamandap opposite White Durbar. Market walk turns left beside Kumari Ghar along the palace colonnade to the raised red stone handicraft market. See docs/KATHMANDU_HANDOFF.md for the stops and layout.
+- Typecheck, 788 tests and web export passed. Checked the walk, railings, market arrival and map in the in-app browser. Dimensions are estimated from the supplied views. Stalls are decorative. Next, check mobile frame rate and camera clearance in the aisles.
+
+### 2026-12-26T20:16:44-05:00 — Codex
+
+- Moved the white Durbar past Shiva Parvati and opened the lane to the bell and the back of Kal Bhairav. Updated the white bell platform, map, collisions and guided walk. Extended Yatkha by 90 m to clear Pyaphal.
+- Typecheck, 784 tests and web export passed. Checked the approach, shrine and maps in Chrome. Spacing is estimated from the supplied views. Next, test the ride and camera turns on a phone.
+
+### 2026-12-26T19:43:06-05:00 — Codex
+
+- Extended Basantapur to Kal Bhairav with a sculpted relief, lamps, guardians, Great Bell, royal pillar, climbable octagonal temple, Kasthamandap, shrines, market and white palace frontage. Bhairav walk and the bilingual map connect the courts.
+- Typecheck, 783 tests and web export passed. Checked the walk, day and night views, Places and 740 × 360 controls in Chrome. Next, align the main Durbar Square using the owner’s next references. Spacing and some names remain provisional. Phone performance still needs playtesting.
+
 ### 2026-12-26T18:59:25-05:00 — Codex
 
 - Basantapur’s Yatkha entrance now has five modeled temples and shrines, market stalls, rickshaws, pilgrims and pigeons. Temple walk climbs Maju Dega to the eye-level gallery. The map, steps and route share src/kathmandu/maruCourt.ts. Layout and descriptive labels follow the supplied views by eye. The white Durbar and further temple groups are deferred.

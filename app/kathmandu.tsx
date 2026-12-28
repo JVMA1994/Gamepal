@@ -21,6 +21,8 @@ import {
   annapurnaView,
   jamalViews,
   lakeViews,
+  enteringRosie,
+  rosieDoorstep,
   balkumariView,
   whiteDurbar,
   market,
@@ -301,16 +303,17 @@ export default function Kathmandu() {
   const entering = useRef(false);
   const modalOpen = boarding || directory || renting || shop || views;
   paused.current = modalOpen;
-  const enterCasino = useCallback(() => {
+  const enterVenue = useCallback((venue: '/casino' | '/rosie') => {
     if (entering.current) return;
     entering.current = true;
     path.current = [];
     setGuide(undefined);
     mount(false);
     setOverview(false);
-    Object.assign(player.current, doorstep);
-    Object.assign(view.current, { angle: -Math.PI / 2, tilt: -0.078 });
-    router.push('/casino');
+    const outside = venue === '/rosie' ? rosieDoorstep : doorstep;
+    Object.assign(player.current, outside, { deck: false, stride: 0 });
+    Object.assign(view.current, { angle: outside.yaw - Math.PI, tilt: -0.078 });
+    router.push(venue);
   }, [router]);
   const stop = useCallback(() => {
     path.current = [];
@@ -592,7 +595,11 @@ export default function Kathmandu() {
         }
       }
       if (!goal && enteringCasino(p, dx)) {
-        enterCasino();
+        enterVenue('/casino');
+        return;
+      }
+      if (!goal && !model && enteringRosie(p, dz)) {
+        enterVenue('/rosie');
         return;
       }
       if (model && !canRide(p.z, p.x, p.deck)) {
@@ -771,7 +778,7 @@ export default function Kathmandu() {
       cancelAnimationFrame(frame);
       scene?.dispose();
     };
-  }, [focused, gl, move, stop, store, walk, enterCasino]);
+  }, [focused, gl, move, stop, store, walk, enterVenue]);
 
   const button = (label: string, press: () => void, bright = false) => (
     <Pressable accessibilityRole="button" style={[styles.button, bright && styles.gold]} onPress={press}>
@@ -945,7 +952,7 @@ export default function Kathmandu() {
                         {!bike &&
                           panoramic === 'Square view' &&
                           button('Market walk', () => seeTemples('Market walk'), true)}
-                        {status.soltini && button('Enter casino', enterCasino, true)}
+                        {status.soltini && button('Enter casino', () => enterVenue('/casino'), true)}
                         {!summit && !status.road && button('Climb stairs', () => guideWalk('Climb'))}
                         {status.place.startsWith('Mayalu') && button('Durbar Marg', () => goTo(statue), true)}
                         {!status.step && !status.road && button('Basantapur', () => goTo(maru), true)}
@@ -970,12 +977,7 @@ export default function Kathmandu() {
                     )}
                     {!guide &&
                       status.place === lakeViews[5].name &&
-                      button('Enter Rosie', () => {
-                        stop();
-                        mount(false);
-                        setOverview(false);
-                        router.push('/rosie');
-                      }, true)}
+                      button('Enter Rosie', () => enterVenue('/rosie'), true)}
                     {!guide &&
                       status.place !== lakeViews[5].name &&
                       !status.soltini &&

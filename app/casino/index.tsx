@@ -14,10 +14,12 @@ import {
   approach,
   floor,
   clear,
+  leavingCasino,
   drinks,
   groups,
   nearby,
   skyBar,
+  prizeView,
   spawn,
   stationLabel,
   type Station,
@@ -27,7 +29,15 @@ import { useCasino } from '@/src/casino/session';
 import { FloorPlan } from '@/src/casino/FloorPlan';
 import { Button, ui } from '@/src/casino/controls';
 
-function Guide({ onClose, visit, player }: { player: Walker; onClose: () => void; visit: (s?: Station) => void }) {
+function Guide({
+  onClose,
+  visit,
+  player,
+}: {
+  player: Walker;
+  onClose: () => void;
+  visit: (s?: Station | 'car') => void;
+}) {
   const { width, height } = useWindowDimensions();
   const [tab, choose] = useState<Station['kind']>('Slots');
   const list = useRef<React.ComponentRef<typeof ScrollView>>(null);
@@ -36,7 +46,8 @@ function Guide({ onClose, visit, player }: { player: Walker; onClose: () => void
       <View accessibilityViewIsModal style={[ui.panel, { maxWidth: 1050, height: '100%' }]}>
         <View style={ui.head}>
           <Button title="Entrance" onPress={() => visit()} />
-          <Text style={ui.title}>Floor guide</Text>
+          {width > 540 && <Text style={ui.title}>Floor guide</Text>}
+          <Button title="Prize car" onPress={() => visit('car')} />
           <Button title="Close" onPress={onClose} />
         </View>
         <View style={ui.row}>
@@ -91,7 +102,7 @@ function Guide({ onClose, visit, player }: { player: Walker; onClose: () => void
   );
 }
 
-const start: Walker = { ...spawn, angle: Math.PI, tilt: 0.115, yaw: 0, stride: 0 };
+const start: Walker = { ...spawn, angle: Math.PI, tilt: -0.063, yaw: 0, stride: 0 };
 export default function Casino() {
   const router = useRouter(),
     focused = useIsFocused(),
@@ -120,13 +131,21 @@ export default function Casino() {
   const move = useCallback((x: number, z: number, fast = false) => {
     axis.current = { x, z, fast };
   }, []);
-  const visit = (s?: Station) => {
+  const leave = useCallback(() => {
+    if (router.canGoBack()) router.back();
+    else router.replace({ pathname: '/kathmandu', params: { arrival: 'soltini' } });
+  }, [router]);
+  const visit = (s?: Station | 'car') => {
     Object.assign(
       pos.current,
       start,
-      s ? { ...approach(s), angle: s.yaw, yaw: s.yaw + Math.PI, tilt: s.kind === 'Bar' ? 0.22 : 0.432 } : {},
+      s === 'car'
+        ? prizeView
+        : s
+          ? { ...approach(s), angle: s.yaw, yaw: s.yaw + Math.PI, tilt: s.kind === 'Bar' ? 0.22 : 0.432 }
+          : {},
     );
-    setNear(s);
+    setNear(s === 'car' ? undefined : s);
     showGuide(false);
   };
   useEffect(() => {
@@ -193,6 +212,12 @@ export default function Casino() {
       const prev = { x: p.x, z: p.z };
       if (clear(p.x + dx, p.z)) p.x += dx;
       if (clear(p.x, p.z + dz)) p.z += dz;
+      if (leavingCasino(p, dz)) {
+        reset();
+        cancelAnimationFrame(frame);
+        leave();
+        return;
+      }
       const delta = Math.hypot(p.x - prev.x, p.z - prev.z);
       if (delta) {
         p.yaw = Math.atan2(dx, dz);
@@ -248,7 +273,7 @@ export default function Casino() {
         window.removeEventListener('blur', reset);
       }
     };
-  }, [gl, focused, store, walk, move, seed]);
+  }, [gl, focused, store, walk, move, seed, leave]);
   function enter(s: Station) {
     if (s.slug) router.push({ pathname: `/play/${s.slug}`, params: { from: 'casino', mode: 'solo' } });
     else if (s.game)
@@ -294,14 +319,7 @@ export default function Casino() {
                 )}
                 <View style={ui.row}>
                   <Button title="Floor guide" active onPress={() => showGuide(true)} />
-                  <Button
-                    title="Exit"
-                    onPress={() =>
-                      router.canGoBack()
-                        ? router.back()
-                        : router.replace({ pathname: '/kathmandu', params: { arrival: 'soltini' } })
-                    }
-                  />
+                  <Button title="Exit" onPress={leave} />
                 </View>
               </View>
               <View style={{ position: 'absolute', bottom: 0, ...(left ? { left: 0 } : { right: 0 }) }}>

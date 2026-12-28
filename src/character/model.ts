@@ -6,7 +6,7 @@ import { head } from './head';
 
 export type Bib = { color: string; shorts: string };
 
-export type CastLook = Look & { police?: { stick: boolean }; signature?: 'sari' | 'shawl' | 'guide' | 'waistcoat' | 'plume' | 'rosette' | 'satchel' | 'dhaka' | 'brocade' | 'wrap' | 'turban' | 'saffron' };
+export type CastLook = Look & { evening?: 'cocktail' | 'ruffles' | 'dinner'; police?: { stick: boolean }; signature?: 'sari' | 'shawl' | 'guide' | 'waistcoat' | 'plume' | 'rosette' | 'satchel' | 'dhaka' | 'brocade' | 'wrap' | 'turban' | 'saffron' };
 export function buildModel(l: CastLook, compact = false, bib?: Bib, dealerProp?: 'idle' | 'drink' | 'card', teamBand?: string, foldedLegs = false) {
   const m = new Model();
   m.compact = compact;
@@ -23,6 +23,8 @@ export function buildModel(l: CastLook, compact = false, bib?: Bib, dealerProp?:
   const gown = o === 'Crystal gown' || o === 'Rose gown';
   const coat = o === 'Lab coat';
   const cloth = coat ? '#fff7ed' : o === 'Vampire' ? '#38172e' : o === 'Ripped denim' ? '#285799' : c;
+  const shortDress = l.evening === 'ruffles' || l.evening === 'cocktail';
+  const dinner = l.evening === 'dinner';
   const skirt = patasi || robe || (gala && !male);
   const [bulk, shoulders, waist] = {
     Petite: [0.86, 0.86, 0.85],
@@ -125,7 +127,18 @@ export function buildModel(l: CastLook, compact = false, bib?: Bib, dealerProp?:
     [1.773, hip + 0.035, 0.326 * bulk],
     [1.83, hip, 0.316 * bulk],
   ]);
-  if (skirt && !foldedLegs) {
+  if (shortDress) {
+    // Fitted knee-length skirt or three overlapping flared tiers.
+    const tiers = l.evening === 'ruffles' ? 3 : 1;
+    for (let i = 0; i < tiers; i++) {
+      const low = .94 + i * .34, high = tiers === 1 ? 2.02 : low + .41;
+      const hem = tiers === 1 ? .6 : .82 - i * .08;
+      const top = tiers === 1 ? .53 : hem - .14;
+      m.rings(c, [[low,.02,.02],[low,hem,hem*.75],[low+.05,hem+.008,hem*.75],
+        [high,top,top*.76]], 36,.22);
+      m.rings(t,[[low,hem+.005,hem*.75+.005],[low+.026,hem+.012,hem*.75+.005]]);
+    }
+  } else if (skirt && !foldedLegs) {
     const w = (gala ? 0.99 : 0.728) * bulk;
     m.rings(c, [
       [0.33, 0.001, 0.001],
@@ -284,8 +297,8 @@ export function buildModel(l: CastLook, compact = false, bib?: Bib, dealerProp?:
     const x = s * hip * 0.59,
       leg = 0.229 * bulk,
       boot = 0.213 * bulk;
-    if (!skirt && !gown) {
-      m.rings(jersey ? skin : pants, [
+    if ((!skirt || shortDress) && !gown) {
+      m.rings(jersey || shortDress ? skin : dinner ? c : pants, [
         [0.145, 0.115, 0.13, 0, x],
         [0.37, 0.14 * bulk, 0.146, 0, x],
         [0.596, leg * 0.755, 0.183, -0.035, x],
@@ -384,14 +397,14 @@ export function buildModel(l: CastLook, compact = false, bib?: Bib, dealerProp?:
       [2.932, r, r, 0, sx],
       [3.047, 0.08, 0.096, 0, sx],
     ]);
-    const sleeve = l.police ? 2.49 : dealerProp ? 2.23 : coat
+    const sleeve = dinner ? 1.77 : l.police ? 2.49 : dealerProp ? 2.23 : coat
       ? 1.93
       : gown || o === 'Ogre' || o === 'Ripped denim' || jersey || patasi || (gala && !male) || armor
         ? 2.67
         : 2.219;
     const cuff = sleeve > 2.6 ? ax - s * 0.058 : ax;
     m.rings(
-      dealerProp || l.signature === 'waistcoat' ? white : armor ? metal : cloth,
+      dinner ? c : shortDress ? skin : dealerProp || l.signature === 'waistcoat' ? white : armor ? metal : cloth,
       [
         [sleeve, 0.06, 0.06, 0, cuff],
         [sleeve, r * 1.19, r * 1.17, 0, cuff],
@@ -549,7 +562,12 @@ export function buildModel(l: CastLook, compact = false, bib?: Bib, dealerProp?:
     m.ball(gold, 0, 2.406, depth + 0.047, 0.083, 0.106, 0.043, 0, 10, 0.4);
   if (dealerProp) {
     const doubleBreasted = male && build === 'Full';
-    if (male) {
+    if (dinner) {
+      m.stroke(t, [[0,3.15,.335,.056],[0,2.93,.438,.076],[0,2.66,.42,.026]]);
+      for (const side of [-1, 1]) {
+        m.stroke(tone(c,.68),[[side*.25,3.17,.268,.075],[side*.19,2.94,.402,.067],[0,2.56,.402,.016]]);
+      }
+    } else if (male) {
       for (const side of [-1, 1]) {
         m.ball(doubleBreasted ? '#381c32' : '#182335', side*.083,3.12,depth+.045,.10,.064,.045,side*.20);
       }
