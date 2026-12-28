@@ -1,0 +1,112 @@
+import { concrete,skateboard,skatePark } from './skateMesh';
+import { height as skateHeight,pitch as skatePitch } from '../games/skate/park';
+import { skatePose } from '../games/skate/pose';
+import { inCameraPath } from './jamalPath';
+import type { Frame,Part,Player,Scene } from './scene';
+
+/** Monkey Skate Park: the park, its four local skaters and the skating player. */
+export function skateRenderer(
+  { gl, u, draw, upload, look, cast: { player, residents } }: Scene,
+  { woodland, monkey }: { woodland: { near: Part; far: Part }[]; monkey: Part },
+) {
+  const skateProps = upload(skatePark()),
+    slab = upload(concrete()),
+    boardMesh = upload(skateboard());
+  function drawSkater(
+    model: Part,
+    x: number,
+    y: number,
+    z: number,
+    yaw: number,
+    slope: number,
+    crouch: number,
+    air: number,
+    roll: number,
+    turn: number,
+    end: number,
+    lean = 0,
+  ) {
+    gl.uniform4f(u.skating, 1, slope + end, roll, turn);
+    draw(boardMesh, x, y + 0.14, z, 1, yaw);
+    gl.uniform4f(u.skating, 2, slope, crouch, air);
+    draw(model, x, y + 0.14, z, 0.36, yaw + lean * 0.15);
+    gl.uniform4f(u.skating, 0, 0, 0, 0);
+  }
+  return {
+    park({ cam, p, time }: Frame) {
+      if (Math.hypot(cam.x - 38, cam.z + 6) < 94) {
+        const locals = [
+          [22, -22, 5.3, 5.1],
+          [37, -21, 6.6, 3.4],
+          [48, 16, 6.05, 8],
+          [26, 18, 2.8, 6.45],
+        ].map(([cx, cz, rx, rz], i) => {
+          const a = time * (1.05 - i * 0.09) + i;
+          const x = cx + rx * Math.sin(a),
+            z = cz + rz * Math.cos(a);
+          const hidden = Math.hypot(x - p.x, z - p.z) < 1.1 || inCameraPath(cam, p, x, z, 0.74);
+          return { x: hidden ? -100 : x, z, rx, rz, a };
+        });
+        gl.uniform4f(u.bowlRiders, locals[0].x, locals[0].z, locals[1].x, locals[1].z);
+        gl.uniform4f(u.streetRiders, locals[2].x, locals[2].z, locals[3].x, locals[3].z);
+        gl.uniform1f(u.surface, 10);
+        draw(slab, 0, 0, 0);
+        gl.uniform1f(u.surface, 11);
+        draw(skateProps, 0, 0, 0);
+        gl.uniform1f(u.surface, 0);
+        for (let i = 0; i < 28; i++) {
+          const x = i < 13 ? 66 + (i % 2) * 2 : 16 + 6.4 * ((i-13)%8);
+          const z = i < 13 ? 29 - 5.8 * i : i<21 ? -47 : 35+(i%2)*2;
+          draw(woodland[i % 3].far, x, 0, z, 1.25 + 0.2 * (i % 3), i);
+        }
+        for (const [i, z] of [0, 6].entries()) {
+          draw(monkey, 14, 5.64, z, 0.65, i ? -0.5 : 0.5);
+        }
+        for (const [i, { x, z, rx, rz, a }] of locals.entries()) {
+          if (x < 0) continue;
+          const yaw = Math.atan2(rx * Math.cos(a), -rz * Math.sin(a));
+          const air = i === 3 ? Math.max(0, 1.5 - 15 * Math.sin(a) ** 2) : 0;
+          drawSkater(
+            residents[i],
+            x,
+            skateHeight(x, z) + air,
+            z,
+            yaw,
+            skatePitch(x, z, yaw),
+            0.25 + 0.18 * Math.sin(3 * a),
+            air,
+            0,
+            0,
+            0,
+          );
+        }
+      }
+    },
+    rider(p: Player, time: number) {
+      const r = p.skate!;
+      const pose = skatePose(r, skatePitch(p.x, p.z, p.yaw));
+      gl.uniform3f(u.skateStunt, pose.invert, pose.axisTilt, pose.stand);
+      gl.uniform4f(u.skateGrab, pose.hand, pose.reach, pose.gripX, pose.gripZ);
+      gl.uniform4f(u.skateFeet, pose.flick, pose.liftFeet, pose.bank, look.height / 170);
+      drawSkater(
+        player,
+        pose.x,
+        pose.y,
+        p.z,
+        pose.yaw,
+        pose.pitch,
+        r.mode === 'bail'
+          ? 1.8
+          : r.charge * 0.62 + 0.32 + Math.min(0.12, r.speed * 0.012) * Math.sin(time * 6),
+        pose.air,
+        pose.roll,
+        pose.turn,
+        pose.end,
+        r.balance,
+      );
+      gl.uniform4f(u.skateGrab, 0, 0, 0, 0);
+      gl.uniform4f(u.skateFeet, 0, 0, 0, 0);
+      gl.uniform3f(u.skateStunt, 0, 0, 0);
+    },
+  };
+}

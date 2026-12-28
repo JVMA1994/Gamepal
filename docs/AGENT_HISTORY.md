@@ -2,6 +2,11 @@
 
 Older entries retained verbatim; current status is in `AGENTS.md`.
 
+### 2026-12-28T00:05:34-05:00 — Codex
+
+- Soltini exchanges 1 coin for 1 chip or 1 cash for 10,000 chips. Returns keep the 1% fee and carry fractional credits separately. The yellow walkway splits around the colour-changing waterfall. The grand chandelier hangs by Sky Bar. Durbar Mall has a VISIT sign and an entrance lift connecting the street, ground-floor cars and upstairs motorcycles. Both interiors share bicycle, photo, emote and camera controls.
+- Typecheck, 1,009 tests and web export passed. Checked both currencies, coin returns, floor navigation, rental reuse, the lift and vehicle inspection in Chrome. Indoor riding is bicycle-only. Next, test touch steering, left-handed controls and rendering performance on phones.
+
 ### 2026-12-27T23:53:55-05:00 — Codex
 
 - Parked market bikes stay visible and solid. Tight spaces raise the third-person camera. Shoppers turn and step around players in front of them. Added walking routes in Janbahal, Yogbir Singh Marg, Sukra Path and New Road, plus marked asphalt and a Sukra Path stop. Manual motorbike riders get a brief notice at restricted paths. Guides still continue on foot.
