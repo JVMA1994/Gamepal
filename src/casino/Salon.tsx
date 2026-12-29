@@ -42,18 +42,25 @@ const pockets = [
   0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22,
   18, 29, 7, 28, 12, 35, 3, 26,
 ];
+// The roulette ball circles the rim five times against the wheel, drops, hops once and settles
+// at the top, where the winning pocket stops. Sampled so the angle eases out while the drop stays late.
+const ballTurns = 5;
+const ballSteps = Array.from({ length: 25 }, (_, i) => i / 24);
+const ballAngle = ballSteps.map((t) => -ballTurns * 360 * (1 - (1 - (1 - t) ** 3)) + 'deg');
 function Wheel({
   big,
   rolling,
   result,
   size,
   rotation,
+  ball,
 }: {
   size: number;
   big: boolean;
   rolling: boolean;
   result?: number;
   rotation: Animated.Value;
+  ball?: Animated.Value;
 }) {
   const seq = big ? wheel : pockets;
   const arc = 360 / seq.length,
@@ -102,12 +109,43 @@ function Wheel({
           <Label x={0} y={11} fontWeight="bold" fill="#fff1c2" textAnchor="middle" fontSize={33}>
             {rolling ? '✦' : (result ?? '✦')}
           </Label>
-          <Path d="M-8 -104 L8 -104 L0 -88Z" fill="#ffda78" />
+          {big && <Path d="M-8 -104 L8 -104 L0 -88Z" fill="#ffda78" />}
           {!big && !rolling && result !== undefined && (
             <Circle cx={0} cy={-63} r={4} fill="white" stroke="#c98f4b" />
           )}
         </Svg>
       </View>
+      {!big && rolling && ball && (
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            StyleSheet.absoluteFill,
+            { transform: [{ rotate: ball.interpolate({ inputRange: ballSteps, outputRange: ballAngle }) }] },
+          ]}
+        >
+          <Animated.View
+            style={{
+              position: 'absolute',
+              left: size / 2 - (4.2 * size) / 212,
+              top: size / 2 - (4.2 * size) / 212,
+              width: (8.4 * size) / 212,
+              height: (8.4 * size) / 212,
+              borderRadius: size,
+              backgroundColor: 'white',
+              borderWidth: Math.max(1, size / 212),
+              borderColor: '#c98f4b',
+              transform: [
+                {
+                  translateY: ball.interpolate({
+                    inputRange: [0, 0.7, 0.84, 0.9, 0.95, 1],
+                    outputRange: [-92, -90, -64, -73, -63, -63].map((r) => (r * size) / 212),
+                  }),
+                },
+              ],
+            }}
+          />
+        </Animated.View>
+      )}
     </View>
   );
 }
@@ -238,6 +276,7 @@ export function Salon({ station, leave }: { station: Station; leave: () => void 
   const [info, show] = useState(false);
   const busy = phase === 'turn';
   const rotation = useRef(new Animated.Value(0)).current;
+  const ball = useRef(new Animated.Value(0)).current;
   const motion = useRef<Animated.CompositeAnimation | undefined>(undefined);
   useEffect(
     () => () => {
@@ -265,16 +304,25 @@ export function Salon({ station, leave }: { station: Station; leave: () => void 
     let count = 1;
     spin(count);
     if (roulette || id === 'wheel') {
-      // Land the selected pocket directly under the fixed pointer, even on successive spins.
+      // Land the winning pocket at the top (under the pointer on the big wheel, under the ball in roulette).
       const seq = roulette ? pockets : wheel;
       const angle = (n: number) => (-Math.max(0, seq.indexOf(n)) * 360) / seq.length;
       rotation.setValue(angle(s.numbers[0]));
-      motion.current = Animated.timing(rotation, {
-        toValue: 1080 + angle(next.numbers[0]),
-        duration: 2080,
+      ball.setValue(0);
+      const native = Platform.OS !== 'web';
+      const turn = Animated.timing(rotation, {
+        toValue: (roulette ? 720 : 1080) + angle(next.numbers[0]),
+        duration: roulette ? 4300 : 2080,
         easing: Easing.out(Easing.cubic),
-        useNativeDriver: Platform.OS !== 'web',
+        useNativeDriver: native,
       });
+      // Roulette: the ball rolls against the wheel and lands with it.
+      motion.current = roulette
+        ? Animated.parallel([
+            turn,
+            Animated.timing(ball, { toValue: 1, duration: 4300, easing: Easing.linear, useNativeDriver: native }),
+          ])
+        : turn;
       motion.current.start(({ finished }) => {
         motion.current = undefined;
         if (finished) {
@@ -403,6 +451,7 @@ export function Salon({ station, leave }: { station: Station; leave: () => void 
                   <Wheel
                     rolling={rolling}
                     rotation={rotation}
+                    ball={ball}
                     result={s.numbers[0]}
                     big={!roulette}
                     size={expanded ? Math.min(size, Math.max(119, space - 144)) : size}
