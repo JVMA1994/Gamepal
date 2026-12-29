@@ -42,3 +42,30 @@ it('runs the chase off the steps before play begins', () => {
   expect(r.d).toBeGreaterThan(3);
   expect(r.d).toBeLessThan(r.at);
 });
+
+it('slides from mid-air, jumps from a slide, and changes lanes while airborne', () => {
+  const r = runner(9);
+  r.phase = 'playing';
+  r.at = 1e9;
+  input(r, 'Jump');
+  for (let i = 0; i < 15; i++) step(r, 1 / 60);
+  input(r, 'Right');
+  expect(r.lane).toBe(1);
+  input(r, 'Slide');
+  expect(r.jump).toBe(0);
+  expect(r.slide).toBe(1);
+  expect(r.drop).toBeGreaterThan(0);
+  input(r, 'Jump');
+  expect(r.slide).toBe(0);
+  expect(r.jump).toBe(1);
+});
+it('trips just in front of the obstacle', () => {
+  const r = runner(11);
+  r.phase = 'playing';
+  r.kind = 'Shopper';
+  r.blocked = r.lane;
+  r.at = 2;
+  for (let i = 0; i < 40; i++) step(r, 1 / 60);
+  expect(r.phase).toBe('caught');
+  expect(r.d).toBeCloseTo(2 - 1.7);
+});

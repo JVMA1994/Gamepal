@@ -40,6 +40,8 @@ export function runner(seed: number) {
     offset: 0,
     jump: 0,
     slide: 0,
+    // Height left over when a jump is cut short by a slide, so the runner drops rather than snapping down.
+    drop: 0,
     cleared: 0,
     turns: 0,
     passed: null as Obstacle | null,
@@ -61,7 +63,16 @@ export function input(r: Runner, key: Input) {
   const list = lanes(r.d);
   if (key === 'Left' || key === 'Right')
     r.lane = list[list.indexOf(r.lane) + (key === 'Left' ? -1 : 1)] ?? r.lane;
-  else if (!r.slide && !r.jump) {
+  else if (key === 'Slide' && r.jump) {
+    // Mid-air: drop straight into a slide.
+    r.drop = 4 * r.jump * (1 - r.jump);
+    r.jump = 0;
+    r.slide = 1;
+  } else if (key === 'Jump' && r.slide) {
+    // Mid-slide: spring straight up.
+    r.slide = 0;
+    r.jump = 1;
+  } else if (!r.slide && !r.jump) {
     if (key === 'Jump') r.jump = 1;
     else r.slide = 1;
   }
@@ -116,6 +127,7 @@ export function step(r: Runner, dt: number) {
   r.offset += Math.max(-dt * 6, Math.min(dt * 6, r.lane - r.offset));
   r.jump = Math.max(0, r.jump - dt);
   r.slide = Math.max(0, r.slide - dt);
+  r.drop = Math.max(0, r.drop - dt * 7);
   if (remaining(r) <= 0) {
     const action = actions[r.kind];
     const safe =
@@ -125,8 +137,11 @@ export function step(r: Runner, dt: number) {
           ? r.jump > 0.1 && r.jump < 0.94
           : r.slide > 0.05;
     if (!safe) {
+      // Trip just in front of what you hit, so you and the monkey stay in view.
       r.phase = 'caught';
       r.scene = 0;
+      r.d = r.at - r.dir * 1.7;
+      r.jump = r.slide = r.drop = 0;
       return;
     }
     r.passed = { at: r.at, kind: r.kind, blocked: r.blocked };
