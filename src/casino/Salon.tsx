@@ -295,7 +295,7 @@ export function Salon({ station, leave }: { station: Station; leave: () => void 
     cue(id === 'sic' || id === 'craps' ? 'dice' : id === 'wheel' || roulette || keno ? 'chip' : 'card');
     if (reduce && (roulette || id === 'wheel')) {
       const seq = roulette ? pockets : wheel;
-      rotation.setValue((-seq.indexOf(next.numbers[0]) * 360) / seq.length);
+      rotation.setValue((-(next.slice ?? seq.indexOf(next.numbers[0])) * 360) / seq.length);
     }
     if (reduce || !['roulette', 'craps', 'sic', 'wheel', 'keno'].includes(id)) {
       set(next);
@@ -306,12 +306,14 @@ export function Salon({ station, leave }: { station: Station; leave: () => void 
     if (roulette || id === 'wheel') {
       // Land the winning pocket at the top (under the pointer on the big wheel, under the ball in roulette).
       const seq = roulette ? pockets : wheel;
-      const angle = (n: number) => (-Math.max(0, seq.indexOf(n)) * 360) / seq.length;
-      rotation.setValue(angle(s.numbers[0]));
+      // The Big Six has many slices of the same value: land on the slice that was drawn,
+      // not the first slice showing that number.
+      const angle = (r: Round) => (-Math.max(0, r.slice ?? seq.indexOf(r.numbers[0])) * 360) / seq.length;
+      rotation.setValue(angle(s));
       ball.setValue(0);
       const native = Platform.OS !== 'web';
       const turn = Animated.timing(rotation, {
-        toValue: (roulette ? 720 : 1080) + angle(next.numbers[0]),
+        toValue: (roulette ? 720 : 1080) + angle(next),
         duration: roulette ? 4300 : 2080,
         easing: Easing.out(Easing.cubic),
         useNativeDriver: native,

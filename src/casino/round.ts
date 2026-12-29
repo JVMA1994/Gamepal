@@ -126,6 +126,8 @@ export type Round = {
   dealer: number[];
   board: number[];
   numbers: number[];
+  /** Big Six: which of the 24 slices won, since most values appear on several slices. */
+  slice?: number;
   message: string;
   point: number;
   net: number;
@@ -308,8 +310,10 @@ export function play(state: Round, action: string, rng: () => number): Round {
     );
   }
   if (id === 'roulette' || id === 'wheel') {
-    const n = id === 'wheel' ? wheel[pick(24)] : pick(37);
+    const slice = pick(id === 'wheel' ? 24 : 37);
+    const n = id === 'wheel' ? wheel[slice] : slice;
     s.numbers = [n];
+    if (id === 'wheel') s.slice = slice;
     if (id === 'wheel') return done(Number(choice) === n ? 1 + n : 0, 'Big Six · ' + n);
     const color = n === 0 ? 'Green' : reds.includes(n) ? 'Red' : 'Black';
     const returns = picks(s).reduce((sum, { pick: bet, amount }) => {

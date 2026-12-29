@@ -31,6 +31,7 @@ import {
   canStart,
   raiseBy,
   starting,
+  wheel,
   type Round,
 } from './round';
 
@@ -252,5 +253,19 @@ describe('Soltini house rounds', () => {
         expect(new Set(cards).size).toBe(cards.length);
       }
     }
+  });
+});
+
+describe('Big Six draws', () => {
+  it('lands on the drawn slice, so equal values are spread around the wheel', () => {
+    const seen = new Map<number, number>();
+    for (let k = 0; k < 24; k++) {
+      const r = play({ ...initial('wheel', 500), choice: '1' }, starting('wheel'), () => (k + 0.5) / 24);
+      expect(r.slice).toBe(k);
+      expect(r.numbers[0]).toBe(wheel[k]);
+      seen.set(k, (seen.get(k) ?? 0) + 1);
+    }
+    expect(seen.size).toBe(24);
+    expect(wheel.filter((n) => n === 1)).toHaveLength(12);
   });
 });
