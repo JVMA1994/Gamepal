@@ -280,7 +280,7 @@ export function cityRenderer(gl: GL, look: Look) {
       if (Math.hypot(p.x, p.z - center) < 12 && Math.abs(arm) > 6) gl.uniform1f(u.reach, -Math.sign(arm));
       const y = ground(p.z, p.x, p.deck);
       skating.park(frame);
-      if (p.race) dash(p, y);
+      if (p.race) dash(p, y, time);
       else if (p.skate) skating.rider(p, time);
       else if (p.bike) {
         const model = bikeMesh(p.bike);
@@ -313,7 +313,7 @@ export function cityRenderer(gl: GL, look: Look) {
           (sign.z === skateStop.z && (p.skate || p.x > 14)) ||
           distance > sign.reach ||
           distance < 1 ||
-          cam.y > 9
+          cam.y > sign.y + 6.5
         )
           continue;
         const size = Math.min(2.1, Math.max(0.83, distance * 0.093));

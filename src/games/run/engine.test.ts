@@ -29,6 +29,16 @@ it('requires sliding below the goat and dodging people even when airborne', () =
     r.at = 2;
     input(r, kind === 'Pottery' ? 'Slide' : 'Jump');
     for (let i = 0; i < 30; i++) step(r, 1 / 60);
+    expect(r.phase).toBe('caught');
+    for (let i = 0; i < 300; i++) step(r, 1 / 60);
     expect(r.phase).toBe('over');
   }
+});
+it('runs the chase off the steps before play begins', () => {
+  const r = runner(5);
+  r.phase = 'chase';
+  for (let i = 0; i < 60 * 3.1; i++) step(r, 1 / 60);
+  expect(r.phase).toBe('playing');
+  expect(r.d).toBeGreaterThan(3);
+  expect(r.d).toBeLessThan(r.at);
 });

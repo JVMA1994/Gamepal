@@ -2,7 +2,12 @@ import { court, skateStop } from '../games/skate/park';
 import { villageMesh, type V } from '../lounge/mesh';
 import { boutiqueDoors, casinoDoor, hotelZ, mallDoor, margX } from './avenue';
 import { rosieDoorstep } from './oldTown';
+import { center, top } from './ascent';
 import { letters } from './shops';
+
+/** The big monkey at the top of the Swayambhu steps starts Kathmandu Dash, and you return beside it. */
+export const dashMonkey = { x: -5.8, y: top + 0.75, z: center + 26.7 };
+export const dashReturn = { x: dashMonkey.x + 0.6, z: dashMonkey.z - 2.5, yaw: Math.atan2(-0.6, 2.5) };
 
 // Anchor each badge just in front of its entrance, on the approach side.
 export const playSigns = [
@@ -12,6 +17,7 @@ export const playSigns = [
   { x: rosieDoorstep.x, y: 3.34, z: rosieDoorstep.z + 1.55, reach: 36 },
   { x: margX + 12.8, y: 2.51, z: hotelZ + 9.62, reach: 34 },
   { x: casinoDoor.x - 0.7, y: 2.5, z: casinoDoor.z, reach: 17 },
+  { x: dashMonkey.x, y: dashMonkey.y + 1.45, z: dashMonkey.z, reach: 30 },
 ];
 
 export function playSignMesh(visit = false) {

@@ -61,6 +61,11 @@ Each ruleset doc ends with "Agent notes": code locations and owner decisions tha
 
 Add one newest-first entry per substantial session: ISO timestamp, what changed, verification, open decisions, next action. Keep only the three newest here and move older entries to the top of [docs/AGENT_HISTORY.md](docs/AGENT_HISTORY.md).
 
+### 2026-12-28T20:23:33-05:00 — Claude
+
+- Kathmandu Dash now starts at the monkey at the top of the Swayambhu steps (PLAY sign, **Play Kathmandu Dash** button). The angry-monkey message shows at the summit, the monkey chases you down the steps, the run starts at their foot, and when you trip the monkey climbs on, flips and claims victory before a score card (distance, cleared, turns, session best). Every run ends back beside the monkey. Removed the old Dash button elsewhere and a stale "Browse jewellery" button at the jewellery shop. See [Kathmandu handoff](docs/KATHMANDU_HANDOFF.md).
+- Typecheck, lint, 1,031 tests and web export passed. In Chrome: played the whole story from the message to the score card and back to the temple. Next, playtest the chase timing and the victory camera on a phone.
+
 ### 2026-12-28T19:28:15-05:00 — Claude
 
 - Filled Gamepal Jewellery's wall cases: eleven earring pairs on velvet bars (left) and eight bracelets on velvet wrist forms (right), 850 to 12,000 coins in the order of the owner's photos. Each is a detailed mesh in `src/character/jewels.ts` and is worn through `Look.earJewel` (both lobes) and `Look.wristJewel` (left wrist), replacing studio earrings and bangles. The studio lists owned pieces under the earrings and bangles tabs. See [PAHIRAN](docs/PAHIRAN.md).
@@ -70,8 +75,3 @@ Add one newest-first entry per substantial session: ISO timestamp, what changed,
 
 - Opened Gamepal Jewellery on Durbar Marg beside Gamepal Clothing: the same boutique in the shop's green, with a glass centre island holding twelve necklaces on velvet busts (1,000 to 15,000 coins, in the order of the owner's photos) and empty wall cases left and right for the coming earrings and bracelets. Necklaces are detailed meshes (cut stones, chains, beads) in `src/character/jewels.ts`, worn over any outfit through `Look.jewel`, and sparkle in the shop. Durbar Marg boutique doors are now one list (`boutiqueDoors`). Kept the original Kathmandu renderer in `old_files/`. See [PAHIRAN](docs/PAHIRAN.md).
 - Typecheck, lint, 1,030 tests and web export passed. In Chrome: rendered every necklace on its bust and three on the avatar, walked the store, bought and wore the Rose Heart Pendant, and checked the jewellery door and VISIT sign. Next, earrings for the left case, then bracelets.
-
-### 2026-12-28T17:34:29-05:00 — Claude
-
-- Opened Gamepal Clothing on Durbar Marg by the statue as a walk-in boutique after the owner's reference: chandeliers, wine walls, paintings, a red rug, and stepped platforms with ten women's sets on the left and eight men's on the right (3,500 to 10,000 coins, priced in the order of the owner's photos). Pahiran and Gamepal now share one `StoreScreen` and renderer; each shop is a `Store`. Walk into the glass door or press Enter. VISIT signs now use PLAY's letter size in Kathmandu, and Chautari places get the same board as game houses. See [PAHIRAN](docs/PAHIRAN.md).
-- Typecheck, lint, all tests and web export passed. In Chrome: rendered all 18 sets, walked the boutique, tried on and bought the Red Wrap Lungi Set, and checked the Durbar Marg door and VISIT sign. Next, playtest on a phone, especially mannequin hats and platform browsing.

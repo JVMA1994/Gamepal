@@ -1,3 +1,4 @@
+import { dashMonkey } from './playSigns';
 import { altar,altarTop,niche,nicheTop,brickwork,bunting,fittings,masonry,pedestals,perches } from './stairway';
 import { grove,hillside,valleyRoofs } from './grove';
 import { approach,courtyard } from './district';
@@ -261,7 +262,7 @@ export function swayambhuRenderer({ gl, u, draw, upload, kit: { woodland, jacara
       if (p.z < -run + 24) {
         draw(monkey, -23.91, top, center + 19.43, 0.67, 0.62);
         if (cam.z < center + 26 || Math.abs(cam.x + 6.3) > 3 || cam.y > top + 4) {
-          draw(monkey, -5.8, top + 0.75, center + 26.7, 1.12, 1.2 + Math.sin(time) * 0.4);
+          draw(monkey, dashMonkey.x, dashMonkey.y, dashMonkey.z, 1.12, 1.2 + Math.sin(time) * 0.4);
           draw(monkey, -6.87, top + 0.75, center + 26.7, 0.78, 2.1);
         }
       }

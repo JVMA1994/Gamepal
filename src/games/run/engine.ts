@@ -1,6 +1,8 @@
 import { length, narrow, route } from './route';
 
 export const rules = { id: 'kathmandu-dash-v1', warmup: 60, ramp: 180, start: 5.5, top: 10 };
+/** Story beats: the angry monkey chases you off the steps, and claims victory when it catches you. */
+export const scenes = { chase: 3, caught: 3.8, startRunning: 1.25 };
 export const lanes = (d: number) => (d >= narrow ? [-0.5, 0.5] : [-1, 0, 1]);
 export const actions = {
   Pottery: 'Jump',
@@ -27,7 +29,9 @@ export const keys: Record<string, Input> = {
 export function runner(seed: number) {
   return {
     seed,
-    phase: 'intro' as 'intro' | 'playing' | 'paused' | 'over',
+    // intro: the monkey is angry · chase: it chases you from the steps · caught: it climbs on and celebrates.
+    phase: 'intro' as 'intro' | 'chase' | 'playing' | 'paused' | 'caught' | 'over',
+    scene: 0,
     elapsed: 0,
     d: 0,
     dir: 1,
@@ -79,6 +83,22 @@ function schedule(r: Runner) {
   r.blocked = r.cleared === 1 ? r.lane : list[Math.floor(random(r) * list.length)];
 }
 export function step(r: Runner, dt: number) {
+  if (r.phase === 'chase') {
+    // Stand frozen as the monkey charges, then sprint off the line.
+    r.scene += dt;
+    const go = Math.max(0, Math.min(1, (r.scene - scenes.startRunning) / (scenes.chase - scenes.startRunning)));
+    r.d += rules.start * go * dt * r.dir;
+    if (r.scene >= scenes.chase) {
+      r.phase = 'playing';
+      r.scene = 0;
+    }
+    return;
+  }
+  if (r.phase === 'caught') {
+    r.scene += dt;
+    if (r.scene >= scenes.caught) r.phase = 'over';
+    return;
+  }
   if (r.phase !== 'playing') return;
   r.elapsed += dt;
   const travel = speed(r) * dt;
@@ -105,7 +125,8 @@ export function step(r: Runner, dt: number) {
           ? r.jump > 0.1 && r.jump < 0.94
           : r.slide > 0.05;
     if (!safe) {
-      r.phase = 'over';
+      r.phase = 'caught';
+      r.scene = 0;
       return;
     }
     r.passed = { at: r.at, kind: r.kind, blocked: r.blocked };

@@ -4,6 +4,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { actions, input, remaining, runner, speed, type Runner } from '../games/run/engine';
 import { route } from '../games/run/route';
 
+// Best distance this session, shown on the score card.
+let best = 0;
+
 export function RunHud({ r, exit }: { r: Runner; exit: () => void }) {
   const inset = useSafeAreaInsets();
   const [, refresh] = useReducer((n) => n + 1, 0);
@@ -47,6 +50,15 @@ export function RunHud({ r, exit }: { r: Runner; exit: () => void }) {
   const intro = r.phase === 'intro',
     over = r.phase === 'over';
   const score = Math.floor(r.total) + ' m · ' + r.cleared + ' cleared';
+  if (over) best = Math.max(best, Math.floor(r.total));
+  const banner = (big: string, small: string) => (
+    <View pointerEvents="box-none" style={[s.banner, { marginTop: inset.top + 40 }]}>
+      <View pointerEvents="none" style={[s.box, { paddingHorizontal: 22, paddingVertical: 12 }]}>
+        <Text style={[s.text, { fontSize: 30, color: '#ffcc54' }]}>{big}</Text>
+        <Text style={s.text}>{small}</Text>
+      </View>
+    </View>
+  );
   return (
     <View style={StyleSheet.absoluteFill}>
       <View
@@ -61,7 +73,82 @@ export function RunHud({ r, exit }: { r: Runner; exit: () => void }) {
           start.current = null;
         }}
       />
-      {r.phase === 'playing' ? (
+      {r.phase === 'chase' ? (
+        <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+          {banner(r.scene < 1.1 ? 'Uh oh…' : 'RUN!', r.scene < 1.1 ? 'The monkey is coming down the steps' : 'Get away from the monkey!')}
+          <View style={[s.row, { position: 'absolute', right: inset.right + 10, top: inset.top + 10 }]}>
+            {button('Skip', () => {
+              r.phase = 'playing';
+              r.scene = 0;
+            })}
+          </View>
+        </View>
+      ) : r.phase === 'caught' ? (
+        banner(r.scene < 2.05 ? 'Caught!' : 'Monkey wins!', r.scene < 2.05 ? 'The monkey jumped on you' : 'It claims victory on your chest')
+      ) : intro ? (
+        <ScrollView
+          contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: 16 }}
+          style={{ backgroundColor: '#0c102e55' }}
+        >
+          <View style={[s.box, { padding: 20, gap: 10, maxWidth: 440 }]}>
+            <Text style={s.gold}>SWAYAMBHU ◆ KATHMANDU DASH</Text>
+            <Text style={[s.text, { fontSize: 26 }]}>Uh oh!</Text>
+            <Text style={[s.text, { fontSize: 16 }]}>You looked at the monkey the wrong way and now it's angry.</Text>
+            <Text style={s.text}>Run from the foot of the steps to Jamal and back. Don't let it catch you!</Text>
+            <Text style={s.text}>Swipe or use arrow keys · Two lanes in the market</Text>
+            <Text style={s.gold}>← Left ↑ Jump ↓ Slide Right →</Text>
+            <View style={s.row}>
+              {button('Not now', exit)}
+              {button(
+                'Run!',
+                () => {
+                  r.phase = 'chase';
+                  r.scene = 0;
+                },
+                true,
+              )}
+            </View>
+          </View>
+        </ScrollView>
+      ) : over ? (
+        <ScrollView
+          contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: 16 }}
+          style={{ backgroundColor: '#0c102e55' }}
+        >
+          <View style={[s.box, { padding: 20, gap: 8, maxWidth: 440 }]}>
+            <Text style={s.gold}>KATHMANDU DASH ◆ SCORE</Text>
+            <Text style={[s.text, { fontSize: 26 }]}>The monkey got you!</Text>
+            <View style={[s.row, { gap: 14, marginVertical: 4 }]}>
+              {[
+                ['Distance', Math.floor(r.total) + ' m'],
+                ['Cleared', String(r.cleared)],
+                ['Turns', String(r.turns)],
+                ['Best', best + ' m'],
+              ].map(([label, value]) => (
+                <View key={label} style={{ alignItems: 'center' }}>
+                  <Text style={[s.text, { fontSize: 20 }]}>{value}</Text>
+                  <Text style={s.gold}>{label}</Text>
+                </View>
+              ))}
+            </View>
+            <Text style={s.text}>
+              Tripped by the {r.kind.toLowerCase()} near {route(r.d).name} ·{' '}
+              {action === 'Dodge' ? 'change lanes next time' : action === 'Jump' ? 'jump over it next time' : 'slide underneath next time'}
+            </Text>
+            <View style={s.row}>
+              {button('Back to the temple', exit)}
+              {button(
+                'Try again',
+                () => {
+                  Object.assign(r, runner(r.seed + 1));
+                  r.phase = 'chase';
+                },
+                true,
+              )}
+            </View>
+          </View>
+        </ScrollView>
+      ) : r.phase === 'playing' ? (
         <View
           pointerEvents="box-none"
           style={[
@@ -105,35 +192,16 @@ export function RunHud({ r, exit }: { r: Runner; exit: () => void }) {
           <View style={[s.box, { padding: 20, gap: 10 }]}>
             <Text style={s.gold}>SWAYAMBHU ◆ BASANTAPUR ◆ ASON ◆ JAMAL</Text>
             <Text style={[s.text, { fontSize: 26 }]}>
-              {intro ? 'Kathmandu Dash' : over ? 'Run over' : 'Paused'}
+              Paused
             </Text>
             <Text style={s.text}>
-              {intro
-                ? 'Run to Jamal bus park and back. Turns are automatic.'
-                : score + ' · ' + r.turns + ' turns'}
+              {score + ' · ' + r.turns + ' turns'}
             </Text>
-            {over && (
-              <Text style={s.gold}>
-                {r.kind} ·{' '}
-                {action === 'Dodge'
-                  ? 'Change lanes'
-                  : action === 'Jump'
-                    ? 'Jump over it'
-                    : 'Slide underneath'}
-              </Text>
-            )}
             <Text style={s.text}>Swipe or use arrow keys · Two lanes in the market</Text>
             <Text style={s.gold}>← Left ↑ Jump ↓ Slide Right →</Text>
             <View style={s.row}>
-              {button('Walk', exit)}
-              {button(
-                intro ? 'Start' : over ? 'Retry' : 'Resume',
-                () => {
-                  if (over) Object.assign(r, runner(r.seed));
-                  r.phase = 'playing';
-                },
-                true,
-              )}
+              {button('Back to the temple', exit)}
+              {button('Resume', () => (r.phase = 'playing'), true)}
             </View>
           </View>
         </ScrollView>
@@ -155,5 +223,6 @@ const s = StyleSheet.create({
     borderColor: '#cab6ed',
   },
   text: { color: 'white', fontSize: 14, fontWeight: '800', textAlign: 'center' },
+  banner: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   gold: { color: '#ffd063', fontWeight: '900', fontSize: 13, textAlign: 'center' },
 });

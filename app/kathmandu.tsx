@@ -112,7 +112,9 @@ import {
   stairStart,
   sprintSpeed,
 } from '@/src/kathmandu/avenue';
+import { dashMonkey, dashReturn } from '@/src/kathmandu/playSigns';
 import { cityRenderer } from '@/src/kathmandu/render';
+import { dashCamera } from '@/src/kathmandu/renderDash';
 
 const controls = [
   'KeyW',
@@ -311,6 +313,7 @@ export default function Kathmandu() {
     soltini: express,
     rideable: true,
     footpath: true,
+    monkey: false,
   });
   const [directory, showDirectory] = useState(false);
   const [light, setLight] = useState<number>();
@@ -429,6 +432,11 @@ export default function Kathmandu() {
     mount(false);
     riding.current = undefined;
     setOverview(false);
+    // Every run ends back at the top of the steps, beside the monkey.
+    if (!start && dash.current) {
+      Object.assign(player.current, dashReturn, { deck: false, stride: 0 });
+      Object.assign(view.current, { angle: dashReturn.yaw - Math.PI, tilt: -0.078 });
+    }
     dash.current = start ? runner(Date.now()) : null;
     setRunning(dash.current);
   }
@@ -604,14 +612,11 @@ export default function Kathmandu() {
       const stick = axis.current,
         goal = path.current[0];
       const race = dash.current;
-      if (race) {
+      if (race && race.phase !== 'intro') {
         keys.clear();
         runStep(race, dt);
         const pos = runRoute(race.d, race.dir, race.offset);
-        const back = runRoute(race.d - race.dir * 3.55, race.dir);
-        const ahead = runRoute(race.d + race.dir * 3, race.dir);
-        const cam = { x: back.x, z: back.z, y: ground(pos.z, pos.x) + 2.65,
-          angle: Math.atan2(back.x - ahead.x, back.z - ahead.z), tilt: 0.33 };
+        const cam = dashCamera(race);
         scene.draw(cam, { ...p, ...pos, race, deck: false, stride: Math.sin(race.total * 3) }, angles, time, lighting.current);
         frame = requestAnimationFrame(tick);
         return;
@@ -873,9 +878,10 @@ export default function Kathmandu() {
       const soltini = atSoltini(p);
       const rideable = canRide(p.z, p.x, p.deck);
       const footpath = !canRide(p.z,p.x,p.deck,true);
-      const key = [step, bus, spun, road, place, soltini, rideable, footpath].join('/');
+      const monkey = step === steps && Math.hypot(p.x - dashMonkey.x, p.z - dashMonkey.z) < 5;
+      const key = [step, bus, spun, road, place, soltini, rideable, footpath, monkey].join('/');
       if (previousStatus !== key) {
-        setStatus({ step, bus, spun, road, place, soltini, rideable, footpath });
+        setStatus({ step, bus, spun, road, place, soltini, rideable, footpath, monkey });
         previousStatus = key;
       }
       cameraY += (ground(p.z, p.x, p.deck) - cameraY) * (1 - Math.exp(-dt * 28));
@@ -1282,15 +1288,8 @@ export default function Kathmandu() {
                         {!bike &&
                           panoramic === 'Square view' &&
                           button('Market walk', () => seeTemples('Market walk'), true)}
-                        {status.place === 'Gamepal Jewellery' &&
-                          button(
-                            'Browse jewellery',
-                            () => router.push({ pathname: '/character', params: { section: 'jewellery' } }),
-                            true,
-                          )}
                         {status.soltini && button('Enter casino', () => enterVenue('/casino'), true)}
-                        {!status.step && (!status.road || status.place.startsWith('Swayambhu Marg')) &&
-                          button('Kathmandu Dash', () => changeRun(true), true)}
+                        {status.monkey && button('Play Kathmandu Dash', () => changeRun(true), true)}
                         {!status.step && !status.road && button('Skate park', () => goTo(skateStop))}
                         {!summit && !status.road && button('Climb stairs', () => guideWalk('Climb'))}
                         {status.place.startsWith('Mayalu') && button('Durbar Marg', () => goTo(statue), true)}
