@@ -1,4 +1,4 @@
-import { garmentNames, jewelNames, shoeNames } from '../pasal/catalog';
+import { braceletNames, earringNames, garmentNames, necklaceNames, shoeNames } from '../pasal/catalog';
 import { hats, hatPalette } from './headwear';
 export const designs = [
   'Type I',
@@ -187,7 +187,9 @@ export const choices = {
   special: ['None', ...garmentNames],
   shoes: ['Default', ...shoeNames],
   // Bought at Gamepal Jewellery on Durbar Marg. Replaces the studio necklace when worn.
-  jewel: ['None', ...jewelNames],
+  jewel: ['None', ...necklaceNames],
+  earJewel: ['None', ...earringNames],
+  wristJewel: ['None', ...braceletNames],
 } as const;
 export const palettes = {
   hatColor: hatPalette,
@@ -302,6 +304,8 @@ const base: Look = {
   special: 'None',
   shoes: 'Default',
   jewel: 'None',
+  earJewel: 'None',
+  wristJewel: 'None',
 };
 function preset(name: string, frame: Look['frame'], look: Partial<Look>) {
   return {

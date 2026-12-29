@@ -62,7 +62,7 @@ One floor after the owner's reference photo: wine walls with gold mouldings, fra
 
 ## Gamepal Jewellery
 
-The clothing boutique's shell (walls, paintings, chandeliers, counter; `shell()` in `src/pasal/gamepal.ts`) in the shop's green. Three displays: a glass island down the centre with the necklaces on black velvet busts (six facing each aisle), and wall cases on the left for earrings and on the right for bracelets. Both wall cases are furnished but empty until those pieces are added.
+The clothing boutique's shell (walls, paintings, chandeliers, counter; `shell()` in `src/pasal/gamepal.ts`) in the shop's green. Three displays: a glass island down the centre with the necklaces on black velvet busts (six facing each aisle), and wall cases with eleven earring pairs on velvet bars (left) and eight bracelets on velvet wrist forms (right). Case displays are drawn larger than life (0.5 against the busts' 0.37) so they read from the aisle.
 
 | Necklace | Coins |
 | --- | --- |
@@ -79,7 +79,21 @@ The clothing boutique's shell (walls, paintings, chandeliers, counter; `shell()`
 | Tibetan Silver Collar | 2,000 |
 | Spiked Leather Choker | 5,000 |
 
-- The necklaces are built in `src/character/jewels.ts` on the avatar's neckline, so they fit every body and go over any outfit, special sets included. `Look.jewel` holds the worn piece and replaces the studio necklace; choosing a studio necklace takes it off. Owned pieces appear under the necklace tab in the studio.
+| Earrings | Coins | Bracelet | Coins |
+| --- | --- | --- | --- |
+| Turquoise Clover Studs | 3,000 | Lapis Heishi Bracelet | 1,000 |
+| Pearl Huggie Drops | 1,000 | Garden Charm Stack | 6,500 |
+| Pink Petal Drops | 7,000 | Love Letter Stack | 2,500 |
+| Emerald Line Drops | 5,000 | Big Bead Stack | 1,200 |
+| Enamel Swirl Hoops | 1,000 | Diamond Tennis Bracelet | 11,000 |
+| Briolette Cascade | 1,000 | Amethyst Leaf Cuff | 7,500 |
+| Carved Leaf Drops | 3,500 | Peace Wood Wrap | 850 |
+| Rainbow Gem Line | 8,000 | Ember Seed Coil | 1,450 |
+| Silver Rain Tassels | 12,000 | | |
+| Amethyst Moon Chandeliers | 2,000 | | |
+| Mandala Fringe Hoops | 1,500 | | |
+
+- The necklaces are built in `src/character/jewels.ts` on the avatar's neckline, so they fit every body and go over any outfit, special sets included. `Look.jewel`, `Look.earJewel` and `Look.wristJewel` hold the worn pieces (`jewelSlot` maps a kind to its field). Each replaces its studio counterpart: earrings at both lobes (drawn 1.75 times larger to suit the cartoon head), bracelets on the left wrist inside the arm so they move with it. Choosing a studio necklace, earrings or bangles takes the piece off. Owned pieces appear under the matching gear tab in the studio. Stacked bead strands are one tube whose radius swells per bead (`strandRing`), which keeps them light.
 - Stones and glass use a finish of 0.885 or more; the shop shader gives those a sweeping highlight and twinkling facets (`glint`). Elsewhere they are simply glossy.
 - Durbar Marg doors: `boutiqueDoors` and `enteringBoutique` in `src/kathmandu/avenue.ts`. Each door gets a VISIT sign and an "Enter" button. Add the next boutique there.
 
@@ -104,5 +118,5 @@ The clothing boutique's shell (walls, paintings, chandeliers, counter; `shell()`
 
 - Playtest the close-up camera and the 4.2 m/s walking speed on phones.
 - The checks, prints and dhaka are painted per vertex; very close studio views show some softness.
-- Earrings and bracelets: add them as new `jewellery` entries with their own kind, stands in the left and right wall cases of `src/pasal/jewellery.ts`, and a builder beside the necklaces.
+- Add jewellery: an entry in the `necklaces`, `earrings` or `bracelets` list in `src/pasal/catalog.ts` and a builder of the same name in `src/character/jewels.ts`. The shop places it automatically; a wall case holds about eleven.
 - Gamepal Clothing: mannequin hats sit slightly large on the display head; check the topi sets on a phone.

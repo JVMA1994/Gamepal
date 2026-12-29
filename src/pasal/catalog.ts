@@ -106,33 +106,68 @@ export const footwear = [
   },
 ] as const;
 
-// Gamepal Jewellery on Durbar Marg, beside Gamepal Clothing. Necklaces first;
-// earrings and bracelets follow. Prices are the owner's, in the order of the photos.
-export const jewellery = (
-  [
-    ['Rose Heart Pendant', 5000, 'Gold open heart set with garnets around a red enamel rose, on a fine twisted chain'],
-    ['Emerald Cascade Collar', 15000, 'White-gold collar of diamond clusters and emeralds with a tiered fringe of pear drops'],
-    ['Golden Vine Necklace', 8000, 'Gold branch of polished leaves around a small peridot, on a cable chain'],
-    ['Pearl Ribbon Pendant', 7000, 'White pearl held in a twisted ribbon of pavé diamonds, on a white-gold chain'],
-    ['Sapphire Teardrop', 7500, 'Blue pear-cut stone in a gold bezel under a crystal baguette bail, on a gold link chain'],
-    ['Vintage Peace Medallion', 3000, 'Antique brass peace sign set with turquoise, pearls and beaded flowers'],
-    ['Wooden Peace Cord', 1500, 'Hand-carved rosewood peace sign on a knotted black waxed cord'],
-    ['Painted Bead Layers', 4500, 'Five strands of hand-painted wooden beads in orange, green, red, yellow and blue'],
-    ['Murano Glass Strand', 1000, 'Blue and gold-leaf glass beads in mixed shapes with black spacers'],
-    ['Turquoise Fringe Bib', 1500, 'Teal cord with carved brass tubes and a fringe of turquoise and brass drops'],
-    ['Tibetan Silver Collar', 2000, 'Silver collar inlaid with turquoise and coral, on strands of seed beads'],
-    ['Spiked Leather Choker', 5000, 'Black leather choker with a silver cross, spikes, layered chains and a padlock'],
-  ] as const
-).map(([name, price, detail]) => ({ name, store: 'Jewellery' as const, kind: 'Necklace' as const, who: 'Necklace' as const, price, detail }));
+// Gamepal Jewellery on Durbar Marg, beside Gamepal Clothing: necklaces on the
+// centre island, earrings in the left case and bracelets in the right. Prices
+// are the owner's, in the order of the photos.
+const necklaces = [
+  ['Rose Heart Pendant', 5000, 'Gold open heart set with garnets around a red enamel rose, on a fine twisted chain'],
+  ['Emerald Cascade Collar', 15000, 'White-gold collar of diamond clusters and emeralds with a tiered fringe of pear drops'],
+  ['Golden Vine Necklace', 8000, 'Gold branch of polished leaves around a small peridot, on a cable chain'],
+  ['Pearl Ribbon Pendant', 7000, 'White pearl held in a twisted ribbon of pavé diamonds, on a white-gold chain'],
+  ['Sapphire Teardrop', 7500, 'Blue pear-cut stone in a gold bezel under a crystal baguette bail, on a gold link chain'],
+  ['Vintage Peace Medallion', 3000, 'Antique brass peace sign set with turquoise, pearls and beaded flowers'],
+  ['Wooden Peace Cord', 1500, 'Hand-carved rosewood peace sign on a knotted black waxed cord'],
+  ['Painted Bead Layers', 4500, 'Five strands of hand-painted wooden beads in orange, green, red, yellow and blue'],
+  ['Murano Glass Strand', 1000, 'Blue and gold-leaf glass beads in mixed shapes with black spacers'],
+  ['Turquoise Fringe Bib', 1500, 'Teal cord with carved brass tubes and a fringe of turquoise and brass drops'],
+  ['Tibetan Silver Collar', 2000, 'Silver collar inlaid with turquoise and coral, on strands of seed beads'],
+  ['Spiked Leather Choker', 5000, 'Black leather choker with a silver cross, spikes, layered chains and a padlock'],
+] as const;
+const earrings = [
+  ['Turquoise Clover Studs', 3000, 'Gold four-petal studs edged in black enamel around a square turquoise'],
+  ['Pearl Huggie Drops', 1000, 'Chunky gold huggies with a large white pearl drop'],
+  ['Pink Petal Drops', 7000, 'Pink enamel flowers in gold rope frames with pavé diamond petals, on pavé huggies'],
+  ['Emerald Line Drops', 5000, 'Four prong-set diamonds falling to a pear-cut emerald'],
+  ['Enamel Swirl Hoops', 1000, 'Silver teardrop hoops in bright enamel with crystal swirls'],
+  ['Briolette Cascade', 1000, 'Gold wire circles with ruby, amethyst, topaz, garnet, peridot and pink quartz drops'],
+  ['Carved Leaf Drops', 3500, 'White-gold sprays of carved ruby, sapphire and emerald leaves with pavé diamonds'],
+  ['Rainbow Gem Line', 8000, 'Ten coloured stones in gold rope settings ending in a pearl'],
+  ['Silver Rain Tassels', 12000, 'Silver V huggies with seven fine beaded chains'],
+  ['Amethyst Moon Chandeliers', 2000, 'Brass filigree crescents with crystal drops and amethyst points'],
+  ['Mandala Fringe Hoops', 1500, 'Gold filigree mandala hoops with a beaded fringe'],
+] as const;
+const bracelets = [
+  ['Lapis Heishi Bracelet', 1000, 'Lapis lazuli discs with silver spacers and an engraved silver clasp'],
+  ['Garden Charm Stack', 6500, 'Five strands of pink, garnet and green beads with gold dragonfly, bee and flower charms'],
+  ['Love Letter Stack', 2500, 'Grey and white clay discs, gold beads, LOVE letters, a heart and a gold cross'],
+  ['Big Bead Stack', 1200, 'Seven strands of jasper, gold, wood, turquoise, malachite, quartz and silver beads'],
+  ['Diamond Tennis Bracelet', 11000, 'A full line of round diamonds in gold four-prong settings'],
+  ['Amethyst Leaf Cuff', 7500, 'Silver cuff with gold leaves, a large oval amethyst, rubies and emeralds'],
+  ['Peace Wood Wrap', 850, 'Wrapped wooden beads with a turquoise peace sign, coloured rondelles and a sun charm'],
+  ['Ember Seed Coil', 1450, 'Memory-wire coil of red, orange and bronze seed beads with glass beads'],
+] as const;
+const listed = <K extends string, T extends readonly (readonly [string, number, string])[]>(kind: K, list: T) =>
+  list.map(([name, price, detail]) => ({ name: name as T[number][0], store: 'Jewellery' as const, kind, who: kind, price, detail }));
+export const jewellery = [...listed('Necklace', necklaces), ...listed('Earrings', earrings), ...listed('Bracelet', bracelets)];
+export type JewelKind = (typeof jewellery)[number]['kind'];
+export type NecklaceName = (typeof necklaces)[number][0];
+export type EarringName = (typeof earrings)[number][0];
+export type BraceletName = (typeof bracelets)[number][0];
 
 export type GarmentName = (typeof garments)[number]['name'];
 export type Store = (typeof garments)[number]['store'];
 export type ShoeName = (typeof footwear)[number]['name'];
-export type JewelName = (typeof jewellery)[number]['name'];
+export type JewelName = NecklaceName | EarringName | BraceletName;
 export type ItemName = GarmentName | ShoeName | JewelName;
 export const garmentNames = garments.map((g) => g.name) as GarmentName[];
 export const shoeNames = footwear.map((s) => s.name) as ShoeName[];
 export const jewelNames = jewellery.map((j) => j.name) as JewelName[];
+export const necklaceNames = necklaces.map((j) => j[0]) as NecklaceName[];
+export const earringNames = earrings.map((j) => j[0]) as EarringName[];
+export const braceletNames = bracelets.map((j) => j[0]) as BraceletName[];
+export const jewelKind = (name: string) => jewellery.find((j) => j.name === name)?.kind;
+/** The Look field that holds a worn jewellery piece of each kind. */
+export const jewelSlot = { Necklace: 'jewel', Earrings: 'earJewel', Bracelet: 'wristJewel' } as const;
 export const itemNames: ItemName[] = [...garmentNames, ...shoeNames, ...jewelNames];
 
 export function item(name: ItemName) {

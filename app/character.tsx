@@ -64,7 +64,9 @@ const labels: Record<keyof Look, string> = {
   shoeColor:'Shoes',
   special: 'Pahiran special',
   shoes: 'Pahiran shoes',
-  jewel: 'Gamepal jewellery',
+  jewel: 'Gamepal necklaces',
+  earJewel: 'Gamepal earrings',
+  wristJewel: 'Gamepal bracelets',
   fabric: 'Main color',
   trim: 'Accent color',
   glasses: 'Glasses',
@@ -213,6 +215,8 @@ export default function Character() {
     else if (key === 'outfit') setLook({ ...look, outfit: value as Look['outfit'], special: 'None' });
     // A studio necklace takes off any Gamepal Jewellery piece.
     else if (key === 'necklace') setLook({ ...look, necklace: value as Look['necklace'], jewel: 'None' });
+    else if (key === 'earrings') setLook({ ...look, earrings: value as Look['earrings'], earJewel: 'None' });
+    else if (key === 'bangles') setLook({ ...look, bangles: value as Look['bangles'], wristJewel: 'None' });
     else if (
       (key === 'density' || key === 'mascara') &&
       look.lashes === 'Natural' &&
@@ -226,7 +230,7 @@ export default function Character() {
     if (key === 'outfit' || key === 'fabric' || key === 'trim') setFocus('Full');
   }
   // Special clothes and shoes appear here once bought at Pahiran in Chautari.
-  function pahiran(key: 'special' | 'shoes' | 'jewel', none: string, noneLabel: string) {
+  function pahiran(key: 'special' | 'shoes' | 'jewel' | 'earJewel' | 'wristJewel', none: string, noneLabel: string) {
     const owned = (account.wallet.wardrobe ?? []).filter((name) => (choices[key] as readonly string[]).includes(name));
     if (!owned.length) return null;
     return (
@@ -643,6 +647,8 @@ export default function Character() {
                     )}
                     {row(gear, false)}
                     {gear === 'necklace' && pahiran('jewel', 'None', 'Studio necklace')}
+                    {gear === 'earrings' && pahiran('earJewel', 'None', 'Studio earrings')}
+                    {gear === 'bangles' && pahiran('wristJewel', 'None', 'Studio bangles')}
                   </>
                 )}
                 {tab === 'Ink' && (

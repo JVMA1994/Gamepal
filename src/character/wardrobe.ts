@@ -1,3 +1,4 @@
+import { wristJewel } from './jewels';
 import { bracelet } from './bracelets';
 import { necklace } from './accessories';
 import type { Look } from './catalog';
@@ -262,6 +263,8 @@ export function details(m: Model, l: Look, { bulk, hip, mid, depth, chest }: Fit
 }
 
 export function wrist(m: Model, l: Look, x: number, r: number, d: number) {
+  // A Gamepal bracelet takes the place of studio bangles on its wrist.
+  if (wristJewel(m, l, x, r, d)) return;
   if (l.bangles === 'None' || (l.wristSide === 'Left' && d < 0) || (l.wristSide === 'Right' && d > 0)) return;
   if (!['Gold stack', 'Silver cuffs', 'Beaded'].includes(l.bangles)) return bracelet(m, l, x, r, d);
   if (l.bangles === 'Beaded') {

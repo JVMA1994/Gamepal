@@ -1,3 +1,4 @@
+import { earJewel } from './jewels';
 import { designs, metals, stones, type Look } from './catalog';
 import { Model, tau, type Point } from './geometry';
 
@@ -303,6 +304,8 @@ export function eyewear(
 }
 
 export function earring(m: Model, l: Look, ex: number) {
+  // A Gamepal Jewellery pair replaces the studio earrings.
+  if (earJewel(m, l, ex)) return;
   if (l.earrings.startsWith('Type ')) earCharm(m, l, ex);
   else if (l.earrings !== 'None') {
     const metal = metals[l.earMetal],

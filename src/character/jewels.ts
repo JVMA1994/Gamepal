@@ -2,7 +2,7 @@
 // on the avatar's neckline (the same curve the studio necklaces use), so it
 // fits every body and outfit. Gems use a high finish (0.9 and above) so the
 // shop's shader makes them sparkle; metals sit around 0.7.
-import type { JewelName } from '../pasal/catalog';
+import { jewelKind, type BraceletName, type EarringName, type JewelName, type NecklaceName } from '../pasal/catalog';
 import type { Look } from './catalog';
 import { Model, tau, type Point } from './geometry';
 
@@ -102,7 +102,13 @@ function chain(m: Model, color: string, pts: Point[], r = 0.0065, size = 0.022, 
  * A cut stone facing out from the chest: culet, girdle, crown and table.
  * outline(a) gives the girdle shape; sides sets the facets.
  */
-function stone(m: Model, color: string, [x, y, z]: Point, rx: number, ry = rx, d = rx * 0.7, sides = 10, turn = 0, outline: (a: number) => [number, number] = (a) => [sin(a), cos(a)], finish = gem) {
+type Frame = [Point, Point, Point];
+const facingFront: Frame = [
+  [1, 0, 0],
+  [0, 1, 0],
+  [0, 0, 1],
+];
+function stone(m: Model, color: string, [x, y, z]: Point, rx: number, ry = rx, d = rx * 0.7, sides = 10, turn = 0, outline: (a: number) => [number, number] = (a) => [sin(a), cos(a)], finish = gem, [R, U, N]: Frame = facingFront) {
   const rows: [number, number][] = [
     [0.04, -d * 0.85],
     [1, 0],
@@ -116,7 +122,9 @@ function stone(m: Model, color: string, [x, y, z]: Point, rx: number, ry = rx, d
     (a, j) => {
       const [ox, oy] = outline(a + turn);
       const [k, dz] = rows[j];
-      return [x + ox * rx * k, y + oy * ry * k, z + dz];
+      const lx = ox * rx * k,
+        ly = oy * ry * k;
+      return [x + lx * R[0] + ly * U[0] + dz * N[0], y + lx * R[1] + ly * U[1] + dz * N[1], z + lx * R[2] + ly * U[2] + dz * N[2]];
     },
     sides,
     finish,
@@ -167,7 +175,7 @@ function leaf(m: Model, color: string, [x, y, z]: Point, length: number, angle: 
 
 // ---------------------------------------------------------------- necklaces
 
-const builders: Record<JewelName, (m: Model, f: Fit) => void> = {
+const necklaces: Record<NecklaceName, (m: Model, f: Fit) => void> = {
   'Rose Heart Pendant': (m, f) => {
     chain(m, gold, strand(f, 0.4, 1, 0.005), 0.0075, 0.018, 'rope');
     const z = f.depth + 0.15,
@@ -625,41 +633,796 @@ const builders: Record<JewelName, (m: Model, f: Fit) => void> = {
   },
 };
 
-/** Draw the worn jewellery piece, if any, on the avatar's neckline. */
+// ---------------------------------------------------------------- flat parts
+
+type Outline = (a: number) => [number, number];
+const circle: Outline = (a) => [sin(a), cos(a)];
+const diamondShape: Outline = (a) => {
+  const k = 1 / (abs(sin(a)) + abs(cos(a)));
+  return [sin(a) * k, cos(a) * k];
+};
+/** A flat piece facing out: a disc, or a ring when it has an inner outline. Paint gets (angle, 0 inner to 1 outer). */
+function plate(m: Model, color: string, [x, y, z]: Point, outer: Outline, sx: number, sy: number, thick: number, finish = metal, paint?: (a: number, r: number, rgb: RGB) => RGB, inner?: Outline, n = 40, [R, U, N]: Frame = facingFront) {
+  const rows: [number, number][] = inner
+    ? [
+        [0, 1],
+        [1, 1],
+        [1, -1],
+        [0, -1],
+        [0, 1],
+      ]
+    : [
+        [0, 1],
+        [1, 1],
+        [1, -1],
+        [0, -1],
+      ];
+  m.surface(
+    color,
+    rows.length - 1,
+    (a, j) => {
+      const [k, face] = rows[j];
+      const [ox, oy] = k ? outer(a) : inner ? inner(a) : [0, 0];
+      const lx = ox * sx,
+        ly = oy * sy,
+        lz = (face * thick) / 2;
+      return [x + lx * R[0] + ly * U[0] + lz * N[0], y + lx * R[1] + ly * U[1] + lz * N[1], z + lx * R[2] + ly * U[2] + lz * N[2]];
+    },
+    n,
+    finish,
+    paint ? (_, a, j, rgb) => paint(a, rows[j][0], rgb as RGB) : undefined,
+  );
+}
+/** Points around a closed outline, for rims and bezels. */
+function loop(outline: Outline, [x, y, z]: Point, sx: number, sy = sx, steps = 48): Point[] {
+  const pts: Point[] = [];
+  for (let i = 0; i <= steps; i++) {
+    const [ox, oy] = outline((i / steps) * tau);
+    pts.push([x + ox * sx, y + oy * sy, z]);
+  }
+  return pts;
+}
+const rope: Paint = (s, a, rgb) => shade(rgb, 0.7 + 0.5 * max(0, sin(2 * a + s * 700)));
+function prongs(m: Model, color: string, [x, y, z]: Point, r: number, count = 4, turn = PI / 4) {
+  for (let k = 0; k < count; k++) {
+    const a = turn + (k / count) * tau;
+    m.ball(color, x + r * sin(a), y + r * cos(a), z + r * 0.35, r * 0.2, r * 0.2, r * 0.2, 0, 6, metal + 0.1);
+  }
+}
+
+// ----------------------------------------------------------------- earrings
+
+/** Earrings hang from the lobe (or a display bar) at a, mirrored by side. */
+const earringBuilders: Record<EarringName, (m: Model, a: Point, side: number) => void> = {
+  'Turquoise Clover Studs': (m, [x, y, z]) => {
+    const clover: Outline = (a) => {
+      const k = 0.56 + 0.44 * abs(cos(2 * a)) ** 0.55;
+      return [sin(a) * k, cos(a) * k];
+    };
+    plate(m, gold, [x, y, z], clover, 0.07, 0.07, 0.016, metal + 0.12, (a, r, rgb) => shade(rgb, 0.8 + 0.4 * r));
+    plate(m, '#111113', [x, y, z + 0.009], clover, 0.054, 0.054, 0.004, 0.55);
+    tube(m, gold, loop(clover, [x, y, z + 0.011], 0.054), 0.0035, 6, metal + 0.12);
+    plate(m, gold, [x, y, z + 0.012], diamondShape, 0.04, 0.04, 0.006, metal + 0.12);
+    stone(m, '#45c7c2', [x, y, z + 0.015], 0.032, 0.032, 0.014, 4, 0, circle, 0.82);
+  },
+
+  'Pearl Huggie Drops': (m, [x, y, z]) => {
+    const R = 0.036,
+      cy = y - R;
+    const arc: Point[] = [];
+    for (let i = 0; i <= 16; i++) {
+      const phi = PI / 2 - (i / 16) * PI;
+      arc.push([x, cy + R * sin(phi), z + R * cos(phi)]);
+    }
+    tube(m, gold, arc, (t) => 0.012 + 0.006 * sin(t * PI), 10, metal + 0.14);
+    ring(m, gold, [x, cy - R - 0.008, z + 0.006], 0.009, 0.0035, 'side');
+    bead(m, '#f6f1ea', [x, cy - R - 0.064, z + 0.008], 0.05, 0.05, 0.048, 0.86, (a, t, rgb) => shade(rgb, 0.9 + 0.12 * sin(a * 2 + t * 6)), 16);
+  },
+
+  'Pink Petal Drops': (m, [x, y, z]) => {
+    const R = 0.03,
+      cy = y - R;
+    const arc: Point[] = [];
+    for (let i = 0; i <= 14; i++) {
+      const phi = PI / 2 - (i / 14) * PI;
+      arc.push([x, cy + R * sin(phi), z + R * cos(phi)]);
+    }
+    tube(m, gold, arc, 0.009, 8, metal + 0.12);
+    for (let i = 2; i < 14; i += 2) stone(m, diamond, [arc[i][0], arc[i][1], arc[i][2] + 0.008], 0.0045, 0.0045, 0.004, 6);
+    const c: Point = [x, cy - R - 0.09, z + 0.01];
+    const petal: Outline = (a) => {
+      const k = 0.26 + 0.74 * abs(cos(2 * (a + PI / 4))) ** 2.2;
+      return [sin(a) * k, cos(a) * k];
+    };
+    plate(m, '#d8578a', c, petal, 0.092, 0.092, 0.012, 0.62, (a, r, rgb) => shade(rgb, 0.78 + 0.35 * r));
+    tube(m, gold, loop(petal, [c[0], c[1], c[2] + 0.004], 0.094, 0.094, 72), 0.0055, 6, metal + 0.14, rope);
+    ring(m, gold, [x, cy - R - 0.004, z + 0.006], 0.008, 0.003, 'side');
+    // Pavé petals point up, down and to each side.
+    for (let k = 0; k < 4; k++) {
+      const a = (k / 4) * tau;
+      for (const [d, w] of [
+        [0.016, 0],
+        [0.03, 0.009],
+        [0.03, -0.009],
+        [0.044, 0],
+        [0.056, 0],
+      ]) {
+        const px = d * sin(a) + w * cos(a),
+          py = d * cos(a) - w * sin(a);
+        stone(m, diamond, [c[0] + px, c[1] + py, c[2] + 0.009], 0.0068, 0.0068, 0.005, 6);
+      }
+    }
+    stone(m, diamond, [c[0], c[1], c[2] + 0.011], 0.009, 0.009, 0.007, 8);
+  },
+
+  'Emerald Line Drops': (m, [x, y, z], side) => {
+    let py = y;
+    for (let k = 0; k < 4; k++) {
+      const px = x + side * (k % 2 ? 0.004 : -0.003);
+      collet(m, whiteGold, [px, py, z], 0.014);
+      prongs(m, whiteGold, [px, py, z + 0.004], 0.015);
+      stone(m, diamond, [px, py, z + 0.006], 0.013, 0.013, 0.01, 8);
+      tube(m, whiteGold, [[px, py - 0.013, z], [px, py - 0.024, z]], 0.0025, 5);
+      py -= 0.034;
+    }
+    const c: Point = [x, py - 0.032, z + 0.006];
+    collet(m, gold, c, 0.03);
+    stone(m, '#13a36a', c, 0.028, 0.042, 0.022, 12, 0, pear);
+    for (const [ox, oy] of [
+      [0, 1.12],
+      [-0.95, -0.4],
+      [0.95, -0.4],
+    ])
+      m.ball(gold, c[0] + ox * 0.028, c[1] + oy * 0.04, c[2] + 0.012, 0.005, 0.006, 0.005, 0, 6, metal + 0.1);
+  },
+
+  'Enamel Swirl Hoops': (m, [x, y, z], side) => {
+    const enamel = ['#2c4fc8', '#f08a24', '#e23a3a', '#1f9a5a', '#3fc0e0', '#f2c230', '#c33a8a', '#141414'];
+    const paint = (a: number, r: number, rgb: RGB): RGB => {
+      const k = ((a / tau) * 9 + r * 2.4 + sin(a * 3) * 0.6 + 20) | 0;
+      return shade(hex(enamel[k % enamel.length]), 0.9 + 0.15 * r);
+    };
+    const drop: Outline = (a) => {
+      const [ox, oy] = pear(a + PI);
+      return [ox, -oy];
+    };
+    plate(m, silver, [x, y - 0.03, z], drop, 0.032, 0.03, 0.01, 0.7, paint);
+    tube(m, silver, loop(drop, [x, y - 0.03, z + 0.004], 0.033, 0.031), 0.003, 6, metal + 0.12);
+    ring(m, silver, [x, y - 0.07, z], 0.01, 0.0035, 'side');
+    const c: Point = [x, y - 0.16, z],
+      hole: Outline = (a) => [0.42 * sin(a), 0.18 + 0.4 * cos(a)];
+    const big: Outline = (a) => pear(a);
+    plate(m, silver, c, big, 0.075, 0.085, 0.014, 0.72, (a, r, rgb) => paint(a * side, r, rgb), (a) => {
+      const [hx, hy] = hole(a);
+      return [hx, hy];
+    }, 56);
+    tube(m, silver, loop(big, [c[0], c[1], c[2] + 0.005], 0.076, 0.086, 64), 0.003, 6, metal + 0.12);
+    tube(m, silver, loop(hole, [c[0], c[1], c[2] + 0.005], 0.075, 0.085, 48), 0.0028, 6, metal + 0.12);
+    for (let i = 0; i < 9; i++) {
+      const t = i / 9,
+        a = PI * 0.9 + t * 5.5,
+        r = 0.006 + t * 0.03;
+      stone(m, diamond, [c[0] + side * r * sin(a), c[1] - 0.035 + r * cos(a), c[2] + 0.01], 0.0045, 0.0045, 0.004, 6);
+    }
+  },
+
+  'Briolette Cascade': (m, [x, y, z], side) => {
+    tube(m, gold, [[x, y + 0.02, z - 0.03], [x, y + 0.035, z - 0.005], [x, y + 0.02, z + 0.012], [x, y - 0.01, z + 0.008]], 0.0028, 5, metal + 0.1);
+    bead(m, '#d0284c', [x, y - 0.02, z + 0.006], 0.008, 0.008, 0.008, 0.95, undefined, 8);
+    const rings: [number, number][] = [
+      [0, -0.05],
+      [-0.021, -0.085],
+      [0.021, -0.085],
+      [0, -0.12],
+      [-0.022, -0.155],
+      [0.02, -0.16],
+    ];
+    for (const [rx, ry] of rings) ring(m, gold, [x + side * rx, y + ry, z], 0.02, 0.0022, 'front', undefined, 5, metal + 0.12);
+    const drops: [number, number, number, number, string][] = [
+      [-0.04, -0.09, 0.008, 0.011, '#7a4fb8'],
+      [0.012, -0.1, 0.007, 0.01, '#3fd0d8'],
+      [0.004, -0.138, 0.008, 0.011, '#d0284c'],
+      [-0.034, -0.175, 0.018, 0.026, '#2e8fbf'],
+      [0.03, -0.18, 0.017, 0.025, '#7a1628'],
+      [0.006, -0.215, 0.017, 0.025, '#8cc63e'],
+      [-0.004, -0.27, 0.025, 0.037, '#f2a6c6'],
+    ];
+    for (const [dx, dy, rx, ry, color] of drops) {
+      tube(m, gold, [[x + side * dx, y + dy + ry + 0.012, z], [x + side * dx, y + dy + ry * 0.8, z + 0.002]], 0.0018, 4, metal);
+      stone(m, color, [x + side * dx, y + dy, z + 0.004], rx, ry, rx * 0.8, 10, 0, pear);
+    }
+  },
+
+  'Carved Leaf Drops': (m, [x, y, z], side) => {
+    const carved = (a: number, t: number, rgb: RGB) => shade(rgb, 0.7 + 0.5 * max(0, sin(a)) - 0.2 * (abs(sin(t * PI * 5)) > 0.85 ? 1 : 0));
+    const ruby = '#b3203f',
+      sapphire = '#23389e',
+      emerald = '#1a8c50';
+    bead(m, sapphire, [x, y, z + 0.004], 0.014, 0.014, 0.012, 0.92, undefined, 10);
+    const hoop: Point = [x, y - 0.042, z];
+    ring(m, whiteGold, hoop, 0.024, 0.006, 'front', undefined, 6, metal + 0.12);
+    for (let i = 0; i < 10; i++) {
+      const a = PI * 0.25 + (i / 9) * PI * 1.5;
+      stone(m, diamond, [hoop[0] + 0.024 * sin(a), hoop[1] + 0.024 * cos(a), hoop[2] + 0.006], 0.0042, 0.0042, 0.004, 6);
+    }
+    const leaves: [number, number, number, number, string][] = [
+      [0.012, -0.08, 0.04, -1.2, emerald],
+      [-0.026, -0.1, 0.045, -2.1, ruby],
+      [0.03, -0.11, 0.038, -0.8, sapphire],
+      [-0.028, -0.17, 0.05, -2.0, ruby],
+      [0.026, -0.2, 0.046, -1.0, ruby],
+      [-0.02, -0.235, 0.042, -2.3, sapphire],
+      [0.03, -0.25, 0.034, -0.9, emerald],
+      [-0.006, -0.29, 0.05, -1.65, ruby],
+    ];
+    for (const [dx, dy, size, angle, color] of leaves) {
+      const a = side > 0 ? angle : PI - angle;
+      bead(m, color, [x + side * dx + (cos(a) * size) / 2, y + dy + (sin(a) * size) / 2, z + 0.006], size / 2, size * 0.24, size * 0.14, 0.9, carved, 10, a);
+    }
+    bead(m, emerald, [x, y - 0.13, z + 0.008], 0.014, 0.014, 0.012, 0.9, undefined, 10);
+    // A pavé spray down the middle.
+    const spray: Point[] = [];
+    for (let i = 0; i <= 8; i++) spray.push([x + side * 0.006 * sin(i * 0.8), y - 0.15 - i * 0.012, z + 0.008]);
+    tube(m, whiteGold, spray, (t) => 0.006 - 0.003 * t, 6, metal + 0.12);
+    for (let i = 1; i <= 8; i++) {
+      const p = spray[i];
+      for (const k of [-1, 1]) stone(m, diamond, [p[0] + k * 0.008, p[1] + 0.004, p[2] + 0.003], 0.0045, 0.0045, 0.004, 6);
+    }
+  },
+
+  'Rainbow Gem Line': (m, [x, y, z]) => {
+    const cushion: Outline = (a) => {
+      const k = 1 / (abs(sin(a)) ** 4 + abs(cos(a)) ** 4) ** 0.25;
+      return [sin(a) * k, cos(a) * k];
+    };
+    const gems: [string, number, number, Outline, number][] = [
+      ['#8fd0ee', 0.019, 0.019, cushion, 0.9],
+      ['#3e9fe0', 0.017, 0.017, circle, 0.96],
+      ['#2f3d1c', 0.017, 0.017, circle, 0.96],
+      ['#d9d77a', 0.015, 0.02, circle, 0.8],
+      ['#e9a12c', 0.021, 0.025, circle, 0.96],
+      ['#e2661a', 0.018, 0.018, circle, 0.96],
+      ['#a51d2c', 0.017, 0.017, circle, 0.96],
+      ['#de3d6c', 0.016, 0.016, cushion, 0.96],
+      ['#e7a9d6', 0.017, 0.017, circle, 0.96],
+      ['#8344b6', 0.017, 0.017, circle, 0.96],
+    ];
+    let py = y;
+    for (const [color, rx, ry, outline, finish] of gems) {
+      py -= ry + 0.004;
+      tube(m, gold, loop(outline, [x, py, z + 0.002], rx + 0.004, ry + 0.004, 40), 0.0035, 6, metal + 0.12, rope);
+      plate(m, gold, [x, py, z - 0.004], outline, rx + 0.004, ry + 0.004, 0.006, metal);
+      stone(m, color, [x, py, z + 0.004], rx, ry, rx * 0.8, 12, 0, outline, finish);
+      py -= ry + 0.008;
+    }
+    bead(m, gold, [x, py - 0.004, z + 0.004], 0.006, 0.009, 0.006, metal + 0.1, undefined, 8);
+    bead(m, '#f5f0e8', [x, py - 0.03, z + 0.005], 0.018, 0.024, 0.017, 0.86, undefined, 12);
+  },
+
+  'Silver Rain Tassels': (m, [x, y, z]) => {
+    tube(m, silver, [[x - 0.014, y + 0.008, z - 0.004], [x - 0.006, y - 0.02, z + 0.004], [x, y - 0.046, z + 0.008], [x + 0.006, y - 0.02, z + 0.004], [x + 0.014, y + 0.008, z - 0.004]], 0.0045, 7, metal + 0.15);
+    for (let k = 0; k < 7; k++) {
+      const dx = (k - 3) * 0.01,
+        length = 0.26 + 0.12 * (1 - abs(k - 3) / 3) - (k % 2) * 0.03;
+      const pts: Point[] = [];
+      for (let i = 0; i <= 12; i++) pts.push([x + dx * (0.3 + (i / 12) * 0.7), y - 0.046 - (length * i) / 12, z + 0.006 - 0.004 * (k % 2)]);
+      chain(m, silver, pts, 0.0026, 0.008, 'cable');
+      for (let i = 2; i <= 12; i += 2) bead(m, silver, pts[i], 0.0055, 0.0055, 0.0055, metal + 0.18, undefined, 6);
+    }
+  },
+
+  'Amethyst Moon Chandeliers': (m, [x, y, z], side) => {
+    const bronze = '#8d6f3a',
+      lilac = '#c7aee8',
+      navy = '#1b2152',
+      ab = '#e8e2f4';
+    tube(m, bronze, [[x, y + 0.02, z - 0.03], [x, y + 0.035, z - 0.004], [x, y + 0.018, z + 0.012], [x, y - 0.006, z + 0.006]], 0.0028, 5, metal);
+    bead(m, lilac, [x, y - 0.022, z + 0.006], 0.014, 0.012, 0.012, 0.95, undefined, 8);
+    const c: Point = [x, y - 0.1, z];
+    const filigree = (a: number, r: number, rgb: RGB) => shade(rgb, sin(a * 18) * sin(r * 14) > 0.35 ? 0.38 : 0.95 + 0.2 * r);
+    plate(m, bronze, c, circle, 0.064, 0.064, 0.007, 0.62, filigree, (a) => [0.66 * sin(a), 0.2 + 0.66 * cos(a)], 56);
+    for (let i = 0; i < 24; i++) {
+      const a = PI / 2 + (i / 23) * PI * 1.0 + PI / 2;
+      m.ball(bronze, c[0] + 0.068 * sin(a), c[1] + 0.068 * cos(a), c[2] + 0.002, 0.004, 0.004, 0.004, 0, 6, metal);
+    }
+    m.ball(bronze, c[0], c[1] + 0.038, c[2] + 0.004, 0.007, 0.006, 0.006, 0, 8, metal);
+    stone(m, ab, [c[0], c[1] + 0.008, c[2] + 0.004], 0.016, 0.024, 0.014, 10, 0, pear);
+    for (let k = 0; k < 7; k++) {
+      const a = PI * 0.62 + (k / 6) * PI * 0.76,
+        px = c[0] + 0.062 * sin(a),
+        top = c[1] + 0.062 * cos(a) - 0.006;
+      const long = k === 2 || k === 4;
+      let py = top;
+      for (const [color, r] of [
+        [lilac, 0.007],
+        [navy, 0.008],
+        [lilac, 0.006],
+      ] as const) {
+        tube(m, bronze, [[px, py, z], [px, py - 0.006, z]], 0.0018, 4, metal);
+        py -= 0.006 + r;
+        bead(m, color, [px, py, z + 0.003], r, r, r, 0.95, undefined, 8);
+        py -= r;
+      }
+      if (long) {
+        m.ball(bronze, px, py - 0.008, z + 0.002, 0.008, 0.007, 0.007, 0, 8, metal);
+        stone(m, '#6c42a4', [px, py - 0.05, z + 0.004], 0.013, 0.042, 0.012, 6, PI, (a) => {
+          const [ox, oy] = circle(a);
+          return [ox, oy > 0 ? oy : oy * (1 + 0.6 * (-oy) ** 6)];
+        });
+        tube(m, bronze, Array.from({ length: 12 }, (_, i) => [px + 0.014 * sin(i * 1.4), py - 0.012 - i * 0.003, z + 0.006 + 0.004 * cos(i * 1.4)] as Point), 0.0018, 4, metal);
+      } else {
+        m.ball(bronze, px, py - 0.006, z + 0.002, 0.007, 0.006, 0.006, 0, 8, metal);
+        stone(m, ab, [px, py - 0.026, z + 0.004], 0.012, 0.018, 0.011, 10, PI, pear);
+      }
+    }
+  },
+
+  'Mandala Fringe Hoops': (m, [x, y, z]) => {
+    const g = '#d2a246';
+    tube(m, g, Array.from({ length: 13 }, (_, i) => {
+      const a = -PI * 0.55 + (i / 12) * PI * 1.1;
+      return [x + 0.03 * sin(a), y + 0.01 + 0.03 * cos(a), z - 0.006] as Point;
+    }), 0.0035, 6, metal + 0.1);
+    const c: Point = [x, y - 0.1, z];
+    const lace = (a: number, r: number, rgb: RGB) => shade(rgb, sin(a * 16 + r * 6) * sin(r * 20) > 0.3 ? 0.34 : 0.95 + 0.15 * r);
+    plate(m, g, c, circle, 0.085, 0.085, 0.006, 0.66, lace, (a) => [0.28 * sin(a), 0.28 * cos(a)], 64);
+    for (const r of [0.024, 0.05, 0.085]) ring(m, g, [c[0], c[1], c[2] + 0.004], r, 0.0028, 'front', undefined, 5, metal + 0.1);
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * tau;
+      m.ball(g, c[0] + 0.068 * sin(a), c[1] + 0.068 * cos(a), c[2] + 0.005, 0.004, 0.004, 0.003, 0, 6, metal + 0.1);
+    }
+    // A lower crescent with a beaded fringe and a centre point.
+    const low: Point[] = Array.from({ length: 21 }, (_, i) => {
+      const a = PI / 2 + (i / 20) * PI;
+      return [c[0] + 0.104 * sin(a), c[1] - 0.012 + 0.1 * cos(a), c[2]] as Point;
+    });
+    tube(m, g, low, 0.0042, 6, metal + 0.1, rope);
+    for (let i = 1; i < 20; i++) {
+      const p = low[i];
+      const len = i === 10 ? 0 : 0.018;
+      if (!len) continue;
+      tube(m, g, [p, [p[0], p[1] - len, p[2]]], 0.0016, 4, metal);
+      m.ball(g, p[0], p[1] - len - 0.004, p[2], 0.0045, 0.006, 0.0045, 0, 6, metal + 0.1);
+    }
+    const tip = low[10];
+    stone(m, g, [tip[0], tip[1] - 0.018, tip[2] + 0.002], 0.016, 0.02, 0.006, 3, PI, circle, metal + 0.1);
+  },
+};
+
+// ---------------------------------------------------------------- bracelets
+
+/** Bracelets ring a vertical wrist: centre c, radius R; the front faces +z. */
+type Wrist = { c: Point; R: number };
+const around = ({ c, R }: Wrist, a: number, dy = 0, dr = 0): Point => [c[0] + (R + dr) * cos(a), c[1] + dy, c[2] + (R + dr) * sin(a)];
+const facing = (a: number): Frame => [
+  [sin(a), 0, -cos(a)],
+  [0, 1, 0],
+  [cos(a), 0, sin(a)],
+];
+function inFrame(p: Point, [R, U, N]: Frame, [lx, ly, lz]: Point): Point {
+  return [p[0] + lx * R[0] + ly * U[0] + lz * N[0], p[1] + lx * R[1] + ly * U[1] + lz * N[1], p[2] + lx * R[2] + ly * U[2] + lz * N[2]];
+}
+/**
+ * A strand of beads as one tube whose radius swells for each bead: cheap enough
+ * for stacks. profile 'round' or 'disc'; colour(i) picks each bead's colour.
+ */
+function strandRing(m: Model, w: Wrist, dy: number, r: number, count: number, colour: (i: number) => string, profile: 'round' | 'disc' = 'round', finish = 0.6, dr = 0, from = 0, to = tau, sides = 8) {
+  const rows = Math.round(count * ((to - from) / tau)) * 4;
+  const pts: Point[] = [];
+  for (let i = 0; i <= rows; i++) pts.push(around(w, from + ((to - from) * i) / rows, dy, dr));
+  const per = rows / max(1, Math.round(count * ((to - from) / tau)));
+  const colours = Array.from({ length: count + 1 }, (_, i) => hex(colour(i)));
+  let row = 0;
+  tube(
+    m,
+    '#ffffff',
+    pts,
+    (t) => {
+      const u = (t * rows) / per;
+      const f = u - Math.floor(u);
+      return profile === 'round' ? r * (0.32 + 0.68 * Math.sqrt(max(0, 1 - (2 * f - 1) ** 2))) : r * (f < 0.12 || f > 0.88 ? 0.7 : 1);
+    },
+    sides,
+    finish,
+    (s, a) => {
+      void s;
+      const i = Math.floor(row++ / sides / per);
+      const k = ((i % count) + count) % count;
+      return shade(colours[k], 0.82 + 0.3 * max(0, cos(a)));
+    },
+  );
+}
+
+const braceletBuilders: Record<BraceletName, (m: Model, w: Wrist) => void> = {
+  'Lapis Heishi Bracelet': (m, w) => {
+    const lapis: Paint = (s, a, rgb) => (sin(s * 900 + a * 7) > 0.93 ? [0.86, 0.68, 0.3] : shade(rgb, 0.8 + 0.3 * sin(s * 300 + a * 3)));
+    const count = 46;
+    for (let i = 0; i < count; i++) {
+      const a = PI / 2 + 0.38 + (i / count) * (tau - 0.76),
+        p = around(w, a),
+        t: Point = [-sin(a), 0, cos(a)];
+      const spacer = i % 7 === 3;
+      const half = spacer ? 0.0035 : 0.011;
+      tube(m, spacer ? silver : '#22398f', [[p[0] - t[0] * half, p[1], p[2] - t[2] * half], [p[0] + t[0] * half, p[1], p[2] + t[2] * half]], spacer ? 0.03 : 0.026, 10, spacer ? metal + 0.1 : 0.75, spacer ? undefined : lapis);
+    }
+    const a0 = PI / 2 - 0.36,
+      a1 = PI / 2 + 0.36;
+    const clasp: Point[] = Array.from({ length: 9 }, (_, i) => around(w, a0 + ((a1 - a0) * i) / 8, 0, 0.004));
+    tube(m, silver, clasp, 0.029, 12, metal + 0.12, (s, a, rgb) => shade(rgb, 0.72 + 0.42 * max(0, cos(a)) - 0.25 * (abs(sin(s * 260)) > 0.9 ? 1 : 0)));
+    for (const a of [a0, a1]) {
+      const p = around(w, a, 0, 0.004),
+        t: Point = [-sin(a), 0, cos(a)];
+      tube(m, silver, [[p[0] - t[0] * 0.004, p[1], p[2] - t[2] * 0.004], [p[0] + t[0] * 0.004, p[1], p[2] + t[2] * 0.004]], 0.033, 12, metal + 0.15);
+    }
+  },
+
+  'Garden Charm Stack': (m, w) => {
+    const strands: [string[], number][] = [
+      [['#ec6f92', '#f08aa6', '#e65c84'], 0.0125],
+      [['#7a2340', '#9a2c4e', '#d6aa4c'], 0.012],
+      [['#f08aa6', '#d6aa4c', '#ec6f92'], 0.012],
+      [['#7cc89c', '#5fb184', '#8a8a5a'], 0.0125],
+      [['#8a7a5a', '#c6a07a', '#d6aa4c'], 0.012],
+    ];
+    strands.forEach(([colours, r], k) => {
+      strandRing(m, w, -0.06 + k * 0.03, r, 52, (i) => colours[i % 3 === 2 && k % 2 ? 2 : i % 2], 'round', colours.includes('#d6aa4c') ? 0.7 : 0.9, 0.002 * k);
+    });
+    // Gold charms on the front: a dragonfly, a bee and a flower.
+    const fly = around(w, PI / 2 - 0.42, 0, 0.032),
+      bee = around(w, PI / 2 + 0.05, 0.02, 0.034),
+      flower = around(w, PI / 2 + 0.48, -0.025, 0.032);
+    tube(m, gold, [[fly[0], fly[1] + 0.03, fly[2]], [fly[0], fly[1] - 0.034, fly[2] + 0.002]], (t) => 0.005 - 0.003 * t, 7, metal + 0.12);
+    m.ball(gold, fly[0], fly[1] + 0.034, fly[2] + 0.002, 0.007, 0.007, 0.006, 0, 8, metal + 0.12);
+    for (const [dx, dy, ang] of [
+      [-1, 0.016, 2.9],
+      [-1, 0.004, 3.4],
+      [1, 0.016, 0.24],
+      [1, 0.004, -0.26],
+    ])
+      leaf(m, gold, [fly[0], fly[1] + dy, fly[2] + 0.002], 0.034, dx < 0 ? ang : ang);
+    bead(m, gold, bee, 0.011, 0.016, 0.01, metal + 0.12, (a, t, rgb) => shade(rgb, abs(sin(t * PI * 4)) > 0.8 ? 0.55 : 1.05), 10);
+    for (const s of [-1, 1]) leaf(m, gold, [bee[0], bee[1] + 0.004, bee[2] + 0.004], 0.022, s > 0 ? 0.5 : PI - 0.5);
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * tau;
+      m.ball(gold, flower[0] + 0.011 * sin(a), flower[1] + 0.011 * cos(a), flower[2], 0.008, 0.008, 0.004, 0, 8, metal + 0.12);
+    }
+    m.ball('#ec6f92', flower[0], flower[1], flower[2] + 0.004, 0.005, 0.005, 0.004, 0, 8, 0.9);
+  },
+
+  'Love Letter Stack': (m, w) => {
+    strandRing(m, w, -0.075, 0.016, 34, () => '#d8ad4e', 'round', metal + 0.12, 0.004);
+    strandRing(m, w, -0.04, 0.017, 60, (i) => (i % 9 === 4 ? '#d8ad4e' : i % 9 === 5 ? '#f2f2ee' : '#93a7b9'), 'disc', 0.4, 0.004);
+    strandRing(m, w, -0.006, 0.013, 44, (i) => (i % 2 ? '#eef2f5' : '#e4eaee'), 'round', 0.92, 0.002);
+    strandRing(m, w, 0.026, 0.017, 60, (i) => (i % 11 === 5 ? '#d8ad4e' : i % 3 === 0 ? '#f2f2ee' : '#c2c4c4'), 'disc', 0.4, 0.004);
+    strandRing(m, w, 0.06, 0.016, 60, (i) => (i % 2 ? '#93a7b9' : '#dfe6ec'), 'disc', 0.4, 0.004);
+    // LOVE letter beads and a heart across the front of the lower strands, and a gold cross.
+    const letters: string[] = ['L', 'O', 'V', 'E'];
+    letters.forEach((ch, i) => {
+      const a = PI / 2 - 0.27 + i * 0.18,
+        p = around(w, a, 0.06, 0.012),
+        f = facing(a);
+      bead(m, '#f4f4f0', p, 0.02, 0.02, 0.014, 0.4, undefined, 12);
+      const at = (lx: number, ly: number) => inFrame(p, f, [lx, ly, 0.0145]);
+      const strokes: [number, number][][] =
+        ch === 'L'
+          ? [
+              [
+                [-0.006, 0.01],
+                [-0.006, -0.009],
+                [0.007, -0.009],
+              ],
+            ]
+          : ch === 'V'
+            ? [
+                [
+                  [-0.008, 0.01],
+                  [0, -0.01],
+                  [0.008, 0.01],
+                ],
+              ]
+            : ch === 'E'
+              ? [
+                  [
+                    [0.007, 0.01],
+                    [-0.006, 0.01],
+                    [-0.006, -0.01],
+                    [0.007, -0.01],
+                  ],
+                  [
+                    [-0.006, 0],
+                    [0.005, 0],
+                  ],
+                ]
+              : [Array.from({ length: 13 }, (_, k) => [0.008 * sin((k / 12) * tau), 0.01 * cos((k / 12) * tau)] as [number, number])];
+      for (const path of strokes) tube(m, gold, path.map(([lx, ly]) => at(lx, ly)), 0.0022, 5, metal + 0.12);
+    });
+    const hp = around(w, PI / 2 + 0.5, -0.04, 0.014),
+      hf = facing(PI / 2 + 0.5);
+    bead(m, '#f4f4f0', hp, 0.019, 0.019, 0.013, 0.4, undefined, 12);
+    tube(m, gold, Array.from({ length: 17 }, (_, k) => {
+      const t = (k / 16) * tau;
+      return inFrame(hp, hf, [16 * sin(t) ** 3 * 0.0006, (13 * cos(t) - 5 * cos(2 * t) - 2 * cos(3 * t) - cos(4 * t)) * 0.0006, 0.014]);
+    }), 0.0018, 5, metal + 0.12);
+    const cp = around(w, PI / 2 + 0.6, 0.03, 0.028),
+      cf = facing(PI / 2 + 0.6);
+    tube(m, gold, [inFrame(cp, cf, [0, 0.014, 0]), inFrame(cp, cf, [0, -0.03, 0])], 0.0045, 6, metal + 0.15);
+    tube(m, gold, [inFrame(cp, cf, [-0.012, -0.002, 0]), inFrame(cp, cf, [0.012, -0.002, 0])], 0.0045, 6, metal + 0.15);
+  },
+
+  'Big Bead Stack': (m, w) => {
+    const strands: [string, number, number?][] = [
+      ['#a9432d', 0.6],
+      ['#d6aa4c', metal + 0.15],
+      ['#5c3424', 0.5],
+      ['#62c7d8', 0.7],
+      ['#1f7a4c', 0.75],
+      ['#ece6e8', 0.85],
+      ['#d4d7dc', metal + 0.18],
+    ];
+    strands.forEach(([colour, finish], k) => {
+      const r = 0.026;
+      strandRing(m, w, -0.17 + k * 0.054, r, 24, (i) => (colour === '#1f7a4c' && i % 2 ? '#26905a' : colour === '#5c3424' && i % 3 === 0 ? '#6e4030' : colour), 'round', finish, 0.016 + k * 0.004, 0, tau, 10);
+    });
+  },
+
+  'Diamond Tennis Bracelet': (m, w) => {
+    const count = 38;
+    tube(m, gold, Array.from({ length: 65 }, (_, i) => around(w, (i / 64) * tau, 0, -0.004)), 0.007, 6, metal);
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * tau;
+      if (abs(((a - (3 * PI) / 2 + tau) % tau) - 0) < 0.12) continue;
+      const p = around(w, a, 0, 0.006),
+        f = facing(a);
+      plate(m, gold, p, circle, 0.017, 0.017, 0.01, metal + 0.1, undefined, undefined, 12, f);
+      stone(m, diamond, inFrame(p, f, [0, 0, 0.005]), 0.0155, 0.0155, 0.012, 8, 0, circle, gem, f);
+      for (let k = 0; k < 4; k++) {
+        const b = PI / 4 + (k / 4) * tau;
+        const q = inFrame(p, f, [0.016 * sin(b), 0.016 * cos(b), 0.01]);
+        m.ball(gold, q[0], q[1], q[2], 0.0035, 0.0035, 0.0035, 0, 6, metal + 0.12);
+      }
+    }
+    const back = around(w, (3 * PI) / 2, 0, 0.004);
+    m.ball(gold, back[0], back[1], back[2], 0.028, 0.02, 0.012, 0, 10, metal + 0.12);
+  },
+
+  'Amethyst Leaf Cuff': (m, w) => {
+    const from = -PI / 2 + 0.55,
+      to = (3 * PI) / 2 - 0.55,
+      rows = 48;
+    m.surface(
+      silver,
+      rows,
+      (t, j) => {
+        const a = from + ((to - from) * j) / rows,
+          p = around(w, a, 0, 0.006),
+          n: Point = [cos(a), 0, sin(a)];
+        const h = 0.046 - 0.012 * abs(sin(((j / rows) * PI - PI / 2) * 0.5)) * 0;
+        return [p[0] + n[0] * 0.007 * cos(t), p[1] + h * sin(t), p[2] + n[2] * 0.007 * cos(t)];
+      },
+      14,
+      metal,
+      (_, t, j, rgb) => shade(rgb as RGB, 0.72 + 0.35 * max(0, cos(t)) - 0.28 * (sin(j * 2.3) * sin(t * 6) > 0.55 ? 1 : 0)),
+    );
+    for (const dy of [-0.045, 0.045]) tube(m, silver, Array.from({ length: rows + 1 }, (_, j) => around(w, from + ((to - from) * j) / rows, dy, 0.008)), 0.004, 6, metal + 0.1, (s, a, rgb) => shade(rgb, 0.7 + 0.5 * max(0, sin(s * 600))));
+    const leafShape: Outline = (a) => {
+      const [ox, oy] = circle(a);
+      return [ox * 0.36 * (1 - 0.3 * oy * oy), oy];
+    };
+    for (let k = -5; k <= 5; k++) {
+      if (abs(k) < 1) continue;
+      const a = PI / 2 + k * 0.16,
+        p = around(w, a, (k % 2 ? 0.014 : -0.014) * 1, 0.013),
+        f = facing(a);
+      const tilt = (k > 0 ? -1 : 1) * (0.9 + 0.2 * (k % 2));
+      const rot: Frame = [
+        [f[0][0] * cos(tilt) + f[1][0] * sin(tilt), f[1][1] * sin(tilt), f[0][2] * cos(tilt) + f[1][2] * sin(tilt)],
+        [-f[0][0] * sin(tilt) + f[1][0] * cos(tilt), f[1][1] * cos(tilt), -f[0][2] * sin(tilt) + f[1][2] * cos(tilt)],
+        f[2],
+      ];
+      stone(m, gold, p, 0.026, 0.026, 0.006, 10, 0, leafShape, metal + 0.12, rot);
+    }
+    const c = around(w, PI / 2, 0, 0.022),
+      f = facing(PI / 2);
+    plate(m, gold, c, circle, 0.05, 0.042, 0.014, metal + 0.12, undefined, undefined, 28, f);
+    for (let k = 0; k < 8; k++) {
+      const b = (k / 8) * tau + PI / 8;
+      const q = inFrame(c, f, [0.046 * sin(b), 0.039 * cos(b), 0.012]);
+      m.ball(gold, q[0], q[1], q[2], 0.006, 0.006, 0.006, 0, 6, metal + 0.12);
+    }
+    stone(m, '#6b2fb2', inFrame(c, f, [0, 0, 0.008]), 0.042, 0.035, 0.026, 14, 0, circle, gem, f);
+    for (const [da, colour] of [
+      [0.42, '#c41f46'],
+      [-0.42, '#c41f46'],
+      [0.3, '#18a35a'],
+      [-0.3, '#18a35a'],
+    ] as const) {
+      const a = PI / 2 + da,
+        p = around(w, a, da > 0 === colour.startsWith('#c') ? 0.02 : -0.02, 0.016),
+        g = facing(a);
+      plate(m, gold, p, circle, 0.01, 0.01, 0.006, metal + 0.1, undefined, undefined, 10, g);
+      stone(m, colour, inFrame(p, g, [0, 0, 0.004]), 0.008, 0.008, 0.007, 8, 0, circle, gem, g);
+    }
+  },
+
+  'Peace Wood Wrap': (m, w) => {
+    const wood = (i: number) => (i % 4 === 0 ? '#8f4f26' : i % 3 === 0 ? '#a86234' : '#9a5a2e');
+    strandRing(m, w, -0.042, 0.017, 34, wood, 'round', 0.45, 0.012);
+    strandRing(m, w, 0.042, 0.017, 34, wood, 'round', 0.45, 0.012);
+    strandRing(m, w, 0, 0.017, 34, wood, 'round', 0.45, 0.014, PI / 2 + 0.62, PI / 2 + tau - 0.62);
+    // The front: coloured rondelles either side of a turquoise peace sign, and a sun charm.
+    const front = ['#f0e6c8', '#c83a2a', '#2f5f86', '#3aa34a', '#f0e6c8'];
+    front.forEach((colour, i) => {
+      for (const s of [-1, 1]) {
+        const a = PI / 2 + s * (0.2 + i * 0.09),
+          p = around(w, a, 0, 0.016);
+        const t: Point = [-sin(a), 0, cos(a)];
+        tube(m, colour, [[p[0] - t[0] * 0.008, p[1], p[2] - t[2] * 0.008], [p[0] + t[0] * 0.008, p[1], p[2] + t[2] * 0.008]], 0.021, 10, 0.45);
+      }
+    });
+    const c = around(w, PI / 2, 0, 0.026),
+      f = facing(PI / 2);
+    const turq = '#3fc0c8',
+      R = 0.036;
+    const stoneTex: Paint = (s, a, rgb) => shade(rgb, 0.8 + 0.3 * max(0, cos(a)) - 0.12 * (sin(s * 500) > 0.8 ? 1 : 0));
+    tube(m, turq, Array.from({ length: 29 }, (_, i) => inFrame(c, f, [R * sin((i / 28) * tau), R * cos((i / 28) * tau), 0])), 0.009, 8, 0.6, stoneTex, 0.6);
+    const pt = (deg: number): Point => inFrame(c, f, [R * cos((deg * PI) / 180), R * sin((deg * PI) / 180), 0]);
+    for (const [a, b] of [
+      [pt(90), pt(270)],
+      [c, pt(225)],
+      [c, pt(315)],
+    ] as [Point, Point][])
+      tube(m, turq, [a, b], 0.0075, 8, 0.6, stoneTex, 0.6);
+    const sun = around(w, PI / 2, -0.075, 0.03);
+    tube(m, silver, [around(w, PI / 2, -0.022, 0.03), [sun[0], sun[1] + 0.024, sun[2]]], 0.0025, 5, metal);
+    const star: Outline = (a) => {
+      const k = 0.62 + 0.38 * (abs(cos(4 * a)) ** 3 > 0.5 ? 1 : abs(cos(4 * a)) ** 3 * 2);
+      return [sin(a) * k, cos(a) * k];
+    };
+    plate(m, silver, sun, star, 0.024, 0.024, 0.005, metal + 0.12, (a, r, rgb) => (r < 0.5 && abs(sin(a * 2)) < 0.4 ? [0.25, 0.25, 0.28] : rgb), undefined, 48);
+    const button = around(w, (3 * PI) / 2, 0, 0.012);
+    m.ball('#a8803c', button[0], button[1], button[2], 0.016, 0.016, 0.006, 0, 10, metal);
+  },
+
+  'Ember Seed Coil': (m, w) => {
+    const turns = 3.3,
+      rows = 600;
+    const pts: Point[] = [];
+    for (let i = 0; i <= rows; i++) {
+      const t = i / rows,
+        a = PI / 2 + t * turns * tau;
+      pts.push(around(w, a, -0.07 + t * 0.16, 0.012 + 0.004 * sin(t * 9)));
+    }
+    const seeds = ['#d8382a', '#ef6a2a', '#d8382a', '#5a2414', '#6e6430', '#ef6a2a'];
+    let row = 0;
+    const sides = 6,
+      perBead = 2;
+    tube(
+      m,
+      '#ffffff',
+      pts,
+      (t) => 0.0105 * (0.55 + 0.45 * abs(sin(t * rows * (PI / perBead)))),
+      sides,
+      0.7,
+      (s, a) => {
+        void s;
+        const bead = Math.floor(row++ / sides / perBead);
+        return shade(hex(seeds[Math.floor(bead / 7) % seeds.length]), 0.8 + 0.3 * max(0, cos(a)));
+      },
+    );
+    const glass: [string, number, number, number][] = [
+      ['#c98a1a', 0.016, 0.012, 0.95],
+      ['#c06a72', 0.015, 0.015, 0.7],
+      ['#c8202a', 0.017, 0.007, 0.92],
+      ['#5a2414', 0.014, 0.014, 0.9],
+    ];
+    for (let k = 0; k < 16; k++) {
+      const p = pts[Math.round(((k + 0.5) / 16) * rows)],
+        [colour, rx, rz, finish] = glass[k % glass.length];
+      bead(m, colour, p, rx, rx * (colour === '#c06a72' ? 1.25 : 1), rz, finish, undefined, 10);
+    }
+  },
+};
+
+// ------------------------------------------------------------------ public
+
+/** Draw the worn necklace, if any, on the avatar's neckline. */
 export function jewel(m: Model, l: Look, fit: Fit) {
   const name = l.jewel;
   if (!name || name === 'None') return;
-  builders[name as JewelName]?.(m, fit);
+  necklaces[name as NecklaceName]?.(m, fit);
+}
+/** True when a Gamepal earring replaces the studio earrings; draws it at the lobe. */
+export function earJewel(m: Model, l: Look, ex: number) {
+  const name = l.earJewel;
+  if (!name || name === 'None') return false;
+  const start = m.vertices.length;
+  earringBuilders[name as EarringName]?.(m, [ex, -0.3, 0.112], Math.sign(ex) || 1);
+  // The cartoon head is large, so earrings are drawn bigger to read at its scale.
+  const k = 1.75,
+    s = m.scale,
+    ax = ex * s,
+    ay = m.offset + -0.3 * s,
+    az = 0.112 * s,
+    v = m.vertices;
+  for (let i = start; i < v.length; i += 11) {
+    v[i] = ax + (v[i] - ax) * k;
+    v[i + 1] = ay + (v[i + 1] - ay) * k;
+    v[i + 2] = az + (v[i + 2] - az) * k;
+  }
+  return true;
+}
+/** Gamepal bracelets go on one wrist (d > 0). True when drawn there. */
+export function wristJewel(m: Model, l: Look, x: number, r: number, d: number) {
+  const name = l.wristJewel;
+  if (!name || name === 'None' || d < 0) return false;
+  braceletBuilders[name as BraceletName]?.(m, { c: [x, 1.87, 0.082], R: r * 1.12 });
+  return true;
 }
 
-/** A velvet display bust wearing one piece, for the shop's cases and close-ups. */
-export function jewelBust(name: JewelName) {
-  const m = new Model();
-  const velvet = '#17161a';
-  m.rings(
-    velvet,
-    [
-      [2.3, 0.001, 0.001],
-      [2.3, 0.52, 0.28],
-      [2.42, 0.58, 0.31],
-      [2.62, 0.62, 0.34],
-      [2.84, 0.62, 0.36],
-      [2.98, 0.56, 0.33],
-      [3.08, 0.44, 0.29],
-      [3.15, 0.3, 0.25],
-      [3.22, 0.215, 0.205],
-      [3.5, 0.195, 0.19],
-      [3.6, 0.2, 0.195],
-      [3.62, 0.17, 0.17],
-      [3.625, 0.001, 0.001],
-    ],
-    40,
-    0.06,
-  );
+const velvetBlack = '#17161a';
+function base(m: Model) {
+  m.rings(velvetBlack, [
+    [2.3, 0.001, 0.001],
+    [2.3, 0.26, 0.2],
+    [2.34, 0.25, 0.19],
+    [2.345, 0.001, 0.001],
+  ], 32, 0.06);
   m.rings('#c99a45', [
-    [2.29, 0.525, 0.285],
-    [2.31, 0.525, 0.285],
-  ], 40, 0.7);
-  builders[name](m, { depth: 0.3 });
+    [2.29, 0.265, 0.205],
+    [2.31, 0.265, 0.205],
+  ], 32, 0.7);
+}
+/** The display for one piece: a velvet bust, an earring bar or a wrist form. */
+export function jewelDisplay(name: JewelName) {
+  const kind = jewelKind(name);
+  const m = new Model();
+  if (kind === 'Earrings') {
+    base(m);
+    m.rings(velvetBlack, [
+      [2.34, 0.028, 0.028, -0.04],
+      [2.95, 0.024, 0.024, -0.04],
+    ], 16, 0.08);
+    m.stroke(velvetBlack, [
+      [-0.2, 2.95, -0.04, 0.024],
+      [0.2, 2.95, -0.04, 0.024],
+    ], 12, 0.08);
+    for (const s of [-1, 1]) earringBuilders[name as EarringName](m, [s * 0.12, 2.92, 0.0], s);
+  } else if (kind === 'Bracelet') {
+    base(m);
+    m.rings(velvetBlack, [
+      [2.34, 0.17, 0.17],
+      [2.62, 0.158, 0.158],
+      [2.86, 0.15, 0.15],
+      [2.88, 0.12, 0.12],
+      [2.885, 0.001, 0.001],
+    ], 36, 0.08);
+    braceletBuilders[name as BraceletName](m, { c: [0, 2.62, 0], R: 0.188 });
+  } else {
+    m.rings(
+      velvetBlack,
+      [
+        [2.3, 0.001, 0.001],
+        [2.3, 0.52, 0.28],
+        [2.42, 0.58, 0.31],
+        [2.62, 0.62, 0.34],
+        [2.84, 0.62, 0.36],
+        [2.98, 0.56, 0.33],
+        [3.08, 0.44, 0.29],
+        [3.15, 0.3, 0.25],
+        [3.22, 0.215, 0.205],
+        [3.5, 0.195, 0.19],
+        [3.6, 0.2, 0.195],
+        [3.62, 0.17, 0.17],
+        [3.625, 0.001, 0.001],
+      ],
+      40,
+      0.06,
+    );
+    m.rings('#c99a45', [
+      [2.29, 0.525, 0.285],
+      [2.31, 0.525, 0.285],
+    ], 40, 0.7);
+    necklaces[name as NecklaceName](m, { depth: 0.3 });
+  }
   return m;
 }

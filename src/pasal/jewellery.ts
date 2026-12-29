@@ -11,25 +11,29 @@ const { bounds, spawn, keeper, counter, urns } = boutique;
 const island = { x: 0, z: -7.6, w: 1.7, d: 10, h: 0.92 };
 const cases = { x: 7.45, z: -7.7, w: 0.95, d: 11, h: 0.92 };
 
-const displays: Display[] = jewellery.map((j, i) => {
-  const side = i < 6 ? -1 : 1;
-  return {
-    kind: 'jewel',
-    name: j.name as JewelName,
-    x: side * 0.45,
-    z: -3.4 - (i % 6) * 1.65,
-    yaw: side * (Math.PI / 2),
-    y: island.h,
-  };
-});
+// Necklaces on the island, six facing each aisle; earrings along the left case,
+// bracelets along the right, each facing into the room.
+const necklaces = jewellery.filter((j) => j.kind === 'Necklace'),
+  earrings = jewellery.filter((j) => j.kind === 'Earrings'),
+  bracelets = jewellery.filter((j) => j.kind === 'Bracelet');
+const displays: Display[] = [
+  ...necklaces.map((j, i) => {
+    const side = i < 6 ? -1 : 1;
+    return { kind: 'jewel' as const, name: j.name as JewelName, x: side * 0.45, z: -3.4 - (i % 6) * 1.65, yaw: side * (Math.PI / 2), y: island.h };
+  }),
+  ...earrings.map((j, i) => ({ kind: 'jewel' as const, name: j.name as JewelName, x: -cases.x + 0.2, z: -2.75 - i * 0.98, yaw: Math.PI / 2, y: cases.h })),
+  ...bracelets.map((j, i) => ({ kind: 'jewel' as const, name: j.name as JewelName, x: cases.x - 0.2, z: -2.95 - i * 1.36, yaw: -Math.PI / 2, y: cases.h })),
+];
+const atIsland = (d: Display) => Math.abs(d.x) < 1;
 
 function nearest(x: number, z: number) {
   let best = -1,
     dist = Infinity;
   displays.forEach((d, i) => {
-    if (Math.sign(d.x) !== Math.sign(x) || Math.abs(x) > 6.5) return;
-    const r = Math.hypot((d.x - x) * 0.12, d.z - z);
-    if (r < 0.85 && r < dist) {
+    // Near the island you browse necklaces; nearer the walls, that side's case.
+    if (Math.sign(d.x) !== Math.sign(x) || atIsland(d) !== Math.abs(x) < 3.2) return;
+    const r = Math.hypot((d.x - x) * 0.1, d.z - z);
+    if (r < (atIsland(d) ? 0.85 : 0.5) && r < dist) {
       best = i;
       dist = r;
     }
@@ -130,16 +134,6 @@ function showroom() {
       const zz = cases.z - cases.d / 2 + 1.1 + i * 2.2;
       box(s * (bounds.right - 0.1), 1.0, zz, 0.03, 0.9, 1.9, gold);
       box(s * (bounds.right - 0.12), 1.03, zz, 0.02, 0.84, 1.84, velvet);
-      // Empty velvet stands wait for earrings (left) and bracelets (right).
-      for (let k = -1; k <= 1; k++) {
-        const sz = zz + k * 0.55;
-        if (s < 0) {
-          box(cx + s * 0.05, cases.h, sz, 0.04, 0.36, 0.04, velvetLight);
-          box(cx + s * 0.05, cases.h + 0.34, sz, 0.04, 0.04, 0.3, velvetLight);
-        } else {
-          for (let r = 0; r < 4; r++) box(cx - 0.05, cases.h + r * 0.07, sz, 0.12 - r * 0.02, 0.07, 0.12 - r * 0.02, velvetLight);
-        }
-      }
     }
     for (let i = 0; i <= 4; i++) box(cx - s * (cases.w / 2 - 0.02), cases.h, cases.z - cases.d / 2 + (i * cases.d) / 4, 0.035, 0.95, 0.035, gold);
     box(cx - s * (cases.w / 2 - 0.02), cases.h + 0.95, cases.z, 0.04, 0.04, cases.d, gold);
@@ -150,7 +144,7 @@ function showroom() {
 export const jewelleryStore: Store = {
   key: 'jewellery',
   title: 'Gamepal Jewellery',
-  kicker: 'DURBAR MARG · NECKLACES IN THE CENTRE',
+  kicker: 'DURBAR MARG · NECKLACES · EARRINGS · BRACELETS',
   style: 1,
   bounds,
   spawn,
@@ -159,6 +153,6 @@ export const jewelleryStore: Store = {
   nearest,
   clear,
   mesh: showroom,
-  hint: 'Necklaces on the centre island. Earrings and bracelets arrive soon',
+  hint: 'Necklaces on the centre island, earrings on the left wall, bracelets on the right',
   greeting: 'Welcome to Gamepal Jewellery. Try any piece on.',
 };

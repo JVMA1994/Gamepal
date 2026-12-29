@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { buildModel } from '../character/model';
 import { readLook } from '../character/catalog';
 import { buyItem, initialWallet, readWallet } from '../arcade/shop';
-import { footwear, garmentNames, garments, jewellery, jewelNames, shoeNames } from './catalog';
-import { jewelBust } from '../character/jewels';
+import { footwear, garmentNames, garments, jewelKind, jewellery, jewelNames, jewelSlot, shoeNames } from './catalog';
+import { jewelDisplay } from '../character/jewels';
 import { jewelleryStore } from './jewellery';
 import { pahiranStore } from './room';
 import { gamepalStore } from './gamepal';
@@ -51,26 +51,31 @@ describe('Pahiran catalog', () => {
         }
   }, 60000);
   it('prices the twelve necklaces in the order of the owner\'s photos', () => {
-    expect(jewellery.map((j) => j.price)).toEqual([5000, 15000, 8000, 7000, 7500, 3000, 1500, 4500, 1000, 1500, 2000, 5000]);
+    const prices = (kind: string) => jewellery.filter((j) => j.kind === kind).map((j) => j.price);
+    expect(prices('Necklace')).toEqual([5000, 15000, 8000, 7000, 7500, 3000, 1500, 4500, 1000, 1500, 2000, 5000]);
+    expect(prices('Earrings')).toEqual([3000, 1000, 7000, 5000, 1000, 1000, 3500, 8000, 12000, 2000, 1500]);
+    expect(prices('Bracelet')).toEqual([1000, 6500, 2500, 1200, 11000, 7500, 850, 1450]);
+    expect(readLook(JSON.stringify({ earJewel: 'Pearl Huggie Drops', wristJewel: 'Big Bead Stack' }))).toMatchObject({ earJewel: 'Pearl Huggie Drops', wristJewel: 'Big Bead Stack' });
+    expect(readLook(JSON.stringify({ earJewel: 'Rose Heart Pendant' })).earJewel).toBe('None');
     const bought = buyItem(initialWallet, 'Sapphire Teardrop');
     expect(bought.coins).toBe(initialWallet.coins - 7500);
     expect(readWallet(JSON.stringify(bought)).wardrobe).toEqual(['Sapphire Teardrop']);
     expect(readLook(JSON.stringify({ jewel: 'Pearl Ribbon Pendant' })).jewel).toBe('Pearl Ribbon Pendant');
     expect(readLook(JSON.stringify({ jewel: 'Tiara' })).jewel).toBe('None');
   });
-  it('keeps every necklace, worn over any outfit or on its bust, within 16-bit mesh indices', () => {
+  it('keeps every jewellery piece, worn over any outfit or on its display, within 16-bit mesh indices', () => {
     for (const jewel of jewelNames) {
-      const bust = jewelBust(jewel);
+      const bust = jewelDisplay(jewel);
       expect(bust.vertices.length / 11).toBeLessThanOrEqual(65535);
       expect(bust.vertices.every(Number.isFinite)).toBe(true);
       for (const special of ['None', ...garmentNames])
         for (const frame of ['Female', 'Male'] as const) {
-          const l = { ...readLook(null), frame, special, jewel, hair: 'Braid', earrings: 'Drops', bangles: 'Gold stack', glasses: 'Type I', hat: 'Dhaka Topi', build: 'Full' } as const;
+          const l = { ...readLook(null), frame, special, [jewelSlot[jewelKind(jewel)!]]: jewel, hair: 'Braid', earrings: 'Drops', bangles: 'Gold stack', glasses: 'Type I', hat: 'Dhaka Topi', build: 'Full' };
           const m = buildModel(l as never);
           expect(m.vertices.length / 11).toBeLessThanOrEqual(65535);
         }
     }
-  }, 120000);
+  }, 240000);
 });
 
 describe.each([pahiranStore, gamepalStore, jewelleryStore])('$title room', (store) => {
