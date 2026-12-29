@@ -2,6 +2,11 @@
 
 Older entries retained verbatim; current status is in `AGENTS.md`.
 
+### 2026-12-28T13:49:53-05:00 — Claude
+
+- Split the per-place drawing out of src/kathmandu/render.ts, which is now about 330 lines. Each place has its own file: drawSwayambhu.ts, drawBusPark.ts, drawDallu.ts, drawBasantapur.ts, drawNewRoad.ts, drawBazaar.ts and drawDurbarMarg.ts. Meshes used by one place are built in that file. Shared meshes reach them through `scene.kit`. Added [Add a new place](docs/KATHMANDU_HANDOFF.md#add-a-new-place) as the checklist for the planned new places.
+- Typecheck, 1,018 tests and web export passed. Twenty-one fixed scenes, including New Road, Indra Chowk, Ason, the Durbar Marg palace end and the Bishnumati bridge, rendered pixel-identical to the original code in headless Chrome. The exported app loaded the skate park, White Durbar and Dash without errors. Next, playtest on a phone before merging the branch.
+
 ### 2026-12-28T12:58:54-05:00 — Claude
 
 - Split src/kathmandu/render.ts (1,992 lines) by feature with no behaviour change: cityShader.ts (fragment shader), renderTraffic.ts, renderPeople.ts, renderSkate.ts, renderDash.ts and shared types in scene.ts. render.ts is now about 1,100 lines and calls each module at its original point in the frame. Motorbike riders in Dallu and Jamal traffic share one helper. See [Kathmandu handoff](docs/KATHMANDU_HANDOFF.md#where-to-edit).

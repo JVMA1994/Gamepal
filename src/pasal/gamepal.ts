@@ -2,7 +2,7 @@
 // the owner's reference: wine walls with gold mouldings, framed paintings,
 // crystal chandeliers over a red rug, terracotta urns, and stepped platforms
 // with women's sets on the left and men's on the right.
-import { villageMesh, type V } from '../lounge/mesh';
+import { villageMesh, type V, type VillageMesh } from '../lounge/mesh';
 import { garments, type GarmentName } from './catalog';
 import { letters, type Display, type Store } from './room';
 
@@ -81,15 +81,17 @@ function clear(x: number, z: number) {
 }
 
 const wine = '#5e1f27',
-  wineDark = '#4a171e',
+  wallDark = '#4a171e',
   gold = '#c99a45',
   walnut = '#3e2418',
   ivory = '#d9ccb4';
 
-function boutique() {
-  const m = villageMesh();
-  const { box, quad, tri, branch, crown } = m;
-  const { left, right, back, front, height } = bounds;
+/** Wall, ceiling and furniture colours that set one boutique apart from another. */
+export type Palette = { wall: string; wallDark: string; ceiling: string };
+export const boutique = { bounds, door, spawn, keeper, counter, urns };
+
+export function round(m: VillageMesh) {
+  const { quad, tri } = m;
   const disc = (x: number, y: number, z: number, r: number, h: number, c: string, top = c, n = 28) => {
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2,
@@ -100,9 +102,17 @@ function boutique() {
       tri([x, y + h, z], [p[0], y + h, p[2]], [q[0], y + h, q[2]], top);
     }
   };
+  return disc;
+}
+
+/** The shared boutique: walls, ceiling, paintings, urns, counter, sign and chandeliers at (x, z). */
+export function shell(m: VillageMesh, p: Palette, chandeliers: [number, number][]) {
+  const { box, quad, branch, crown } = m;
+  const { left, right, back, front, height } = bounds;
+  const disc = round(m);
 
   // Dark coffered ceiling with gold lines.
-  quad([left, height, front], [right, height, front], [right, height, back], [left, height, back], '#2a1a16');
+  quad([left, height, front], [right, height, front], [right, height, back], [left, height, back], p.ceiling);
   for (let x = -6; x <= 6; x += 3) box(x, height - 0.06, (front + back) / 2, 0.08, 0.06, front - back, '#8a6a3a');
   for (let z = 0; z > back; z -= 3) box(0, height - 0.06, z, right - left, 0.06, 0.08, '#8a6a3a');
 
@@ -112,18 +122,18 @@ function boutique() {
     [right - 0.05, 0.1, front - back, (front + back) / 2],
     [0, right - left, 0.1, back + 0.05],
   ] as const) {
-    box(x, 0, z, w, height, d, wine);
+    box(x, 0, z, w, height, d, p.wall);
     box(x, 0, z, w + 0.04, 1.0, d + 0.04, walnut);
     box(x, 1.0, z, w + 0.06, 0.05, d + 0.06, gold);
     box(x, height - 0.25, z, w + 0.06, 0.08, d + 0.06, gold);
   }
   for (const side of [-1, 1]) {
     const w = (right - left) / 2 - door.half;
-    box(side * (door.half + w / 2), 0, front - 0.05, w, height, 0.1, wine);
+    box(side * (door.half + w / 2), 0, front - 0.05, w, height, 0.1, p.wall);
     box(side * (door.half + w / 2), 0, front - 0.05, w, 1.0, 0.14, walnut);
     box(side * (door.half + 0.07), 0, front - 0.06, 0.14, 3.0, 0.2, gold);
   }
-  box(0, 3.0, front - 0.05, door.half * 2, height - 3.0, 0.1, wine);
+  box(0, 3.0, front - 0.05, door.half * 2, height - 3.0, 0.1, p.wall);
   box(0, 2.96, front - 0.06, door.half * 2 + 0.28, 0.1, 0.2, gold);
   quad([-door.half, 0, front + 0.3], [door.half, 0, front + 0.3], [door.half, 2.96, front + 0.3], [-door.half, 2.96, front + 0.3], '#cfe6f5');
 
@@ -142,7 +152,7 @@ function boutique() {
       // A portrait suggested by a face and shoulders.
       box(x - side * 0.05, y + h * 0.55, z, 0.01, h * 0.2, w * 0.26, '#c9a080');
       box(x - side * 0.05, y + 0.06, z, 0.01, h * 0.42, w * 0.6, art[(i + 2) % art.length]);
-      box(x, 1.2, z, 0.04, 0.5, 1.6, wineDark);
+      box(x, 1.2, z, 0.04, 0.5, 1.6, p.wallDark);
       box(x, 1.2, z, 0.05, 0.02, 1.6, gold);
       box(x, 1.68, z, 0.05, 0.02, 1.6, gold);
     }
@@ -152,6 +162,62 @@ function boutique() {
     box(x, 2.16, back + 0.15, 1.18, 1.08, 0.02, art[i % art.length]);
   }
 
+  // Terracotta urns by the door.
+  for (const u of urns) {
+    disc(u.x, 0, u.z, 0.32, 0.2, '#9a4a2a', '#9a4a2a', 20);
+    disc(u.x, 0.2, u.z, 0.5, 0.7, '#b25a34', '#b25a34', 20);
+    disc(u.x, 0.9, u.z, 0.38, 0.25, '#a8522f', '#a8522f', 20);
+    disc(u.x, 1.15, u.z, 0.26, 0.12, '#9a4a2a', '#3a1a10', 20);
+  }
+
+  // Walnut counter with a brass top edge, and a tall mirror behind.
+  box(counter.x, 0, counter.z, counter.w, counter.h - 0.05, counter.d, walnut);
+  box(counter.x, counter.h - 0.05, counter.z, counter.w + 0.1, 0.05, counter.d + 0.1, '#d8b46a');
+  for (let i = 0; i < 6; i++) box(counter.x - 1.5 + i * 0.6, 0.15, counter.z + counter.d / 2 + 0.01, 0.4, 0.6, 0.02, '#5a3424');
+  box(counter.x - 1.1, counter.h, counter.z - 0.1, 0.5, 0.07, 0.35, '#e8e2d6');
+  box(counter.x + 1.1, counter.h, counter.z, 0.22, 0.22, 0.22, '#d8c8a8');
+  crown(counter.x + 1.1, counter.h + 0.42, counter.z, 0.2, '#f4c4d0');
+  box(-2.6, 0.2, back + 0.14, 1.1, 2.8, 0.06, gold);
+  box(-2.6, 0.26, back + 0.18, 0.98, 2.68, 0.02, '#a8b8c0');
+  box(0, 3.35, back + 0.14, 4.6, 0.6, 0.06, '#1d1416');
+  box(0, 3.33, back + 0.12, 4.7, 0.64, 0.04, gold);
+  letters(m, 'GAMEPAL', 0, 3.43, back + 0.19, 0.055, '#e8c27a');
+
+  // Three crystal chandeliers down the aisle: brass frame, small shades, drops.
+  for (const [cx, z] of chandeliers) {
+    const y = height - 1.25;
+    branch([cx, height, z], [cx, y + 0.35, z], 0.02, 0.02, '#a8823a');
+    disc(cx, y, z, 0.12, 0.4, '#c99a45', '#c99a45', 12);
+    for (const [r, h, n] of [
+      [0.7, 0.05, 8],
+      [0.45, 0.42, 6],
+    ] as const)
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2 + h;
+        const x = cx + r * Math.sin(a),
+          dz = r * Math.cos(a);
+        branch([cx, y + 0.12 + h, z], [x, y + h, z + dz], 0.012, 0.012, '#c99a45');
+        disc(x, y + h, z + dz, 0.035, 0.06, '#d8b060', '#d8b060', 8);
+        disc(x, y + h + 0.06, z + dz, 0.11, 0.13, '#f6e2b2', '#fff3cf', 10);
+        for (let k = 0; k < 2; k++) box(x + (k - 0.5) * 0.08, y + h - 0.12 - k * 0.04, z + dz, 0.025, 0.08, 0.025, '#fff4d8');
+      }
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      box(cx + 0.5 * Math.sin(a), y - 0.18 - 0.05 * (i % 3), z + 0.5 * Math.cos(a), 0.02, 0.12, 0.02, '#fff4d8');
+    }
+  }
+}
+
+function clothingRoom() {
+  const m = villageMesh();
+  const { box, crown, branch } = m;
+  const { right, height } = bounds;
+  const disc = round(m);
+  shell(m, { wall: wine, wallDark, ceiling: '#2a1a16' }, [
+    [0, -2.6],
+    [0, -7.4],
+    [0, -12.2],
+  ]);
   // Stepped platforms: ivory tops with gold nosing over walnut risers.
   for (const side of [-1, 1])
     for (const p of platforms) {
@@ -193,50 +259,6 @@ function boutique() {
     crown(ottoman.x + 0.16 * Math.sin(a), 1.02 + 0.08 * (i % 3), ottoman.z + 0.16 * Math.cos(a), 0.12, i % 2 ? '#f4c4d0' : '#fff6ee');
   }
 
-  // Terracotta urns by the door.
-  for (const u of urns) {
-    disc(u.x, 0, u.z, 0.32, 0.2, '#9a4a2a', '#9a4a2a', 20);
-    disc(u.x, 0.2, u.z, 0.5, 0.7, '#b25a34', '#b25a34', 20);
-    disc(u.x, 0.9, u.z, 0.38, 0.25, '#a8522f', '#a8522f', 20);
-    disc(u.x, 1.15, u.z, 0.26, 0.12, '#9a4a2a', '#3a1a10', 20);
-  }
-
-  // Walnut counter with a brass top edge, and a tall mirror behind.
-  box(counter.x, 0, counter.z, counter.w, counter.h - 0.05, counter.d, walnut);
-  box(counter.x, counter.h - 0.05, counter.z, counter.w + 0.1, 0.05, counter.d + 0.1, '#d8b46a');
-  for (let i = 0; i < 6; i++) box(counter.x - 1.5 + i * 0.6, 0.15, counter.z + counter.d / 2 + 0.01, 0.4, 0.6, 0.02, '#5a3424');
-  box(counter.x - 1.1, counter.h, counter.z - 0.1, 0.5, 0.07, 0.35, '#e8e2d6');
-  box(counter.x + 1.1, counter.h, counter.z, 0.22, 0.22, 0.22, '#d8c8a8');
-  crown(counter.x + 1.1, counter.h + 0.42, counter.z, 0.2, '#f4c4d0');
-  box(-2.6, 0.2, back + 0.14, 1.1, 2.8, 0.06, gold);
-  box(-2.6, 0.26, back + 0.18, 0.98, 2.68, 0.02, '#a8b8c0');
-  box(0, 3.35, back + 0.14, 4.6, 0.6, 0.06, '#1d1416');
-  box(0, 3.33, back + 0.12, 4.7, 0.64, 0.04, gold);
-  letters(m, 'GAMEPAL', 0, 3.43, back + 0.19, 0.055, '#e8c27a');
-
-  // Three crystal chandeliers down the aisle: brass frame, small shades, drops.
-  for (const z of [-2.6, -7.4, -12.2]) {
-    const y = height - 1.25;
-    branch([0, height, z], [0, y + 0.35, z], 0.02, 0.02, '#a8823a');
-    disc(0, y, z, 0.12, 0.4, '#c99a45', '#c99a45', 12);
-    for (const [r, h, n] of [
-      [0.7, 0.05, 8],
-      [0.45, 0.42, 6],
-    ] as const)
-      for (let i = 0; i < n; i++) {
-        const a = (i / n) * Math.PI * 2 + h;
-        const x = r * Math.sin(a),
-          dz = r * Math.cos(a);
-        branch([0, y + 0.12 + h, z], [x, y + h, z + dz], 0.012, 0.012, '#c99a45');
-        disc(x, y + h, z + dz, 0.035, 0.06, '#d8b060', '#d8b060', 8);
-        disc(x, y + h + 0.06, z + dz, 0.11, 0.13, '#f6e2b2', '#fff3cf', 10);
-        for (let k = 0; k < 2; k++) box(x + (k - 0.5) * 0.08, y + h - 0.12 - k * 0.04, z + dz, 0.025, 0.08, 0.025, '#fff4d8');
-      }
-    for (let i = 0; i < 16; i++) {
-      const a = (i / 16) * Math.PI * 2;
-      box(0.5 * Math.sin(a), y - 0.18 - 0.05 * (i % 3), z + 0.5 * Math.cos(a), 0.02, 0.12, 0.02, '#fff4d8');
-    }
-  }
   return m.vertices();
 }
 
@@ -251,7 +273,7 @@ export const gamepalStore: Store = {
   displays,
   nearest,
   clear,
-  mesh: boutique,
+  mesh: clothingRoom,
   hint: "Women's sets on the left platforms, men's on the right",
   greeting: 'Welcome to Gamepal Clothing. Every set here can be tried on.',
 };

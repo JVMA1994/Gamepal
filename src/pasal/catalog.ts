@@ -106,17 +106,38 @@ export const footwear = [
   },
 ] as const;
 
+// Gamepal Jewellery on Durbar Marg, beside Gamepal Clothing. Necklaces first;
+// earrings and bracelets follow. Prices are the owner's, in the order of the photos.
+export const jewellery = (
+  [
+    ['Rose Heart Pendant', 5000, 'Gold open heart set with garnets around a red enamel rose, on a fine twisted chain'],
+    ['Emerald Cascade Collar', 15000, 'White-gold collar of diamond clusters and emeralds with a tiered fringe of pear drops'],
+    ['Golden Vine Necklace', 8000, 'Gold branch of polished leaves around a small peridot, on a cable chain'],
+    ['Pearl Ribbon Pendant', 7000, 'White pearl held in a twisted ribbon of pavé diamonds, on a white-gold chain'],
+    ['Sapphire Teardrop', 7500, 'Blue pear-cut stone in a gold bezel under a crystal baguette bail, on a gold link chain'],
+    ['Vintage Peace Medallion', 3000, 'Antique brass peace sign set with turquoise, pearls and beaded flowers'],
+    ['Wooden Peace Cord', 1500, 'Hand-carved rosewood peace sign on a knotted black waxed cord'],
+    ['Painted Bead Layers', 4500, 'Five strands of hand-painted wooden beads in orange, green, red, yellow and blue'],
+    ['Murano Glass Strand', 1000, 'Blue and gold-leaf glass beads in mixed shapes with black spacers'],
+    ['Turquoise Fringe Bib', 1500, 'Teal cord with carved brass tubes and a fringe of turquoise and brass drops'],
+    ['Tibetan Silver Collar', 2000, 'Silver collar inlaid with turquoise and coral, on strands of seed beads'],
+    ['Spiked Leather Choker', 5000, 'Black leather choker with a silver cross, spikes, layered chains and a padlock'],
+  ] as const
+).map(([name, price, detail]) => ({ name, store: 'Jewellery' as const, kind: 'Necklace' as const, who: 'Necklace' as const, price, detail }));
+
 export type GarmentName = (typeof garments)[number]['name'];
 export type Store = (typeof garments)[number]['store'];
 export type ShoeName = (typeof footwear)[number]['name'];
-export type ItemName = GarmentName | ShoeName;
+export type JewelName = (typeof jewellery)[number]['name'];
+export type ItemName = GarmentName | ShoeName | JewelName;
 export const garmentNames = garments.map((g) => g.name) as GarmentName[];
 export const shoeNames = footwear.map((s) => s.name) as ShoeName[];
-export const itemNames: ItemName[] = [...garmentNames, ...shoeNames];
+export const jewelNames = jewellery.map((j) => j.name) as JewelName[];
+export const itemNames: ItemName[] = [...garmentNames, ...shoeNames, ...jewelNames];
 
 export function item(name: ItemName) {
   return (garments as readonly { name: string; who: string; price: number; detail: string }[])
-    .concat(footwear)
+    .concat(footwear, jewellery)
     .find((i) => i.name === name)!;
 }
 

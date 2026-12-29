@@ -48,7 +48,7 @@ import {
 } from '@/src/kathmandu/oldTown';
 import { GLView, type ExpoWebGLRenderingContext as GL } from 'expo-gl';
 import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import {
   AppState,
   Image,
@@ -102,7 +102,7 @@ import {
   casinoDoor,
   canRide,
   enteringCasino,
-  enteringMall, mallDoor, mallApproach, enteringGamepal, gamepalDoor,
+  enteringMall, mallDoor, mallApproach, enteringBoutique, boutiqueDoors, type BoutiqueRoute,
   destinations,
   shops,
   streetRoute,
@@ -384,7 +384,7 @@ export default function Kathmandu() {
   const [breakTime, setBreakTime] = useState(false);
   paused.current = modalOpen || breakTime;
   const enterVenue = useCallback(
-    (venue: '/casino' | '/rosie' | '/showroom' | '/gamepal') => {
+    (venue: '/casino' | '/rosie' | '/showroom' | BoutiqueRoute) => {
       if (entering.current) return;
       entering.current = true;
       path.current = [];
@@ -392,7 +392,14 @@ export default function Kathmandu() {
       mount(false);
       setOverview(false);
       const outside =
-        venue === '/showroom' ? mallDoor : venue === '/gamepal' ? gamepalDoor : venue === '/rosie' ? rosieDoorstep : doorstep;
+        venue === '/showroom'
+          ? mallDoor
+          : venue === '/rosie'
+            ? rosieDoorstep
+            : (() => {
+                const d = boutiqueDoors.find((b) => b.route === venue);
+                return d ? { x: d.x, z: d.z, yaw: d.yaw } : doorstep;
+              })();
       Object.assign(player.current, outside, { deck: false, stride: 0 });
       Object.assign(view.current, { angle: outside.yaw - Math.PI, tilt: -0.078 });
       router.push(venue);
@@ -814,8 +821,9 @@ export default function Kathmandu() {
         enterVenue('/showroom');
         return;
       }
-      if (!goal && enteringGamepal(p, dx)) {
-        enterVenue('/gamepal');
+      const boutiqueDoor = goal ? undefined : enteringBoutique(p, dx);
+      if (boutiqueDoor) {
+        enterVenue(boutiqueDoor.route);
         return;
       }
       if (!goal && enteringCasino(p, dx)) {
@@ -1330,7 +1338,8 @@ export default function Kathmandu() {
                       !status.step &&
                       button('Soltini Casino', () => goTo(casinoDoor), true)}
                     {!guide && status.place === 'Durbar Mall' && button('Enter showroom', () => enterVenue('/showroom'), true)}
-                    {!guide && status.place === 'Gamepal Clothing' && button('Enter Gamepal Clothing', () => enterVenue('/gamepal'), true)}
+                    {!guide &&
+                      boutiqueDoors.map((d) => status.place === d.name && <Fragment key={d.route}>{button('Enter ' + d.name, () => enterVenue(d.route), true)}</Fragment>)}
                     {status.road && !guide && room > 700 && button(bike ? 'Ride to…' : 'Walk to…', places)}
                   </View>
                 </View>

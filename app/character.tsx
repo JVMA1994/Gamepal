@@ -64,6 +64,7 @@ const labels: Record<keyof Look, string> = {
   shoeColor:'Shoes',
   special: 'Pahiran special',
   shoes: 'Pahiran shoes',
+  jewel: 'Gamepal jewellery',
   fabric: 'Main color',
   trim: 'Accent color',
   glasses: 'Glasses',
@@ -210,6 +211,8 @@ export default function Character() {
       setLook({ ...look, hair: value as Look['hair'], hat: 'None' });
     // A studio outfit takes off any Pahiran special set.
     else if (key === 'outfit') setLook({ ...look, outfit: value as Look['outfit'], special: 'None' });
+    // A studio necklace takes off any Gamepal Jewellery piece.
+    else if (key === 'necklace') setLook({ ...look, necklace: value as Look['necklace'], jewel: 'None' });
     else if (
       (key === 'density' || key === 'mascara') &&
       look.lashes === 'Natural' &&
@@ -223,7 +226,7 @@ export default function Character() {
     if (key === 'outfit' || key === 'fabric' || key === 'trim') setFocus('Full');
   }
   // Special clothes and shoes appear here once bought at Pahiran in Chautari.
-  function pahiran(key: 'special' | 'shoes', none: string, noneLabel: string) {
+  function pahiran(key: 'special' | 'shoes' | 'jewel', none: string, noneLabel: string) {
     const owned = (account.wallet.wardrobe ?? []).filter((name) => (choices[key] as readonly string[]).includes(name));
     if (!owned.length) return null;
     return (
@@ -639,6 +642,7 @@ export default function Character() {
                       </>
                     )}
                     {row(gear, false)}
+                    {gear === 'necklace' && pahiran('jewel', 'None', 'Studio necklace')}
                   </>
                 )}
                 {tab === 'Ink' && (

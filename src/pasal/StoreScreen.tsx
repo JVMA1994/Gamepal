@@ -12,7 +12,7 @@ import { useIndoor } from '@/src/lounge/IndoorControls';
 import { CameraLock } from '@/src/components/CameraLock';
 import { Stick } from '@/src/components/sports/Stick';
 import { useJoystick } from '@/src/hooks/useJoystick';
-import { garmentNames, item, setHats, type GarmentName, type ItemName, type ShoeName } from '@/src/pasal/catalog';
+import { garmentNames, item, jewelNames, setHats, type GarmentName, type ItemName, type JewelName, type ShoeName } from '@/src/pasal/catalog';
 import type { Store } from '@/src/pasal/room';
 import { pahiran, type Pose } from '@/src/pasal/renderer';
 
@@ -77,7 +77,7 @@ export function StoreScreen({ store }: { store: Store }) {
   function inspect(i: number) {
     const p = pos.current;
     if (p.focus < 0) view.current = { angle: p.angle, tilt: p.tilt };
-    Object.assign(p, i >= 0 ? { angle: 0.35, tilt: displays[i].kind === 'shoe' ? 0.35 : 0.08 } : view.current, {
+    Object.assign(p, i >= 0 ? { angle: displays[i].kind === 'jewel' ? 0.25 : 0.35, tilt: displays[i].kind === 'shoe' ? 0.35 : displays[i].kind === 'jewel' ? 0.14 : 0.08 } : view.current, {
       focus: i,
       zoom: 1,
       trying: false,
@@ -104,12 +104,14 @@ export function StoreScreen({ store }: { store: Store }) {
   function wearItem(name: ItemName) {
     if (!look) return;
     if ((garmentNames as string[]).includes(name)) wear({ ...look, special: name as GarmentName, ...(setHats[name as GarmentName] as Partial<Look> | undefined) }, 'Wearing ' + name);
+    else if ((jewelNames as string[]).includes(name)) wear({ ...look, jewel: name as JewelName }, 'Wearing ' + name);
     else wear({ ...look, shoes: name as ShoeName }, 'Wearing ' + name);
   }
   function takeOff(name: ItemName) {
     if (!look) return;
     if (look.special === name) wear({ ...look, special: 'None' }, 'Back to your studio outfit');
     else if (look.shoes === name) wear({ ...look, shoes: 'Default' }, 'Back to your studio shoes');
+    else if (look.jewel === name) wear({ ...look, jewel: 'None' }, 'Took off ' + name);
   }
   async function buy(name: ItemName) {
     const price = item(name).price;
@@ -219,11 +221,11 @@ export function StoreScreen({ store }: { store: Store }) {
   const target = displays[focus];
   const info = target && item(target.name);
   const owned = (name: ItemName) => (account.wallet.wardrobe ?? []).includes(name);
-  const worn = (name: ItemName) => look?.special === name || look?.shoes === name;
+  const worn = (name: ItemName) => look?.special === name || look?.shoes === name || look?.jewel === name;
   const status = (name: ItemName) => (worn(name) ? 'WEARING' : owned(name) ? 'OWNED' : coins(item(name).price).toUpperCase());
   const title = (
     <View style={[s.card, { flexShrink: 1 }]} pointerEvents="none">
-      <Text style={s.gold}>{info ? (target.kind === 'shoe' ? 'SHOES · ' : 'SPECIAL SET · ') + info.who.toUpperCase() : store.kicker}</Text>
+      <Text style={s.gold}>{info ? (target.kind === 'jewel' ? 'NECKLACE · GAMEPAL JEWELLERY' : (target.kind === 'shoe' ? 'SHOES · ' : 'SPECIAL SET · ') + info.who.toUpperCase()) : store.kicker}</Text>
       <Text style={s.name}>{info ? info.name : store.title}</Text>
     </View>
   );

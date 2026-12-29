@@ -14,9 +14,9 @@ export const rail = { x: 3.7, z: 0.95, w: 3.6 };
 export const spawn = { x: 0, z: -0.6, yaw: Math.PI };
 
 /** A shop: its room, layout and displays. Pahiran and Gamepal Clothing share the screen and renderer. */
-export type Display = { kind: 'garment' | 'shoe'; name: ItemName; x: number; z: number; yaw: number; y: number };
+export type Display = { kind: 'garment' | 'shoe' | 'jewel'; name: ItemName; x: number; z: number; yaw: number; y: number };
 export type Store = {
-  key: 'pahiran' | 'gamepal';
+  key: 'pahiran' | 'gamepal' | 'jewellery';
   title: string;
   kicker: string;
   /** 0 pine and grey planks, 1 dark parquet under chandeliers. */

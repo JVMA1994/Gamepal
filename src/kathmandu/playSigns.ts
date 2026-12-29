@@ -1,13 +1,13 @@
 import { court, skateStop } from '../games/skate/park';
 import { villageMesh, type V } from '../lounge/mesh';
-import { casinoDoor, gamepalDoor, hotelZ, mallDoor, margX } from './avenue';
+import { boutiqueDoors, casinoDoor, hotelZ, mallDoor, margX } from './avenue';
 import { rosieDoorstep } from './oldTown';
 import { letters } from './shops';
 
 // Anchor each badge just in front of its entrance, on the approach side.
 export const playSigns = [
   { x: mallDoor.x + 0.7, y: 2.58, z: mallDoor.z, reach: 38, visit: true },
-  { x: gamepalDoor.x - 0.7, y: 2.58, z: gamepalDoor.z, reach: 38, visit: true },
+  ...boutiqueDoors.map((d) => ({ x: d.x - 0.7, y: 2.58, z: d.z, reach: 38, visit: true })),
   { x: court.left - 0.75, y: 2.82, z: skateStop.z, reach: 39 },
   { x: rosieDoorstep.x, y: 3.34, z: rosieDoorstep.z + 1.55, reach: 36 },
   { x: margX + 12.8, y: 2.51, z: hotelZ + 9.62, reach: 34 },

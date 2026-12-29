@@ -42,7 +42,7 @@ Guest profiles are device-local. The loopback-only Firebase account and Chess pi
 | Football, Volleyball, Table Tennis | | [FOOTBALL](docs/FOOTBALL_RULESET.md), [VOLLEYBALL](docs/VOLLEYBALL_RULESET.md), [TABLE_TENNIS](docs/TABLE_TENNIS_RULESET.md) |
 | Shuffle, cut and deal | | [DECK_PREPARATION](docs/DECK_PREPARATION.md) |
 | Card tables, catalog, shop, wallet, settings, orientation | | [SHARED_UI](docs/SHARED_UI.md) |
-| Pahiran and Gamepal Clothing shops, special outfits | | [PAHIRAN](docs/PAHIRAN.md) |
+| Pahiran, Gamepal Clothing and Jewellery shops, special outfits, jewellery | | [PAHIRAN](docs/PAHIRAN.md) |
 | Kathmandu, Dash, skate park, Soltini | | [KATHMANDU_HANDOFF](docs/KATHMANDU_HANDOFF.md), [MAPS](docs/MAPS.md) |
 | Adding a Kathmandu place | | [Add a new place](docs/KATHMANDU_HANDOFF.md#add-a-new-place) |
 | Rosie snooker, pool, darts | | [ROSIE](docs/ROSIE.md) |
@@ -61,6 +61,11 @@ Each ruleset doc ends with "Agent notes": code locations and owner decisions tha
 
 Add one newest-first entry per substantial session: ISO timestamp, what changed, verification, open decisions, next action. Keep only the three newest here and move older entries to the top of [docs/AGENT_HISTORY.md](docs/AGENT_HISTORY.md).
 
+### 2026-12-28T19:00:36-05:00 — Claude
+
+- Opened Gamepal Jewellery on Durbar Marg beside Gamepal Clothing: the same boutique in the shop's green, with a glass centre island holding twelve necklaces on velvet busts (1,000 to 15,000 coins, in the order of the owner's photos) and empty wall cases left and right for the coming earrings and bracelets. Necklaces are detailed meshes (cut stones, chains, beads) in `src/character/jewels.ts`, worn over any outfit through `Look.jewel`, and sparkle in the shop. Durbar Marg boutique doors are now one list (`boutiqueDoors`). Kept the original Kathmandu renderer in `old_files/`. See [PAHIRAN](docs/PAHIRAN.md).
+- Typecheck, lint, 1,030 tests and web export passed. In Chrome: rendered every necklace on its bust and three on the avatar, walked the store, bought and wore the Rose Heart Pendant, and checked the jewellery door and VISIT sign. Next, earrings for the left case, then bracelets.
+
 ### 2026-12-28T17:34:29-05:00 — Claude
 
 - Opened Gamepal Clothing on Durbar Marg by the statue as a walk-in boutique after the owner's reference: chandeliers, wine walls, paintings, a red rug, and stepped platforms with ten women's sets on the left and eight men's on the right (3,500 to 10,000 coins, priced in the order of the owner's photos). Pahiran and Gamepal now share one `StoreScreen` and renderer; each shop is a `Store`. Walk into the glass door or press Enter. VISIT signs now use PLAY's letter size in Kathmandu, and Chautari places get the same board as game houses. See [PAHIRAN](docs/PAHIRAN.md).
@@ -70,8 +75,3 @@ Add one newest-first entry per substantial session: ISO timestamp, what changed,
 
 - Merged the Chautari Clothing and Shoes houses into Pahiran, one walk-in pine shop after the owner's reference photo. Eight special sets (four women's, four men's, 3,500 to 10,000 coins) stand on mannequins and five shoes, two of them Soontara, sit on the table. Items are bought with play coins, saved in `Wallet.wardrobe`, and worn everywhere through `Look.special` and `Look.shoes`. The studio lists owned items under Style. See [PAHIRAN](docs/PAHIRAN.md).
 - Typecheck, 1,023 tests and web export passed. In Chrome: walked to the storefront from Places, browsed, tried on, bought the Velvet Coin Set (coins and wardrobe saved), and walked the shop wearing the Dhaka Border Daura. Shoe prices are provisional. Next, playtest the close-up camera and walking speed on phones.
-
-### 2026-12-28T13:49:53-05:00 — Claude
-
-- Split the per-place drawing out of src/kathmandu/render.ts, which is now about 330 lines. Each place has its own file: drawSwayambhu.ts, drawBusPark.ts, drawDallu.ts, drawBasantapur.ts, drawNewRoad.ts, drawBazaar.ts and drawDurbarMarg.ts. Meshes used by one place are built in that file. Shared meshes reach them through `scene.kit`. Added [Add a new place](docs/KATHMANDU_HANDOFF.md#add-a-new-place) as the checklist for the planned new places.
-- Typecheck, 1,018 tests and web export passed. Twenty-one fixed scenes, including New Road, Indra Chowk, Ason, the Durbar Marg palace end and the Bishnumati bridge, rendered pixel-identical to the original code in headless Chrome. The exported app loaded the skate park, White Durbar and Dash without errors. Next, playtest on a phone before merging the branch.

@@ -257,7 +257,8 @@ export function details(m: Model, l: Look, { bulk, hip, mid, depth, chest }: Fit
     }
     m.ball(brass, 0, 2.522, depth + 0.15, 0.12, 0.12, 0.063, 0, 10, 0.47);
   }
-  necklace(m, l, depth);
+  // A Gamepal Jewellery piece replaces the studio necklace.
+  if (!l.jewel || l.jewel === 'None') necklace(m, l, depth);
 }
 
 export function wrist(m: Model, l: Look, x: number, r: number, d: number) {

@@ -33,11 +33,17 @@ export const mallDoor = { x: margX + 12, z: mallZ - 4, yaw: Math.PI/2 };
 export const mallApproach = {x:margX + 8.85, z:mallDoor.z};
 export const enteringMall = (p: Point, dx: number) =>
   dx > .25 && p.x >= margX + 12.65 && p.x <= margX + 13.35 && Math.abs(p.z - mallDoor.z) < 2.6;
-// Gamepal Clothing's glass door is at its facade centre, on the west side by the statue.
+// The Gamepal boutiques' glass doors are at their facade centres, on the west side by the statue.
 export const gamepalZ = 214;
-export const gamepalDoor = { x: margX - 12, z: gamepalZ, yaw: -Math.PI / 2 };
-export const enteringGamepal = (p: Point, dx: number) =>
-  dx < -0.25 && p.x <= margX - 12.65 && p.x >= margX - 13.35 && Math.abs(p.z - gamepalZ) < 1.5;
+export const jewelleryZ = 234;
+export const boutiqueDoors = [
+  { name: 'Gamepal Clothing', route: '/gamepal', x: margX - 12, z: gamepalZ, yaw: -Math.PI / 2 },
+  { name: 'Gamepal Jewellery', route: '/jewellery', x: margX - 12, z: jewelleryZ, yaw: -Math.PI / 2 },
+] as const;
+export type BoutiqueRoute = (typeof boutiqueDoors)[number]['route'];
+/** The boutique whose door the player is walking into, if any. */
+export const enteringBoutique = (p: Point, dx: number) =>
+  dx < -0.25 && p.x <= margX - 12.65 && p.x >= margX - 13.35 ? boutiqueDoors.find((d) => Math.abs(p.z - d.z) < 1.5) : undefined;
 export const inMarg = ({ x, z }: Point) => Math.abs(x - margX) <= 50 && z >= margStart && z <= palaceZ;
 export const crossings = [158, 186, 210, 230, 250, 270, 290, 310, 330, 350, 370, gateZ - 4];
 export const lamps = [154, 174, ...Array.from({ length: 8 }, (_, i) => 220 + 20 * i)];
@@ -148,7 +154,7 @@ export const shops = [
     local: 'गेमपाल गहना',
     sign: 'JEWELLERY',
     side: -1,
-    z: 234,
+    z: jewelleryZ,
     width: 20,
     color: '#17453b',
   },

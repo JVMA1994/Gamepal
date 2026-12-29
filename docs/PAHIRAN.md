@@ -1,11 +1,12 @@
-# Clothes shops: Pahiran and Gamepal Clothing
+# Shops: Pahiran, Gamepal Clothing and Gamepal Jewellery
 
-Two walk-in shops sell special sets. They share one screen and renderer (`src/pasal/StoreScreen.tsx`, `src/pasal/renderer.ts`); each shop is a `Store` with its own room, displays and collision.
+Three walk-in shops sell special sets and jewellery. They share one screen and renderer (`src/pasal/StoreScreen.tsx`, `src/pasal/renderer.ts`); each shop is a `Store` with its own room, displays and collision.
 
 | Shop | Where | Room file | Route |
 | --- | --- | --- | --- |
 | Pahiran | Chautari | `src/pasal/room.ts` | `app/pahiran.tsx` |
 | Gamepal Clothing | Durbar Marg, west side by the statue (z 214) | `src/pasal/gamepal.ts` | `app/gamepal.tsx` |
+| Gamepal Jewellery | Durbar Marg, next door (z 234) | `src/pasal/jewellery.ts` | `app/jewellery.tsx` |
 
 ## Pahiran
 
@@ -59,6 +60,29 @@ One floor after the owner's reference photo: wine walls with gold mouldings, fra
 - The garments are recipes in the "Gamepal Clothing" section of `src/character/special.ts`: a spec (colours, sleeve and hem lengths), woven patterns, and a `build` that adds skirts, kachhad, shawls, sashes, collars and beads through a small kit.
 - Walk into the glass door from Durbar Marg or press "Enter Gamepal Clothing". `gamepalDoor` and `enteringGamepal` in `src/kathmandu/avenue.ts` hold the door; a VISIT sign in `src/kathmandu/playSigns.ts` marks it.
 
+## Gamepal Jewellery
+
+The clothing boutique's shell (walls, paintings, chandeliers, counter; `shell()` in `src/pasal/gamepal.ts`) in the shop's green. Three displays: a glass island down the centre with the necklaces on black velvet busts (six facing each aisle), and wall cases on the left for earrings and on the right for bracelets. Both wall cases are furnished but empty until those pieces are added.
+
+| Necklace | Coins |
+| --- | --- |
+| Rose Heart Pendant | 5,000 |
+| Emerald Cascade Collar | 15,000 |
+| Golden Vine Necklace | 8,000 |
+| Pearl Ribbon Pendant | 7,000 |
+| Sapphire Teardrop | 7,500 |
+| Vintage Peace Medallion | 3,000 |
+| Wooden Peace Cord | 1,500 |
+| Painted Bead Layers | 4,500 |
+| Murano Glass Strand | 1,000 |
+| Turquoise Fringe Bib | 1,500 |
+| Tibetan Silver Collar | 2,000 |
+| Spiked Leather Choker | 5,000 |
+
+- The necklaces are built in `src/character/jewels.ts` on the avatar's neckline, so they fit every body and go over any outfit, special sets included. `Look.jewel` holds the worn piece and replaces the studio necklace; choosing a studio necklace takes it off. Owned pieces appear under the necklace tab in the studio.
+- Stones and glass use a finish of 0.885 or more; the shop shader gives those a sweeping highlight and twinkling facets (`glint`). Elsewhere they are simply glossy.
+- Durbar Marg doors: `boutiqueDoors` and `enteringBoutique` in `src/kathmandu/avenue.ts`. Each door gets a VISIT sign and an "Enter" button. Add the next boutique there.
+
 ## How it works
 
 - `src/pasal/catalog.ts`: names, prices, descriptions, the `store` each garment belongs to, and the hats that come with a set (black topi, dhaka topi).
@@ -80,4 +104,5 @@ One floor after the owner's reference photo: wine walls with gold mouldings, fra
 
 - Playtest the close-up camera and the 4.2 m/s walking speed on phones.
 - The checks, prints and dhaka are painted per vertex; very close studio views show some softness.
+- Earrings and bracelets: add them as new `jewellery` entries with their own kind, stands in the left and right wall cases of `src/pasal/jewellery.ts`, and a builder beside the necklaces.
 - Gamepal Clothing: mannequin hats sit slightly large on the display head; check the topi sets on a phone.

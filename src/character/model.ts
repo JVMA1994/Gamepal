@@ -2,6 +2,7 @@ import { faceProfile } from './face';
 import type { Look } from './catalog';
 import { Model, tone, tau, type Ring } from './geometry';
 import { details, wrist } from './wardrobe';
+import { jewel } from './jewels';
 import { head } from './head';
 import { headwear } from './hats';
 import { special, dress, crown, shoe, cuff as cuffTrim, ankle, dense, sleeveRows, type Ranges } from './special';
@@ -597,7 +598,7 @@ export function buildModel(l: CastLook, compact = false, bib?: Bib, dealerProp?:
       [0, 2.873, depth + 0.094, 0.02],
       [0, 3.224, 0.293, 0.018],
     ]);
-  if (!bib && (jersey || armor) && l.necklace === 'None')
+  if (!bib && (jersey || armor) && l.necklace === 'None' && (!l.jewel || l.jewel === 'None'))
     m.ball(gold, 0, 2.406, depth + 0.047, 0.083, 0.106, 0.043, 0, 10, 0.4);
   if (dealerProp) {
     const doubleBreasted = male && build === 'Full';
@@ -619,6 +620,8 @@ export function buildModel(l: CastLook, compact = false, bib?: Bib, dealerProp?:
       m.stroke(white, [[.24,2.81,depth+.034,.024],[.30,2.86,depth+.014,.034],[.34,2.83,depth-.006,.021]]);
   } else if (sp) dress(m, l, sp, { bulk, hip, mid, depth, chest, male, skin, suit }, ranges);
   else details(m, l, { bulk, hip, mid, depth, chest });
+  // Gamepal Jewellery pieces go over any outfit, before the chest is shaped so they follow it.
+  jewel(m, l, { depth });
   // Keep the original trim fitted while bending the chest. Transform the
   // normals with the same deformation so the contours catch light in profile.
   const violetBodice = !!dealerProp && !male;

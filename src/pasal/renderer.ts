@@ -6,8 +6,9 @@ import { indoorRider, type IndoorPose } from '../lounge/indoor';
 import type { Look } from '../character/catalog';
 import type { CastLook } from '../character/model';
 import { shoePair } from '../character/special';
+import { jewelBust } from '../character/jewels';
 import { tableCast } from '../character/tableCast';
-import { item, setHats, type GarmentName, type ShoeName } from './catalog';
+import { item, setHats, type GarmentName, type JewelName, type ShoeName } from './catalog';
 import type { Store } from './room';
 
 const fragment = `
@@ -15,7 +16,7 @@ precision highp float;
 varying vec3 col,world,surfaceNormal;
 varying vec4 cloth;
 uniform vec3 camera,walker;
-uniform float mode,style;
+uniform float mode,style,glint;
 void main(){
   vec3 c=col;
   vec2 p=world.xz;
@@ -72,6 +73,13 @@ void main(){
     vec3 h=normalize(v+normalize(vec3(.2,1.,.35)));
     float shine=pow(max(dot(n,h),0.),24.)*cloth.w;
     c=col*(.9+.28*key)+col*.28*rim+vec3(1.,.92,.78)*shine*.9;
+    // Cut stones and glass (finish .885 and above) flash: a sweeping light and twinkling facets.
+    if(cloth.w>.885){
+      vec3 sweep=normalize(v+normalize(vec3(sin(glint*.9),.85,.55+.4*cos(glint*.7))));
+      float rnd=fract(sin(dot(floor(world*140.),vec3(12.9898,78.233,37.719)))*43758.5453);
+      float twinkle=pow(max(0.,sin(glint*2.6+rnd*40.)),30.)*step(.72,rnd);
+      c+=col*.35*rim+vec3(1.,.98,.94)*(pow(max(dot(n,sweep),0.),70.)*2.2+pow(max(dot(n,h),0.),90.)*1.4+twinkle*1.6*(.35+.65*key));
+    }
   }
   gl_FragColor=vec4(c*(1.-.3*smoothstep(10.,24.,d)),1.);
 }`;
@@ -121,6 +129,9 @@ export function mannequin(name: GarmentName, frame: Look['frame'], base: Look): 
   };
 }
 
+/** Busts are modelled from y 2.3 (their base) at avatar scale 0.37. */
+const bustLift = -2.3 * 0.37;
+
 export function pahiran(gl: GL, look: Look, store: Store) {
   const { bounds, displays, keeper } = store;
   const shader = program(gl, '#define CITY\n#define GALLERY\n' + vertex, fragment);
@@ -132,7 +143,7 @@ export function pahiran(gl: GL, look: Look, store: Store) {
     shader.attr('joint', 1, 11, 10),
   ];
   const u = Object.fromEntries(
-    ['aspect', 'camera', 'walker', 'mode', 'style', 'mirror', 'lens', 'orbit', 'tilt', 'origin', 'yaw', 'sizing', 'stride', 'riding', 'motion'].map(
+    ['aspect', 'camera', 'walker', 'mode', 'style', 'glint', 'mirror', 'lens', 'orbit', 'tilt', 'origin', 'yaw', 'sizing', 'stride', 'riding', 'motion'].map(
       (k) => [k, shader.loc(k)],
     ),
   );
@@ -186,6 +197,12 @@ export function pahiran(gl: GL, look: Look, store: Store) {
     }
     return figures.get(i)!;
   }
+  // Velvet busts wearing each necklace, at the avatar's scale.
+  const busts = new Map<number, Part>();
+  function bust(i: number) {
+    if (!busts.has(i)) busts.set(i, indexed(jewelBust(displays[i].name as JewelName)));
+    return busts.get(i)!;
+  }
   function pair(i: number) {
     if (!pairs.has(i)) pairs.set(i, indexed(shoePair(displays[i].name as ShoeName)));
     return pairs.get(i)!;
@@ -195,7 +212,9 @@ export function pahiran(gl: GL, look: Look, store: Store) {
     const worn: Look =
       d.kind === 'garment'
         ? { ...base, special: d.name as GarmentName, ...(setHats[d.name as GarmentName] as Partial<Look> | undefined) }
-        : { ...base, shoes: d.name as ShoeName };
+        : d.kind === 'jewel'
+          ? { ...base, jewel: d.name as JewelName }
+          : { ...base, shoes: d.name as ShoeName };
     const key = JSON.stringify(worn);
     if (!fittings.has(key)) {
       const part = athlete(gl, worn, false);
@@ -223,16 +242,27 @@ export function pahiran(gl: GL, look: Look, store: Store) {
     const sin = Math.sin(p.angle),
       cos = Math.cos(p.angle);
     const shoeView = target?.kind === 'shoe' && !p.trying;
+    const jewelView = target?.kind === 'jewel' && !p.trying;
     const centre = target ? { x: target.x, z: target.z } : p;
     const range = target
-      ? (shoeView ? 0.9 : target.kind === 'shoe' ? 1.5 : 2.6) * Math.cos(p.tilt)
+      ? (shoeView ? 0.9 : jewelView ? 0.64 : target.kind === 'jewel' ? 1.45 : target.kind === 'shoe' ? 1.5 : 2.6) * Math.cos(p.tilt)
       : Math.min(
           4 * (p.distanceScale ?? 1),
           3.6 / Math.max(0.001, Math.tan(p.tilt)),
           sin > 0 ? (bounds.right - 0.35 - centre.x) / sin : sin < 0 ? (bounds.left + 0.35 - centre.x) / sin : Infinity,
           cos > 0 ? (bounds.front - 0.25 - centre.z) / cos : cos < 0 ? (bounds.back + 0.4 - centre.z) / cos : Infinity,
         );
-    const lookY = target ? (shoeView ? target.y + 0.035 : target.kind === 'shoe' ? 0.32 : 0.8) : 1.15;
+    const lookY = target
+      ? shoeView
+        ? target.y + 0.035
+        : jewelView
+          ? target.y + 0.2
+          : target.kind === 'jewel'
+            ? 1.12
+            : target.kind === 'shoe'
+              ? 0.32
+              : 0.8
+      : 1.15;
     const cx = centre.x + sin * range,
       cz = centre.z + cos * range,
       cy = lookY + Math.tan(p.tilt) * range;
@@ -248,15 +278,17 @@ export function pahiran(gl: GL, look: Look, store: Store) {
     gl.uniform1f(u.aspect, aspect);
     gl.uniform1f(u.mirror, 1);
     gl.uniform1f(u.style, store.style);
+    gl.uniform1f(u.glint, (Date.now() % 600000) / 1000);
     gl.uniform1f(u.lens, target ? Math.min(shoeView ? 2.1 : 1.9, aspect * 1.05) * p.zoom : 1.45);
     if (target) {
       // A turntable close-up: the display, or your own avatar trying it on.
       gl.uniform1f(u.mode, 6);
       draw(studio, centre.x, centre.z);
       gl.uniform1f(u.mode, 2);
-      draw(plinth, centre.x, centre.z, 0, 1, 0, shoeView ? target.y - 0.065 : 0);
+      draw(plinth, centre.x, centre.z, 0, jewelView ? 0.42 : 1, 0, shoeView ? target.y - 0.065 : jewelView ? target.y - 0.04 : 0);
       if (p.trying) draw(fitting(p.focus, wearing), centre.x, centre.z, 0, 0.37);
       else if (target.kind === 'garment') draw(figure(p.focus), centre.x, centre.z, 0, 0.37);
+      else if (target.kind === 'jewel') draw(bust(p.focus), centre.x, centre.z, 0, 0.37, 0, target.y + bustLift);
       else draw(pair(p.focus), centre.x, centre.z, 0.5, 0.42, 0, target.y - 0.02);
       gl.endFrameEXP?.();
       return;
@@ -270,6 +302,7 @@ export function pahiran(gl: GL, look: Look, store: Store) {
       const ahead = (cx - d.x) * sin + (cz - d.z) * cos;
       if (ahead < -2.5) return;
       if (d.kind === 'garment') draw(figure(i), d.x, d.z, d.yaw, 0.37, 0, d.y);
+      else if (d.kind === 'jewel') draw(bust(i), d.x, d.z, d.yaw, 0.37, 0, d.y + bustLift);
       else draw(pair(i), d.x, d.z, d.yaw, 0.42, 0, d.y);
     });
     gl.uniform1f(u.mode, 3);
