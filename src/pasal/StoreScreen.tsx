@@ -12,7 +12,7 @@ import { useIndoor } from '@/src/lounge/IndoorControls';
 import { CameraLock } from '@/src/components/CameraLock';
 import { Stick } from '@/src/components/sports/Stick';
 import { useJoystick } from '@/src/hooks/useJoystick';
-import { garmentNames, item, jewelKind, jewelSlot, setHats, type GarmentName, type ItemName, type ShoeName } from '@/src/pasal/catalog';
+import { currencyOf, garmentNames, item, jewelKind, jewelSlot, priceLabel, setHats, type GarmentName, type ItemName, type ShoeName } from '@/src/pasal/catalog';
 import type { Store } from '@/src/pasal/room';
 import { pahiran, type Pose } from '@/src/pasal/renderer';
 
@@ -115,8 +115,10 @@ export function StoreScreen({ store }: { store: Store }) {
   }
   async function buy(name: ItemName) {
     const price = item(name).price;
-    if (account.wallet.coins < price) {
-      setNotice('You need ' + coins(price - account.wallet.coins) + ' more.');
+    const purse = currencyOf(name);
+    if (account.wallet[purse] < price) {
+      const short = price - account.wallet[purse];
+      setNotice('You need ' + (purse === 'cash' ? short.toLocaleString('en-US') + ' more cash.' : coins(short) + ' more.'));
       return;
     }
     if (await account.buy(name)) {
@@ -223,7 +225,7 @@ export function StoreScreen({ store }: { store: Store }) {
   const owned = (name: ItemName) => (account.wallet.wardrobe ?? []).includes(name);
   const worn = (name: ItemName) =>
     look?.special === name || look?.shoes === name || look?.jewel === name || look?.earJewel === name || look?.wristJewel === name;
-  const status = (name: ItemName) => (worn(name) ? 'WEARING' : owned(name) ? 'OWNED' : coins(item(name).price).toUpperCase());
+  const status = (name: ItemName) => (worn(name) ? 'WEARING' : owned(name) ? 'OWNED' : priceLabel(name).toUpperCase());
   const title = (
     <View style={[s.card, { flexShrink: 1 }]} pointerEvents="none">
       <Text style={s.gold}>{info ? (target.kind === 'jewel' ? (jewelKind(target.name) ?? '').toUpperCase() + ' · GAMEPAL JEWELLERY' : (target.kind === 'shoe' ? 'SHOES · ' : 'SPECIAL SET · ') + info.who.toUpperCase()) : store.kicker}</Text>
@@ -284,7 +286,7 @@ export function StoreScreen({ store }: { store: Store }) {
               <Text style={s.text}>{info.detail}</Text>
               <View style={[s.controls, { marginTop: 6, flexWrap: 'wrap' }]}>
                 {!owned(target.name)
-                  ? action('Buy · ' + coins(info.price), () => buy(target.name), true, undefined, !account.ready || account.busy)
+                  ? action('Buy · ' + priceLabel(target.name), () => buy(target.name), true, undefined, !account.ready || account.busy)
                   : worn(target.name)
                     ? action('Take off', () => takeOff(target.name))
                     : action('Wear', () => wearItem(target.name), true)}

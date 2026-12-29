@@ -57,6 +57,20 @@ One floor after the owner's reference photo: wine walls with gold mouldings, fra
 | Kachhad Tartan Set | Men | 6,000 |
 | Kachhad Waistcoat Set | Men | 6,500 |
 
+### Glass-case collection (cash)
+
+Ten formal sets in lit glass cases along the back wall: women on the floor row, men on a raised row behind, staggered. They are priced in cash (`currency: 'cash'`, `cased: true` in the catalog); `buyItem` spends cash for them. The reception now stands by the entrance, facing into the shop.
+
+| Women | Cash | Men | Cash |
+| --- | --- | --- | --- |
+| Tiered Black Gown | 50 | Cream Shawl Daura | 50 |
+| Pink Floral Cholo Set | 150 | Black Cape Daura | 200 |
+| Maroon Wrap Tunic | 250 | Ivory Sherwani Set | 300 |
+| Silver Scallop Shawl Set | 350 | Sherpa Chuba Set | 400 |
+| Red Velvet Crown Set | 500 | Royal Velvet Cape Set | 500 |
+
+Prices within 50–500 cash are provisional; the owner gave the range, not each price. Shawls use `stole()`: one closed, two-layer piece from the front end over the shoulder and down the back (optionally crossing the chest), so none stops short. Capes use `cape()`.
+
 - The garments are recipes in the "Gamepal Clothing" section of `src/character/special.ts`: a spec (colours, sleeve and hem lengths), woven patterns, and a `build` that adds skirts, kachhad, shawls, sashes, collars and beads through a small kit.
 - Walk into the glass door from Durbar Marg or press "Enter Gamepal Clothing". `gamepalDoor` and `enteringGamepal` in `src/kathmandu/avenue.ts` hold the door; a VISIT sign in `src/kathmandu/playSigns.ts` marks it.
 

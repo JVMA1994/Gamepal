@@ -1,4 +1,4 @@
-import { item, itemNames, type ItemName } from '../pasal/catalog';
+import { currencyOf, item, itemNames, type ItemName } from '../pasal/catalog';
 import { validFarm, type Farm } from '../nepville/farm';
 import { addFish, type CatchBook, earnings, fishing, remaining, rodMove, type Cast, type RodAction } from '../lounge/fishing';
 import { kits, shots, type Shot } from '../games/football/shots';
@@ -164,10 +164,11 @@ export function fishingWallet(wallet:Wallet,action:RodAction,now:number,random:(
   return {...wallet,cast:next,rodBook,coins:wallet.coins+gain};
 }
 
-/** Buy a Pahiran special with play coins. Unchanged if owned or unaffordable. */
+/** Buy a shop item with play coins, or cash for glass-case sets. Unchanged if owned or unaffordable. */
 export function buyItem(wallet: Wallet, name: ItemName): Wallet {
   const owned = wallet.wardrobe ?? [];
   const { price } = item(name);
-  if (owned.includes(name) || wallet.coins < price) return wallet;
-  return { ...wallet, coins: wallet.coins - price, wardrobe: [...owned, name] };
+  const purse = currencyOf(name);
+  if (owned.includes(name) || wallet[purse] < price) return wallet;
+  return { ...wallet, [purse]: wallet[purse] - price, wardrobe: [...owned, name] };
 }

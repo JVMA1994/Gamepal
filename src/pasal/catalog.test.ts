@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildModel } from '../character/model';
 import { readLook } from '../character/catalog';
 import { buyItem, initialWallet, readWallet } from '../arcade/shop';
-import { footwear, garmentNames, garments, jewelKind, jewellery, jewelNames, jewelSlot, shoeNames } from './catalog';
+import { currencyOf, footwear, garmentNames, garments, jewelKind, jewellery, jewelNames, jewelSlot, shoeNames } from './catalog';
 import { jewelDisplay } from '../character/jewels';
 import { jewelleryStore } from './jewellery';
 import { pahiranStore } from './room';
@@ -13,13 +13,25 @@ describe('Pahiran catalog', () => {
     const pahiran = garments.filter((g) => g.store === 'Pahiran');
     expect(pahiran.filter((g) => g.who === 'Women')).toHaveLength(4);
     expect(pahiran.filter((g) => g.who === 'Men')).toHaveLength(4);
-    const gamepal = garments.filter((g) => g.store === 'Gamepal');
+    const gamepal = garments.filter((g) => g.store === 'Gamepal' && !('cased' in g));
     expect(gamepal.filter((g) => g.who === 'Women')).toHaveLength(10);
     expect(gamepal.filter((g) => g.who === 'Men')).toHaveLength(8);
     expect(gamepal.map((g) => g.price)).toEqual([4500, 4500, 7000, 5500, 5500, 5500, 10000, 4500, 5500, 5500, 7500, 5500, 4500, 8500, 3500, 4500, 6000, 6500]);
-    for (const g of garments) expect(g.price).toBeGreaterThanOrEqual(3500), expect(g.price).toBeLessThanOrEqual(10000);
+    for (const g of garments.filter((x) => !('cased' in x))) expect(g.price).toBeGreaterThanOrEqual(3500), expect(g.price).toBeLessThanOrEqual(10000);
     expect(footwear.filter((s) => s.who === 'Women')).toHaveLength(3);
     expect(footwear.filter((s) => s.who === 'Men')).toHaveLength(2);
+  });
+  it('sells the ten glass-case sets for 50 to 500 cash, five each for women and men', () => {
+    const cased = garments.filter((g) => 'cased' in g);
+    expect(cased.filter((g) => g.who === 'Women')).toHaveLength(5);
+    expect(cased.filter((g) => g.who === 'Men')).toHaveLength(5);
+    for (const g of cased) expect(currencyOf(g.name)).toBe('cash'), expect(g.price).toBeGreaterThanOrEqual(50), expect(g.price).toBeLessThanOrEqual(500);
+    expect(Math.min(...cased.map((g) => g.price))).toBe(50);
+    expect(Math.max(...cased.map((g) => g.price))).toBe(500);
+    const rich = { ...initialWallet, cash: 120 };
+    const bought = buyItem(rich, 'Cream Shawl Daura');
+    expect(bought).toMatchObject({ cash: 70, coins: initialWallet.coins, wardrobe: ['Cream Shawl Daura'] });
+    expect(buyItem(initialWallet, 'Cream Shawl Daura')).toBe(initialWallet);
   });
   it('buys once, with enough coins, and keeps purchases through a save', () => {
     const bought = buyItem(initialWallet, 'Linen Daura Set');
@@ -91,7 +103,7 @@ describe.each([pahiranStore, gamepalStore, jewelleryStore])('$title room', (stor
   it('places each women set on the left and each men set on the right', () => {
     for (const d of displays) {
       const g = garments.find((x) => x.name === d.name);
-      if (d.kind === 'garment' && g) expect(Math.sign(d.x)).toBe(g.who === 'Women' ? -1 : 1);
+      if (d.kind === 'garment' && g && !('cased' in g)) expect(Math.sign(d.x)).toBe(g.who === 'Women' ? -1 : 1);
     }
   });
 });

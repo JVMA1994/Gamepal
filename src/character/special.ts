@@ -701,6 +701,36 @@ export function crown(m: Model, l: Look, temple: number, mannequin: boolean) {
       m.ball('#8c6440', (width(0.4) + 0.21) * sin(a), 0.4 + 0.12 * hash(i, 3), (depth(0.4) + 0.21) * cos(a), 0.07, 0.09, 0.07, 0, 6);
     }
   }
+  if (recipe?.head === 'crown') {
+    // A red velvet crown: a flared drum banded and studded in gold.
+    m.rings('#a01226', [[0.42, width(0.42) + 0.04, depth(0.42) + 0.04], [0.98, width(0.42) + 0.13, depth(0.42) + 0.13], [1.0, width(0.42) + 0.1, depth(0.42) + 0.1], [1.04, 0.01, 0.01]], 48, 0.2);
+    for (const y of [0.44, 0.7, 0.96]) m.rings(gold, [[y, width(0.42) + 0.06 + (y - 0.42) * 0.16, depth(0.42) + 0.06 + (y - 0.42) * 0.16], [y + 0.04, width(0.42) + 0.06 + (y - 0.38) * 0.16, depth(0.42) + 0.06 + (y - 0.38) * 0.16]], 48, 0.6);
+    if (!m.compact)
+      for (let i = 0; i < 16; i++) {
+        const a = (tau * i) / 16, r = width(0.42) + 0.12;
+        m.ball(i % 2 ? gold : '#f4f0e8', r * sin(a), 0.83, (r + 0.04) * cos(a), 0.03, 0.04, 0.02, 0, 8, 0.6);
+      }
+    m.ball('#d8232f', width(0.5) + 0.12, 0.62, 0.1, 0.07, 0.07, 0.05, 0, 10, 0.3);
+  }
+  if (recipe?.head === 'cap') {
+    // A tall embroidered cap in red and blue.
+    m.rings('#a3142a', [[0.42, width(0.42) + 0.04, depth(0.42) + 0.04], [0.9, width(0.42) + 0.0, depth(0.42) + 0.0], [1.08, width(0.42) * 0.55, depth(0.42) * 0.55], [1.12, 0.01, 0.01]], 48, 0.25);
+    band(m, [[0.42, width(0.42) + 0.05, depth(0.42) + 0.05], [0.56, width(0.42) + 0.05, depth(0.42) + 0.05]], (u, v) => blueSilver(u * 30, (v - 0.42) * 7), 64, 0.3);
+    if (!m.compact)
+      for (let i = 0; i < 30; i++) {
+        const a = (tau * i) / 30, y = 0.62 + 0.4 * hash(i, 5), r = width(0.42) * (1 - (y - 0.42) * 0.5) + 0.02;
+        m.ball(i % 3 ? '#eef0f6' : '#3a5ccc', r * sin(a), y, (r + 0.04) * cos(a), 0.018, 0.018, 0.01, 0, 6, 0.5);
+      }
+  }
+  if (recipe?.head === 'fox') {
+    // A full fur hat, as worn in the high Himalaya.
+    m.rings('#d9b47a', [[0.18, width(0.18) + 0.16, depth(0.18) + 0.16], [0.5, width(0.5) + 0.24, depth(0.5) + 0.24], [0.9, width(0.7) + 0.2, depth(0.7) + 0.2], [1.12, width(0.7) * 0.7, depth(0.7) * 0.7], [1.18, 0.01, 0.01]], 40, 0.04);
+    if (!m.compact)
+      for (let i = 0; i < 40; i++) {
+        const a = (tau * i) / 40, y = 0.2 + 0.9 * hash(i, 9), r = width(min(0.7, y)) + 0.18;
+        m.ball(hash(i, 2) > 0.5 ? '#e6c890' : '#c99c5e', r * sin(a), y, (r + 0.06) * cos(a), 0.08, 0.1, 0.08, 0, 6, 0.04);
+      }
+  }
   if (recipe?.head === 'flower') {
     const y = 0.42;
     m.ball('#d8232f', width(y) + 0.02, y, -0.1, 0.08, 0.08, 0.06, 0, 10, 0.3);
@@ -829,7 +859,7 @@ type Recipe = {
   legs?: Paint;
   cuff?: Trim;
   ankle?: Trim;
-  head?: 'band' | 'fur' | 'flower';
+  head?: 'band' | 'fur' | 'flower' | 'crown' | 'cap' | 'fox';
   build: (k: Kit) => void;
 };
 
@@ -1389,7 +1419,486 @@ const recipes: Record<RecipeName, Recipe> = {
       }
     },
   },
+  // ---------------- the glass-case collection, sold for cash
+  'Cream Shawl Daura': {
+    spec: M('#efe6d2', '#ece2cc', 1.2),
+    top: diamonds('#efe6d2', '#e2d4b2'),
+    legs: diamonds('#ece2cc', '#ddd0b0'),
+    cuff: '#9e1424',
+    ankle: '#9e1424',
+    build: (k) => {
+      const gild = goldRun('#9e1424');
+      k.collar(gild);
+      k.hem(gild, k.sp.hem, 0.08);
+      k.patuka('#a01628', gold, 1.95, 2.12, false);
+      // A red velvet shawl over the left shoulder, across the chest and down the back, edged in gold.
+      stole(k.m, k.fit, { side: 1, front: 1.2, back: 1.35, color: '#a3162a', trim: gild, cross: 0.85, backCross: 0.6, width: 0.3 });
+      stole(k.m, k.fit, { side: 1, front: 1.25, back: 1.5, color: '#a3162a', trim: gild, width: 0.24, out: 0.1 });
+    },
+  },
+  'Black Cape Daura': {
+    spec: M('#17161b', '#17161b', 1.18),
+    top: dots('#17161b', '#e8e4dc'),
+    legs: dots('#17161b', '#e8e4dc'),
+    cuff: goldRun('#b3192b'),
+    build: (k) => {
+      const red = goldRun('#b3192b');
+      cape(k.m, k.fit, { color: '#f2f0ea', lining: '#e2ded6', trim: '#f8f6f0', bottom: 0.14 });
+      k.wrap(red, 0.07, 'curved', 3.18, k.sp.hem);
+      k.hem(red, k.sp.hem, 0.1);
+      k.collar(red);
+      // Beaded blue epaulettes.
+      for (const s of [-1, 1])
+        for (let i = 0; i < 9; i++) {
+          const q = k.at(3.1, s * (0.9 + i * 0.07), 0.04);
+          k.m.ball(i % 2 ? '#2c5fd0' : '#f2f0ea', q[0], q[1] + 0.02, q[2], 0.022, 0.022, 0.022, 0, 6, 0.4);
+        }
+      k.patuka('#f4f2ee', '#b3192b', 1.98, 2.2, false);
+      for (const y of [2.04, 2.14]) band(k.m, [[y, k.fit.hip + 0.135, 0.44 * k.fit.bulk], [y + 0.02, k.fit.hip + 0.134, 0.44 * k.fit.bulk]], () => rgb('#b3192b'), 64, 0.2);
+      k.beads((i) => (i % 2 ? gold : '#c9952f'), 30, 0.7, 0.03, 3.14);
+      k.beads('#b3192b', 34, 0.32, 0.018, 3.16);
+      khukuri(k, 2.08, -0.9);
+    },
+  },
+  'Ivory Sherwani Set': {
+    spec: M('#f1e8d6', '#efe6d4', 1.02),
+    top: scroll('#f1e8d6', '#d8b874'),
+    legs: plainWeave('#efe6d4'),
+    cuff: goldRun('#f1e8d6'),
+    build: (k) => {
+      const gild = goldRun('#f1e8d6');
+      k.collar(gild);
+      k.hem(gild, k.sp.hem, 0.08);
+      // A centre placket of gold embroidery and buttons.
+      const placket: Point[] = [];
+      for (let y = 3.1; y >= 1.05; y -= 0.08) placket.push(k.at(y, 0, 0.012));
+      ribbon(k.m, placket, 0.08, (u, side) => (fract(u * 14) < 0.5 ? rgb(gold) : rgb('#c89a48')), 0.008, 0.3);
+      k.patuka('#efe4cc', '#e6d2a6', 1.92, 2.14, true);
+      k.beads(pearl, 40, 0.42, 0.022, 3.16);
+      k.beads(pearl, 44, 0.6, 0.022, 3.15);
+      k.beads(pearl, 48, 0.78, 0.022, 3.14);
+      const brooch = k.at(2.78, -0.55, 0.06);
+      k.m.ball(gold, brooch[0], brooch[1], brooch[2], 0.06, 0.06, 0.02, 0, 12, 0.7);
+      // A maroon velvet shawl over the left shoulder, front end to the knee, embroidered in gold.
+      stole(k.m, k.fit, { side: 1, front: 1.12, back: 1.2, color: '#5a0f1c', trim: goldRun('#5a0f1c'), width: 0.34, field: sprigs('#5a0f1c', gold, 0.9) });
+      khukuri(k, 2.02, 0.5);
+    },
+  },
+  'Sherpa Chuba Set': {
+    spec: M('#2c241f', '#232023', 1.05, { sleeveColor: '#c3202c' }),
+    top: slubWeave('#2c241f', '#3a302a', '#221c18'),
+    legs: plainWeave('#232023'),
+    cuff: '#d9a84a',
+    head: 'fox',
+    build: (k) => {
+      // A red shirt shows at the right chest, under the dark chuba.
+      k.panel('#c3202c', 0.25, 1.4, 2.4, () => 3.1, 0.02);
+      k.hem((u, v) => (v < 0.4 ? rgb('#d9a84a') : rgb('#7a5a3a')), k.sp.hem, 0.1);
+      // A fur collar falling over the left shoulder.
+      stole(k.m, k.fit, { side: -1, front: 2.1, back: 2.5, color: '#efe4d0', field: fur('#efe4d0'), width: 0.32, out: 0.1 });
+      // Red and yellow sashes across the chest and a white khata round the neck.
+      k.sash('#c3202c', 0.55, 2.55, 0.16, undefined, 0.09);
+      k.sash('#e9bf2e', 0.4, 2.2, 0.12, undefined, 0.1);
+      for (const s of [-1, 1]) stole(k.m, k.fit, { side: s, front: 2.3, back: 2.9, color: '#f6f4ee', width: 0.16, out: 0.13, trim: '#f6f4ee' });
+      apron(k.m, k.fit, 2.0, 1.12);
+    },
+  },
+  'Royal Velvet Cape Set': {
+    spec: M('#a3142a', '#a3142a', 1.15),
+    top: sprigs('#a3142a', '#eef0f6', 1.4),
+    legs: plainWeave('#a3142a'),
+    cuff: blueSilver,
+    head: 'cap',
+    build: (k) => {
+      cape(k.m, k.fit, { color: '#1c2f6e', lining: '#16244f', trim: blueSilver, beads: '#f4f6fa', bottom: 0.2, side: 1 });
+      k.collar(blueSilver);
+      k.wrap(blueSilver, 0.08, 'curved', 3.18, k.sp.hem);
+      k.hem(blueSilver, k.sp.hem, 0.1);
+      k.patuka('#a3142a', '#c9d2ea', 1.98, 2.14, false);
+      band(k.m, [[2.0, k.fit.hip + 0.135, 0.44 * k.fit.bulk], [2.12, k.fit.hip + 0.134, 0.44 * k.fit.bulk]], (u, v) => blueSilver(u * 30, (v - 2) * 8), 96, 0.3);
+      // Silver crescent and starburst embroidered on the chest, pearl strands and an armband.
+      const arc: Point[] = [];
+      for (let i = 0; i <= 12; i++) arc.push(k.at(2.72 - 0.08 * sin((i / 12) * PI), -0.2 - (i / 12) * 0.7, 0.03));
+      ribbon(k.m, arc, 0.05, '#eef0f6', 0.008, 0.5);
+      const star = k.at(1.65, -0.05, 0.03);
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * tau;
+        k.m.stroke('#eef0f6', [at4(star, 0.012), [star[0] + 0.12 * cos(a), star[1] + 0.12 * sin(a), star[2] + 0.01, 0.004]], 4, 0.5);
+      }
+      for (const [count, drop] of [[36, 0.35], [40, 0.5], [44, 0.66], [48, 0.82]] as const) k.beads(pearl, count, drop, 0.02, 3.15);
+    },
+  },
+  'Tiered Black Gown': {
+    spec: W('#17161b', '#141317', 2.62),
+    top: dots('#17161b', '#d8d4cc', 1.6),
+    cuff: '#c41e2e',
+    build: (k) => {
+      tiers(k.m, k.fit, '#131216', '#c41e2e');
+      k.wrap((u, v) => (v < 0.34 ? rgb('#c41e2e') : v < 0.67 ? rgb('#a9a7a6') : rgb(gold)), 0.06, 'curved', 3.2, 2.0);
+      k.patuka('#f1c52e', '#f1c52e', 1.8, 1.98, false);
+    },
+  },
+  'Pink Floral Cholo Set': {
+    spec: W('#ec9fb0', '#d97a8a', 2.62),
+    top: rosePaint('#ec9fb0', '#c94a68', '#7e9a7a', 1.3),
+    cuff: goldRun('#ec9fb0'),
+    build: (k) => {
+      k.skirt((u, y) => (abs(fract(u) - 0.5) < 0.09 ? weaveRedWhite(u * 40, y * 10) : mix(rgb('#d97a8a'), rgb('#c46676'), 0.3 * hash(floor(u * 90), floor(y * 40)))), '#b8566a');
+      k.wrap(goldRun('#ec9fb0'), 0.07, 'curved', 3.2, 2.05);
+      k.hem(goldRun('#ec9fb0'), 1.84, 0.08);
+      for (const [count, drop] of [[34, 0.3], [38, 0.42], [42, 0.54], [46, 0.66]] as const) k.beads(pearl, count, drop, 0.018, 3.15);
+      k.beads((i) => (i % 2 ? gold : '#f0c860'), 26, 0.36, 0.03, 3.16);
+      // A white floral shawl over both shoulders.
+      for (const s of [-1, 1]) stole(k.m, k.fit, { side: s, front: 1.2, back: 1.5, color: '#f6f2f0', field: rosePaint2('#f6f2f0', '#e7a0ae'), width: 0.28, out: 0.1, trim: '#f6f2f0' });
+    },
+  },
+  'Maroon Wrap Tunic': {
+    spec: W('#5c0d1d', '#1b2232', 2.62),
+    top: sprigs('#5c0d1d', gold, 0.8),
+    cuff: goldRun('#5c0d1d'),
+    build: (k) => {
+      k.skirt((u, y) => mix(rgb('#1b2232'), rgb('#2a3448'), 0.4 * (abs(fract(u * 20) - 0.5) < 0.04 || abs(fract(y * 4) - 0.5) < 0.03 ? 1 : 0)), '#151b28');
+      tunic(k.m, k.fit, '#5c0d1d', sprigs('#5c0d1d', gold, 0.8), goldRun('#5c0d1d'), 1.2);
+      k.wrap(goldRun('#5c0d1d'), 0.08, 'curved', 3.22, 1.25);
+      k.collar(goldRun('#5c0d1d'));
+    },
+  },
+  'Silver Scallop Shawl Set': {
+    spec: W('#6a0c1c', '#151418', 2.25),
+    top: sprigs('#6a0c1c', '#eceff4', 0.7),
+    cuff: silverScallop('#6a0c1c'),
+    build: (k) => {
+      k.skirt(peacockCheck, '#0f0e12');
+      k.collar(silverScallop('#6a0c1c'));
+      // The velvet shawl: over the left shoulder, a long front fall and a scalloped silver edge.
+      stole(k.m, k.fit, { side: 1, front: 1.0, back: 1.4, color: '#6e0d1e', trim: silverScallop('#6e0d1e'), cross: 0.55, width: 0.4, field: sprigs('#6e0d1e', '#eceff4', 0.6), scallop: '#eceff4' });
+      k.beads((i) => ['#d8462c', '#e0582f', '#c63a26', '#1a8a5a'][i % 4], 22, 0.5, 0.042, 3.14);
+      k.beads((i) => (i % 2 ? gold : '#e9c45a'), 28, 0.62, 0.034, 3.12);
+      k.beads('#1a8a5a', 30, 0.36, 0.018, 3.16);
+    },
+  },
+  'Red Velvet Crown Set': {
+    spec: W('#9a1022', '#8a1424', 1.77),
+    top: sprigs('#9a1022', gold, 1.1),
+    cuff: goldRun('#9a1022'),
+    head: 'crown',
+    build: (k) => {
+      k.skirt(bands('#8a1424', Array.from({ length: 14 }, (_, i) => [0.4 + i * 0.1, 0.44 + i * 0.1, i % 3 === 0 ? '#e05a2a' : i % 3 === 1 ? '#5a0e1a' : '#c8283a'] as [number, number, string])), '#6a0f1c');
+      k.collar(goldRun('#9a1022'));
+      k.wrap(goldRun('#9a1022'), 0.07, 'curved', 3.2, 2.0);
+      band(k.m, [[1.82, k.fit.hip + 0.13, 0.44 * k.fit.bulk], [1.96, k.fit.hip + 0.12, 0.43 * k.fit.bulk]], (u, v) => (fract(u * 40) < 0.5 ? rgb(gold) : rgb('#b8892e')), 96, 0.5);
+      // A red velvet shawl over the left shoulder with a deep gold border, falling over the skirt.
+      stole(k.m, k.fit, { side: 1, front: 0.9, back: 1.2, color: '#a01226', trim: goldRun('#a01226'), cross: 0.5, width: 0.42, field: sprigs('#a01226', gold, 1) });
+      k.beads((i) => (i % 2 ? gold : '#e9c45a'), 30, 0.62, 0.04, 3.13);
+      k.beads('#1f8a4a', 40, 0.5, 0.02, 3.15);
+      k.beads(gold, 26, 0.3, 0.028, 3.16);
+    },
+  },
 };
+
+// ---------------- pieces for the glass-case collection
+function blueSilver(u: number, v: number): RGB {
+  const k = fract(u);
+  if (v < 0.18 || v > 0.82) return rgb('#e6eaf4');
+  return abs(k - 0.5) < 0.18 ? rgb('#f4f6fa') : abs(k - 0.5) < 0.3 ? rgb('#3a5ccc') : rgb('#24388a');
+}
+/** A gold embroidered border with a coloured inner line, as on most of these sets. */
+function goldRun(ground: string): Weave {
+  const g = rgb(ground);
+  return (u, v) => {
+    if (v < 0.14 || v > 0.86) return rgb('#c99a45');
+    const motif = hypot(fract(u) - 0.5, (v - 0.5) * 1.4);
+    return motif < 0.22 ? rgb(gold) : motif < 0.3 ? rgb('#f3d78a') : mix(g, rgb('#2a0a0a'), 0.15);
+  };
+}
+function silverScallop(ground: string): Weave {
+  const g = rgb(ground);
+  return (u, v) => {
+    const arch = 0.35 + 0.3 * abs(sin(u * PI));
+    if (v > arch) return g;
+    return fract(u * 2) < 0.18 ? g : rgb('#eceff4');
+  };
+}
+function dots(base: string, dot: string, size = 1): Paint {
+  const b = rgb(base), d = rgb(dot);
+  return (x, y, z) => {
+    const u = (atan2(x, z) / tau + 0.5) * 60 * size, v = y * 22 * size;
+    return hypot(fract(u + 0.5 * (floor(v) % 2)) - 0.5, fract(v) - 0.5) < 0.13 ? d : b;
+  };
+}
+function sprigs(base: string, thread: string, density = 1): Paint {
+  const b = rgb(base), t = rgb(thread);
+  return (x, y, z) => {
+    const u = (atan2(x, z) / tau + 0.5) * 16 * density, v = y * 5 * density;
+    const cu = fract(u + 0.5 * (floor(v) % 2)) - 0.5, cv = fract(v) - 0.5;
+    const r = hypot(cu, cv), petal = 0.14 + 0.06 * cos(5 * atan2(cv, cu));
+    if (r < 0.05) return t;
+    if (r < petal) return mix(b, t, 0.75);
+    return mix(b, rgb('#ffffff'), 0.05 * hash(floor(u * 6), floor(v * 6)));
+  };
+}
+function scroll(base: string, thread: string): Paint {
+  const b = rgb(base), t = rgb(thread);
+  return (x, y, z) => {
+    const u = (atan2(x, z) / tau + 0.5) * 28, v = y * 9;
+    const d = abs(fract(u) - 0.5) + abs(fract(v) - 0.5);
+    if (abs(d - 0.35) < 0.035) return t;
+    if (d < 0.08) return mix(b, t, 0.7);
+    return b;
+  };
+}
+function fur(base: string): (u: number, t: number) => RGB {
+  const b = rgb(base);
+  return (u, t) => mix(b, rgb('#b9a68a'), 0.45 * hash(floor(u * 30), floor(t * 60)));
+}
+function rosePaint2(base: string, rose: string): (u: number, t: number) => RGB {
+  const b = rgb(base), r = rgb(rose);
+  return (u, t) => {
+    const cu = fract(u * 3) - 0.5, cv = fract(t * 14) - 0.5;
+    return hypot(cu, cv) < 0.22 + 0.06 * cos(5 * atan2(cv, cu)) ? r : b;
+  };
+}
+const weaveRedWhite = (u: number, v: number): RGB => {
+  const d = abs(fract(u) - 0.5) + abs(fract(v) - 0.5);
+  return d < 0.25 ? rgb('#c3202c') : abs(d - 0.42) < 0.06 ? rgb('#c3202c') : rgb('#f4f0ec');
+};
+const peacockCheck: Cloth = (u, y) => {
+  if (y < 0.6) {
+    const cu = fract(u * 26) - 0.5, cv = (y - 0.38) * 5;
+    if (y < 0.36 || (y > 0.56 && y < 0.6)) return rgb('#d2a24a');
+    return hypot(cu * 1.4, cv) < 0.3 && cv > -0.4 ? rgb('#d2a24a') : rgb('#121116');
+  }
+  const cu = fract(u * 12), cy = fract(y * 2.4);
+  if (cu < 0.06 || cy < 0.06) return rgb('#101014');
+  return abs(fract(u * 120) - 0.5) < 0.22 && abs(fract(y * 26) - 0.5) < 0.22 ? rgb('#b8893c') : rgb('#1a181c');
+};
+
+type StoleOptions = {
+  /** 1 hangs over the left shoulder, -1 the right. */
+  side: number;
+  /** Height the front end falls to, and the back end. */
+  front: number;
+  back: number;
+  color: string;
+  field?: Paint | ((u: number, t: number) => RGB);
+  trim?: Trim;
+  /** 0 hangs straight; 1 crosses the chest to the opposite hip. */
+  cross?: number;
+  backCross?: number;
+  width?: number;
+  out?: number;
+  scallop?: string;
+};
+/**
+ * A whole shawl in one piece: the front end, over the shoulder and down the back,
+ * two layers thick with closed edges, so it never stops short or shows a gap.
+ */
+function stole(m: Model, fit: Fit, o: StoleOptions) {
+  const s = o.side,
+    da = (o.width ?? 0.28) / 1.1,
+    front = 0.6,
+    rear = PI - 0.55,
+    yS = 3.05,
+    out = o.out ?? 0.075;
+  const skirt = skirtProfile(fit);
+  const body = (y: number, a: number, extra: number): Point => {
+    const t = torso(fit, fit.male ? y : max(y, 1.75), a, extra);
+    if (fit.male || y >= 2.0) return [t[0], y, t[2]];
+    const k = onProfile(skirt, max(0.35, min(y, 2.0)), a, extra + 0.02);
+    return hypot(k[0], k[2]) > hypot(t[0], t[2]) ? [k[0], y, k[2]] : [t[0], y, t[2]];
+  };
+  const frontAngle = (u: number, y: number) => {
+    const k = max(0, min(1, (yS - y) / max(0.01, yS - o.front)));
+    return s * (front - da + 2 * da * u) - s * (o.cross ?? 0) * k * (front + 0.55);
+  };
+  const backAngle = (u: number, y: number) => {
+    const k = max(0, min(1, (yS - y) / max(0.01, yS - o.back)));
+    return s * (rear + da - 2 * da * u + (o.backCross ?? 0) * k * (2 * (PI - rear) + 0.2));
+  };
+  const nf = m.compact ? 8 : 26,
+    na = m.compact ? 4 : 10,
+    nb = m.compact ? 8 : 22,
+    rows = nf + na + nb,
+    across = m.compact ? 4 : 9,
+    n = across * 2;
+  const lift = (y: number) => (y < 2.25 ? 0.025 : 0) + (y < 2.0 ? 0.015 : 0);
+  const columns = (i: number) => (i < across ? [i / (across - 1), 0.012] : [(n - 1 - i) / (across - 1), 0]);
+  const base = rgb(o.color);
+  m.surface(
+    o.color,
+    rows,
+    (a, j) => {
+      const i = Math.round((a / tau) * n) % n;
+      const [u, thick] = columns(i);
+      if (j <= nf) {
+        const y = o.front + (yS - o.front) * (j / nf);
+        return body(y, frontAngle(u, y), out + lift(y) + thick);
+      }
+      if (j <= nf + na) {
+        const t = (j - nf) / na;
+        const f = body(yS, frontAngle(u, yS), out + thick),
+          b = body(yS, backAngle(u, yS), out + thick);
+        return [f[0] + (b[0] - f[0]) * t, yS + 0.17 * sin(PI * t) ** 0.7 + thick, f[2] + (b[2] - f[2]) * t];
+      }
+      const y = yS - (yS - o.back) * ((j - nf - na) / nb);
+      return body(y, backAngle(u, y), out + lift(y) + thick);
+    },
+    n,
+    0.22,
+    (p, a, j) => {
+      const i = Math.round((a / tau) * n) % n;
+      const [u] = columns(i);
+      const t = j / rows;
+      const border = 0.16 * (o.scallop ? 0.75 + 0.25 * abs(sin(t * 90)) : 1);
+      const edge = min(u, 1 - u),
+        end = min(j, rows - j) / 3;
+      if (o.trim && (edge < border || end < 1)) return trimColor(o.trim, t * 60, edge < border ? edge / border : end);
+      if (!o.field) return base;
+      return o.field.length === 2 ? (o.field as (u: number, t: number) => RGB)(u, t) : (o.field as Paint)(p[0], p[1], p[2]);
+    },
+  );
+}
+
+/** A cape from the shoulders, flaring out behind to the ankles, with a trimmed edge. */
+function cape(m: Model, fit: Fit, o: { color: string; lining: string; trim: Trim; beads?: string; bottom: number; side?: number }) {
+  const rows = m.compact ? 10 : 30,
+    across = m.compact ? 12 : 30,
+    n = across * 2;
+  const top = 3.1;
+  const base = rgb(o.color),
+    inside = rgb(o.lining);
+  m.surface(
+    o.color,
+    rows,
+    (a, j) => {
+      const i = Math.round((a / tau) * n) % n;
+      const outer = i < across;
+      const u = outer ? i / (across - 1) : (n - 1 - i) / (across - 1);
+      const t = j / rows;
+      const y = top - (top - o.bottom) * t;
+      // From the right shoulder round the back to the left, wrapping further as it falls.
+      const ang = PI / 2 + 0.05 - 0.18 * t + u * (PI - 0.1 + 0.36 * t);
+      const hug = torso(fit, max(y, 2.2), ang, 0.05);
+      const k = min(1, t / 0.3);
+      const flare = t ** 0.85;
+      const fold = 1 + 0.04 * sin(u * PI * 11) * flare;
+      const rx = (0.44 + 0.38 * flare) * fold,
+        rz = (0.36 + 0.3 * flare) * fold;
+      const wide: Point = [rx * sin(ang), y, rz * cos(ang) - 0.04];
+      const p: Point = [hug[0] + (wide[0] - hug[0]) * k, y, hug[2] + (wide[2] - hug[2]) * k];
+      const thick = outer ? 0.012 : 0;
+      const r = hypot(p[0], p[2]) || 1;
+      return [p[0] + (p[0] / r) * thick, y, p[2] + (p[2] / r) * thick];
+    },
+    n,
+    0.25,
+    (_, a, j) => {
+      const i = Math.round((a / tau) * n) % n;
+      const outer = i < across;
+      const u = outer ? i / (across - 1) : (n - 1 - i) / (across - 1);
+      const t = j / rows;
+      const edge = min(u, 1 - u) * 6,
+        hemline = (1 - t) * 14;
+      const near = min(edge, hemline);
+      if (near < 1) {
+        if (o.beads && near > 0.35 && near < 0.65 && hash(floor(u * 90), j) > 0.4) return rgb(o.beads);
+        return trimColor(o.trim, u * 40 + t * 30, near);
+      }
+      return outer ? mix(base, rgb('#ffffff'), 0.05 * hash(floor(u * 40), j)) : inside;
+    },
+  );
+}
+
+/** A three-tier skirt, each tier flaring to a ruffled hem with a coloured trim. */
+function tiers(m: Model, fit: Fit, color: string, trim: string) {
+  const profile = skirtProfile(fit);
+  const steps: [number, number][] = [
+    [2.0, 1.42],
+    [1.46, 0.88],
+    [0.92, 0.33],
+  ];
+  const b = rgb(color),
+    t = rgb(trim);
+  steps.forEach(([hi, lo], k) => {
+    const rows = m.compact ? 4 : 12;
+    m.surface(
+      color,
+      rows,
+      (a, j) => {
+        const f = j / rows;
+        const y = lo + (hi - lo) * f;
+        const p = onProfile(profile, y, a, 0.02 + 0.03 * k + (1 - f) * (0.06 + 0.05 * k));
+        const ruffle = 1 + (1 - f) * 0.035 * sin(a * 18);
+        return [p[0] * ruffle, y, p[2] * ruffle];
+      },
+      m.compact ? 64 : 160,
+      0.18,
+      (_, a, j) => (j < 2 ? t : mix(b, rgb('#3a3a44'), 0.12 * max(0, sin(a * 18)))),
+    );
+  });
+}
+
+/** A long tunic flaring over the skirt from the waist, embroidered at the hem and front edge. */
+function tunic(m: Model, fit: Fit, color: string, field: Paint, trim: Trim, bottom: number) {
+  const profile = skirtProfile(fit);
+  const rows = m.compact ? 6 : 20;
+  m.surface(
+    color,
+    rows,
+    (a, j) => {
+      const y = bottom + (2.02 - bottom) * (j / rows);
+      const p = onProfile(profile, y, a, 0.05);
+      const t = torso(fit, 1.8, a, 0.04);
+      const k = max(0, min(1, (y - 1.75) / 0.27));
+      return [p[0] + (t[0] - p[0]) * k, y, p[2] + (t[2] - p[2]) * k];
+    },
+    m.compact ? 64 : 144,
+    0.2,
+    (p, a, j) => {
+      const seam = abs(((a + PI) % tau) - PI - 0.5);
+      if (j < 3 || seam < 0.09) return trimColor(trim, (a / tau) * 60, j < 3 ? j / 3 : seam / 0.09);
+      return field(p[0], p[1], p[2]);
+    },
+  );
+}
+
+/** The Sherpa woven apron with a fringe, hanging in front from the waist. */
+function apron(m: Model, fit: Fit, top: number, bottom: number) {
+  const rows = m.compact ? 6 : 18,
+    across = m.compact ? 8 : 20;
+  const colors = ['#1f9a4a', '#f2c230', '#d8323a', '#2a6ad0', '#f6efe2'];
+  m.surface(
+    '#ffffff',
+    rows,
+    (a, j) => {
+      const i = Math.round((a / tau) * across * 2) % (across * 2);
+      const u = i < across ? i / (across - 1) : (across * 2 - 1 - i) / (across - 1);
+      const y = bottom + (top - bottom) * (j / rows);
+      const p = torso(fit, y, -0.36 + 0.72 * u, 0.1 + (i < across ? 0.01 : 0));
+      return p;
+    },
+    across * 2,
+    0.12,
+    (_, a, j) => {
+      const u = (a / tau) * 2;
+      const zig = abs(fract(u * 8 + j * 0.25) - 0.5);
+      return rgb(colors[(floor(j / 3) + (zig < 0.2 ? 1 : 0)) % colors.length]);
+    },
+  );
+  if (!m.compact)
+    for (let i = 0; i < 14; i++) {
+      const p = torso(fit, bottom, -0.34 + (0.68 * i) / 13, 0.11);
+      m.stroke(colors[0], [at4(p, 0.008), [p[0], p[1] - 0.16, p[2] + 0.01, 0.005]], 4, 0.1);
+    }
+}
+
+/** A sheathed khukuri tucked into the patuka at height y, angle a. */
+function khukuri(k: Kit, y: number, a: number) {
+  const s = k.at(y, a, 0.17);
+  k.m.stroke('#3a2416', [[s[0] - 0.05, s[1] + 0.14, s[2], 0.04], [s[0] + 0.12, s[1] - 0.02, s[2] + 0.03, 0.05], [s[0] + 0.34, s[1] - 0.05, s[2] + 0.04, 0.045], [s[0] + 0.48, s[1] + 0.04, s[2] + 0.02, 0.02]], 8, 0.3);
+  k.m.stroke('#8a5a32', [[s[0] - 0.05, s[1] + 0.14, s[2], 0.035], [s[0] - 0.14, s[1] + 0.26, s[2] - 0.01, 0.03]], 6, 0.3);
+  k.m.ball('#d9a84a', s[0] + 0.48, s[1] + 0.04, s[2] + 0.02, 0.03, 0.03, 0.03, 0, 8, 0.7);
+}
 
 export const specs = {
   ...pahiranSpecs,

@@ -81,6 +81,19 @@ export const garments = [
     ['Kachhad Tartan Set', 'Men', 6000, 'White kachhad and shirt with crossed sashes, red tartan scarf, belt with sheathed khukuri and black topi'],
     ['Kachhad Waistcoat Set', 'Men', 6500, 'White shirt and kachhad, black waistcoat, embroidered white scarf and black topi'],
   ] as const).map(([name, who, price, detail]) => ({ name, store: 'Gamepal' as const, who, price, detail })),
+  // Gamepal Clothing's glass cases: formal sets sold for cash, not coins.
+  ...([
+    ['Cream Shawl Daura', 'Men', 50, 'Cream brocade daura suruwal with a red velvet shawl edged in gold, red topi and velvet slippers'],
+    ['Black Cape Daura', 'Men', 200, 'Dotted black daura with red embroidered borders, white patuka, gold necklace, khukuri and a white cape'],
+    ['Ivory Sherwani Set', 'Men', 300, 'Ivory embroidered sherwani with a maroon velvet shawl, pearl strands, khukuri and velvet topi'],
+    ['Sherpa Chuba Set', 'Men', 400, 'Dark chuba over a red shirt with a fur collar, white khata, woven apron, sashes and a fur hat'],
+    ['Royal Velvet Cape Set', 'Men', 500, 'Red velvet daura embroidered in silver with pearl strands, a beaded blue cape and an embroidered cap'],
+    ['Tiered Black Gown', 'Women', 50, 'Dotted black wrap top with red piping, a yellow waistband and a three-tier black skirt trimmed in red'],
+    ['Pink Floral Cholo Set', 'Women', 150, 'Pink floral cholo with gold embroidery, pearl strands, a white floral shawl and a woven pink skirt'],
+    ['Maroon Wrap Tunic', 'Women', 250, 'Long maroon velvet wrap tunic embroidered in gold over a navy skirt'],
+    ['Silver Scallop Shawl Set', 'Women', 350, 'Maroon velvet with a silver-scalloped shawl, coral and coin necklaces and a peacock-border skirt'],
+    ['Red Velvet Crown Set', 'Women', 500, 'Red velvet cholo and shawl in gold embroidery, a striped skirt, gold necklaces and a velvet crown'],
+  ] as const).map(([name, who, price, detail]) => ({ name, store: 'Gamepal' as const, who, price, detail, currency: 'cash' as const, cased: true as const })),
 ] as const;
 
 export const footwear = [
@@ -170,11 +183,16 @@ export const jewelKind = (name: string) => jewellery.find((j) => j.name === name
 export const jewelSlot = { Necklace: 'jewel', Earrings: 'earJewel', Bracelet: 'wristJewel' } as const;
 export const itemNames: ItemName[] = [...garmentNames, ...shoeNames, ...jewelNames];
 
+type Listing = { name: string; who: string; price: number; detail: string; currency?: 'cash' | 'coins'; cased?: boolean };
 export function item(name: ItemName) {
-  return (garments as readonly { name: string; who: string; price: number; detail: string }[])
-    .concat(footwear, jewellery)
-    .find((i) => i.name === name)!;
+  return (garments as readonly Listing[]).concat(footwear, jewellery).find((i) => i.name === name)!;
 }
+/** What an item is priced in: play coins, or cash for the glass-case sets. */
+export const currencyOf = (name: ItemName) => item(name).currency ?? 'coins';
+export const priceLabel = (name: ItemName) => {
+  const { price } = item(name);
+  return currencyOf(name) === 'cash' ? price.toLocaleString('en-US') + ' cash' : price.toLocaleString('en-US') + ' coins';
+};
 
 // Hats that complete a set when it is first worn. The player can change them later.
 export const setHats: Partial<Record<GarmentName, { hat: string; hatColor: string; hatTrim: string }>> = {
@@ -186,4 +204,7 @@ export const setHats: Partial<Record<GarmentName, { hat: string; hatColor: strin
   'Red Daura Waistcoat': { hat: 'Dhaka Topi', hatColor: 'Original', hatTrim: 'Original' },
   'Kachhad Tartan Set': { hat: 'Topi', hatColor: '#15151a', hatTrim: '#15151a' },
   'Kachhad Waistcoat Set': { hat: 'Topi', hatColor: '#15151a', hatTrim: '#15151a' },
+  'Cream Shawl Daura': { hat: 'Topi', hatColor: '#b3182a', hatTrim: '#b3182a' },
+  'Black Cape Daura': { hat: 'Topi', hatColor: '#15151a', hatTrim: '#2c5fd0' },
+  'Ivory Sherwani Set': { hat: 'Topi', hatColor: '#5a1020', hatTrim: '#5a1020' },
 };

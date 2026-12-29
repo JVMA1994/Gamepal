@@ -104,6 +104,8 @@ export function mannequin(name: GarmentName, frame: Look['frame'], base: Look): 
     'Green Handloom Set': 'Dhaka Slippers',
     'Diamond Blouse Set': 'Velvet Slippers',
     'Embroidered Black Shirt': 'Soontara Runner',
+    'Cream Shawl Daura': 'Velvet Slippers',
+    'Red Velvet Crown Set': 'Beaded Sandals',
   };
   const hat = setHats[name];
   return {

@@ -2,6 +2,11 @@
 
 Older entries retained verbatim; current status is in `AGENTS.md`.
 
+### 2026-12-28T19:00:36-05:00 — Claude
+
+- Opened Gamepal Jewellery on Durbar Marg beside Gamepal Clothing: the same boutique in the shop's green, with a glass centre island holding twelve necklaces on velvet busts (1,000 to 15,000 coins, in the order of the owner's photos) and empty wall cases left and right for the coming earrings and bracelets. Necklaces are detailed meshes (cut stones, chains, beads) in `src/character/jewels.ts`, worn over any outfit through `Look.jewel`, and sparkle in the shop. Durbar Marg boutique doors are now one list (`boutiqueDoors`). Kept the original Kathmandu renderer in `old_files/`. See [PAHIRAN](docs/PAHIRAN.md).
+- Typecheck, lint, 1,030 tests and web export passed. In Chrome: rendered every necklace on its bust and three on the avatar, walked the store, bought and wore the Rose Heart Pendant, and checked the jewellery door and VISIT sign. Next, earrings for the left case, then bracelets.
+
 ### 2026-12-28T17:34:29-05:00 — Claude
 
 - Opened Gamepal Clothing on Durbar Marg by the statue as a walk-in boutique after the owner's reference: chandeliers, wine walls, paintings, a red rug, and stepped platforms with ten women's sets on the left and eight men's on the right (3,500 to 10,000 coins, priced in the order of the owner's photos). Pahiran and Gamepal now share one `StoreScreen` and renderer; each shop is a `Store`. Walk into the glass door or press Enter. VISIT signs now use PLAY's letter size in Kathmandu, and Chautari places get the same board as game houses. See [PAHIRAN](docs/PAHIRAN.md).
